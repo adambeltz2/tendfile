@@ -46,3 +46,12 @@ test('the New task form offers A to Z, and the chosen letter is written to the t
   await page.getByRole('button', { name: 'Add task' }).click();
   await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Water the plants.md')).toContain('priority: K');
 });
+
+test('a (A) typed straight against the first word in the quick add is a priority, not part of the title', async ({ page }) => {
+  const dir = await openVault(page, { 'a.md': '# A\n' });
+  await nav(page, 'Tasks').click();
+  await page.locator('#quick-text').fill('(A)schedule car appointment');
+  await page.locator('#quick-text').press('Enter');
+  await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/schedule car appointment.md')).toContain('title: schedule car appointment');
+  expect(await readFile(page, dir, 'tasks/schedule car appointment.md')).toContain('priority: A');
+});
