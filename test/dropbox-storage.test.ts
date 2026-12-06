@@ -50,6 +50,42 @@ describe('DropboxStorage specifics', () => {
     expect(await make(fake).read('a.md')).toBe('x');
   });
 
+  it('tries a download again when the connection drops, and gives up after a few tries', async () => {
+    const fake = new FakeDropbox();
+    fake.seed({ 'a.md': 'x' });
+    const s = new DropboxStorage({ getToken: async () => 'good', fetch: fake.fetch, retryDelayMs: 0 });
+    fake.dropNext = 2;
+    expect(await s.read('a.md')).toBe('x');
+    fake.calls.length = 0;
+    fake.dropNext = 99;
+    await expect(s.read('a.md')).rejects.toThrow(/NetworkError/);
+    expect(fake.calls).toHaveLength(4);
+  });
+
+  it('tries a listing again when the connection drops', async () => {
+    const fake = new FakeDropbox();
+    fake.seed({ 'a.md': 'x' });
+    const s = new DropboxStorage({ getToken: async () => 'good', fetch: fake.fetch, retryDelayMs: 0 });
+    fake.dropNext = 1;
+    expect((await s.list()).map((f) => f.path)).toEqual(['a.md']);
+  });
+
+  it('never repeats a write or a delete that got no answer (the first may have landed)', async () => {
+    const fake = new FakeDropbox();
+    fake.seed({ 'a.md': 'x' });
+    const s = new DropboxStorage({ getToken: async () => 'good', fetch: fake.fetch, retryDelayMs: 0 });
+    const e = (await s.list())[0]!;
+    fake.calls.length = 0;
+    fake.dropOnly = '/files/upload';
+    fake.dropNext = 1;
+    await expect(s.write('a.md', 'y', e.mtime)).rejects.toThrow(/NetworkError/);
+    expect(fake.calls.filter((c) => c === '/files/upload')).toHaveLength(1);
+    fake.dropOnly = '/files/delete_v2';
+    fake.dropNext = 1;
+    await expect(s.remove('a.md', e.mtime)).rejects.toThrow(/NetworkError/);
+    expect(fake.calls.filter((c) => c === '/files/delete_v2')).toHaveLength(1);
+  });
+
   it('handles names with spaces and accents in the request header', async () => {
     const fake = new FakeDropbox();
     const s = make(fake);

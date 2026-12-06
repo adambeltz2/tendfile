@@ -16,6 +16,8 @@ export interface DropboxOptions {
   /** The folder to use as the vault, such as `/Notes`. Empty means the app folder or the whole Dropbox. */
   root?: string;
   fetch?: typeof fetch;
+  /** The first wait before trying again after a request that got no answer (doubles each time). Tests set it to 0. */
+  retryDelayMs?: number;
 }
 
 interface Meta {
@@ -61,6 +63,10 @@ export function mtimeOf(m: Meta): number {
   return t + (tail % 1000);
 }
 
+/** Tries again after a request that got no answer: at most this many times, waiting about 0.4 s, 0.8 s, 1.6 s (plus a little jitter). */
+const NETWORK_RETRIES = 3;
+const NETWORK_BACKOFF_MS = 400;
+
 export class DropboxStorage implements VaultStorage {
   private root: string;
   private f: typeof fetch;
@@ -75,11 +81,27 @@ export class DropboxStorage implements VaultStorage {
     return `${this.root}/${path}`.replace(/\/+$/, '') || '/';
   }
 
-  private async send(url: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
+  /**
+   * `idempotent` says a repeat of the same request is harmless (listing, metadata, download). Only those are tried again when the
+   * request never gets an answer (a dropped connection, or a throttled reply the browser reports as "NetworkError"). A write or delete
+   * is never repeated blind: if the first one landed and only its reply was lost, a second would turn into a false conflict.
+   */
+  private async send(url: string, init: RequestInit, signal?: AbortSignal, idempotent = true): Promise<Response> {
     let refreshed = false;
+    let lost = 0;
     for (let attempt = 0; ; attempt++) {
       const token = await this.opts.getToken(refreshed);
-      const res = await this.f(url, { ...init, signal, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+      let res: Response;
+      try {
+        res = await this.f(url, { ...init, signal, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+      } catch (e) {
+        const base = this.opts.retryDelayMs ?? NETWORK_BACKOFF_MS;
+        if (!idempotent || lost >= NETWORK_RETRIES || (e instanceof Error && e.name === 'AbortError') || signal?.aborted) throw e;
+        await new Promise((r) => setTimeout(r, base * 2 ** lost + Math.random() * base));
+        lost++;
+        throwIfAborted(signal);
+        continue;
+      }
       if (res.status === 401 && !refreshed) {
         refreshed = true;
         continue;
@@ -103,8 +125,13 @@ export class DropboxStorage implements VaultStorage {
     }
   }
 
-  private async rpc<T>(endpoint: string, body: unknown, signal?: AbortSignal): Promise<T> {
-    const res = await this.send(`${API}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, signal);
+  private async rpc<T>(endpoint: string, body: unknown, signal?: AbortSignal, idempotent = true): Promise<T> {
+    const res = await this.send(
+      `${API}${endpoint}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      signal,
+      idempotent,
+    );
     return (await res.json()) as T;
   }
 
@@ -238,11 +265,16 @@ export class DropboxStorage implements VaultStorage {
   }
 
   private async upload(path: string, content: string | Uint8Array, mode: unknown): Promise<FileEntry> {
-    const res = await this.send(`${CONTENT}/files/upload`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': headerJson({ path: this.full(path), mode, autorename: false, mute: true }) },
-      body: content as BodyInit,
-    });
+    const res = await this.send(
+      `${CONTENT}/files/upload`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': headerJson({ path: this.full(path), mode, autorename: false, mute: true }) },
+        body: content as BodyInit,
+      },
+      undefined,
+      false,
+    );
     return this.entry(path, (await res.json()) as Meta);
   }
 
@@ -287,7 +319,7 @@ export class DropboxStorage implements VaultStorage {
   async remove(path: string, expectedMtime: number): Promise<void> {
     const rev = await this.guardRev(path, expectedMtime);
     try {
-      await this.rpc('/files/delete_v2', { path: this.full(path), parent_rev: rev });
+      await this.rpc('/files/delete_v2', { path: this.full(path), parent_rev: rev }, undefined, false);
       this.revs.delete(path);
     } catch (e) {
       if (e instanceof DropboxError && (e.summary.includes('conflict') || e.summary.includes('rev'))) throw new ConflictError(path);

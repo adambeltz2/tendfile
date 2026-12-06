@@ -86,6 +86,7 @@ describe('files that cannot be read', () => {
       return realList(opts);
     };
     const index = new VaultIndex(store);
+    index.retryPauseMs = 0;
     const r = await index.scan();
     expect(index.notes.size).toBe(9);
     expect(index.notes.has('n/note-4.md')).toBe(false);
@@ -94,6 +95,36 @@ describe('files that cannot be read', () => {
       { path: 'locked-folder', reason: 'Permission denied' },
       { path: 'n/note-4.md', reason: "Failed to execute 'getFileHandle': Name is not allowed." },
     ]);
+  });
+
+  it('that failed in a burst are tried once more in the same scan, so a first open leaves nothing out', async () => {
+    const store = vault(40);
+    const realRead = store.read.bind(store);
+    const failedOnce = new Set<string>();
+    let active = 0;
+    let peakRetry = 0;
+    store.read = async (path: string) => {
+      // Throttled: the first read of every fifth file gets no answer; the second goes through.
+      const i = Number(path.match(/(\d+)/)![1]);
+      if (i % 5 === 0 && !failedOnce.has(path)) {
+        failedOnce.add(path);
+        throw new TypeError('NetworkError when attempting to fetch resource.');
+      }
+      if (failedOnce.has(path)) {
+        peakRetry = Math.max(peakRetry, ++active);
+        await new Promise((r) => setTimeout(r, 2));
+        active--;
+      }
+      return realRead(path);
+    };
+    const index = new VaultIndex(store);
+    index.retryPauseMs = 0;
+    const r = await index.scan();
+    expect(failedOnce.size).toBe(8);
+    expect(index.skipped).toEqual([]);
+    expect(index.notes.size).toBe(40);
+    expect(r.added).toHaveLength(40);
+    expect(peakRetry).toBeLessThanOrEqual(3);
   });
 
   it('are tried again on the next scan and forgotten once they read', async () => {
@@ -105,6 +136,7 @@ describe('files that cannot be read', () => {
       return realRead(path);
     };
     const index = new VaultIndex(store);
+    index.retryPauseMs = 0;
     await index.scan();
     expect(index.skipped.map((s) => s.path)).toEqual(['n/note-1.md']);
     broken = false;

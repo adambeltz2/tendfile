@@ -161,6 +161,8 @@ export class VaultIndex {
     return { files: this.files.size, folders: dirs.size, depth, hidden: this.hiddenCount, types: [...types].sort((a, b) => b[1] - a[1]).slice(0, 6) };
   }
   private readSkipped = new Map<string, string>();
+  /** The pause before the one retry of reads that failed during a scan. Tests set it to 0. */
+  retryPauseMs = 1000;
 
   async scan(opts: ScanOptions = {}): Promise<ScanResult> {
     const t0 = Date.now();
@@ -216,21 +218,27 @@ export class VaultIndex {
     let done = 0;
     let last = 0;
     onProgress?.({ phase: 'reading', done, total: todo.length });
+    const failed: FileEntry[] = [];
+    const readOne = async (e: FileEntry): Promise<boolean> => {
+      try {
+        const text = await this.storage.read(e.path);
+        (this.notes.has(e.path) ? changed : added).push(e.path);
+        this.notes.set(e.path, parseNote(e.path, text, e));
+        this.readSkipped.delete(e.path);
+        return true;
+      } catch (err) {
+        // A file we cannot read is left out (and listed), so one bad file never blocks the folder.
+        if (err instanceof Error && err.name === 'AbortError') throw err;
+        this.readSkipped.set(e.path, err instanceof Error ? err.message : String(err));
+        this.notes.delete(e.path);
+        return false;
+      }
+    };
     await mapPool(
       todo,
       16,
       async (e) => {
-        try {
-          const text = await this.storage.read(e.path);
-          (this.notes.has(e.path) ? changed : added).push(e.path);
-          this.notes.set(e.path, parseNote(e.path, text, e));
-          this.readSkipped.delete(e.path);
-        } catch (err) {
-          // A file we cannot read is left out (and listed), so one bad file never blocks the folder.
-          if (err instanceof Error && err.name === 'AbortError') throw err;
-          this.readSkipped.set(e.path, err instanceof Error ? err.message : String(err));
-          this.notes.delete(e.path);
-        }
+        if (!(await readOne(e))) failed.push(e);
         done++;
         const now = Date.now();
         if (onProgress && (done === todo.length || now - last > 80)) {
@@ -240,6 +248,20 @@ export class VaultIndex {
       },
       signal,
     );
+    // A burst of reads can be throttled by a cloud service (the browser reports it as a bare "NetworkError"). Give the failures one
+    // more go after a short pause, a few at a time, so a first open does not leave the newest files out.
+    if (failed.length) {
+      await new Promise((r) => setTimeout(r, this.retryPauseMs));
+      throwIfAborted(signal);
+      await mapPool(
+        failed,
+        3,
+        async (e) => {
+          await readOne(e);
+        },
+        signal,
+      );
+    }
 
     if (this.cache) {
       const keep = [...added, ...changed].map((p) => this.notes.get(p)).filter((n): n is Note => !!n);
