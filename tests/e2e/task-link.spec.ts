@@ -25,13 +25,15 @@ test.describe('a task line that becomes its own note', () => {
     await pane.getByRole('button', { name: 'Make this its own task note' }).click();
 
     // The note exists with the line's date, person and tag, and says where it came from.
-    await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain(`due: ${DUE}`);
+    await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Set up workflows.md')).toContain(`due: ${DUE}`);
     const made = await readFile(page, dir, 'tasks/Set up workflows.md');
     expect(made).toContain('people: [dana]');
     expect(made).toContain('tags: [media]');
     expect(made).toContain('source: "[[Media plan]]"');
     // Only that one line of the source note changed.
-    expect(await readFile(page, dir, 'Media plan.md')).toBe(NOTE.replace(`- [ ] Set up workflows @dana #media due:${DUE}`, '- [ ] [[Set up workflows]]'));
+    await expect
+      .poll(() => readFile(page, dir, 'Media plan.md'))
+      .toBe(NOTE.replace(`- [ ] Set up workflows @dana #media due:${DUE}`, '- [ ] [[Set up workflows]]')); // written just after the new note
 
     // The new note opens in the pane, says where it came from, and the list shows the task once.
     await expect(pane.locator('.cm-fmfold')).toContainText('Properties'); // the new note's frontmatter is folded into one line

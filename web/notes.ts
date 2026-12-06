@@ -90,9 +90,14 @@ export async function save(): Promise<void> {
     });
   } catch (e) {
     if (e instanceof ConflictError) {
-      notes.conflict = true;
-      setStatus('Not saved');
-      refreshBanner();
+      // A sync tool can touch a file without changing it. If what is on disk is exactly what this tab last saved, take its new time and
+      // save again (below) instead of raising a conflict.
+      if (await adoptTimeIfUnchanged()) setStatus('Saving…');
+      else {
+        notes.conflict = true;
+        setStatus('Not saved');
+        refreshBanner();
+      }
     } else {
       setStatus(`Not saved. ${errorMessage(e)}`);
     }
@@ -154,10 +159,31 @@ export async function checkExternal(): Promise<void> {
     await index.refreshFile(path);
     setStatus('Updated from disk');
     refreshSide();
+  } else if (await adoptTimeIfUnchanged(st.mtime)) {
+    // Only the modified time moved: nothing to merge, and your unsaved edits stay as they are.
+    if (!notes.conflict && h.getText() !== notes.saved) schedule();
   } else {
     notes.conflict = true;
     setStatus('Not saved');
     refreshBanner();
+  }
+}
+
+/**
+ * True if the file on disk holds exactly what this tab last saved, so only its modified time moved (a sync tool or Dropbox can do that
+ * without changing a character). The new time is taken, so the next save is accepted. One read, and only when a conflict was about to be raised.
+ */
+async function adoptTimeIfUnchanged(knownMtime?: number): Promise<boolean> {
+  const { storage } = state;
+  const path = notes.path;
+  if (!storage || !path) return false;
+  try {
+    const mtime = knownMtime ?? (await storage.stat(path)).mtime;
+    if ((await storage.read(path)) !== notes.saved) return false;
+    notes.mtime = mtime;
+    return true;
+  } catch {
+    return false;
   }
 }
 
