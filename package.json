@@ -1,6 +1,6 @@
 {
   "name": "tendfile",
-  "version": "2.74.2",
+  "version": "2.74.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/adambeltz2/tendfile.git"
