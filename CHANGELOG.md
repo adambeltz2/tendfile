@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.4] - 2026-12-06
+
+### Fixed
+- **Opening a Dropbox folder on a new device no longer leaves files out.** The first open reads every note at once, and Dropbox can answer a burst like that by dropping some connections, which the browser reports as "NetworkError when attempting to fetch resource". Those files were skipped, so the newest tasks went missing from Home and Tasks until you chose Check for changes. Now a read that gets no answer is tried again (up to three times, with a growing pause) for listing and reading, never for saving or deleting, where a repeat could turn into a false conflict. Any file that still fails gets one more go at the end of the scan, a few at a time.
+
 ## [2.74.3] - 2026-12-06
 
 ### Fixed

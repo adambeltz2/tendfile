@@ -63,11 +63,19 @@ export class FakeDropbox {
     for (const [p, t] of Object.entries(files)) this.put('/' + p, t);
   }
 
+  /** The next this-many requests (only those whose path starts with `dropOnly`, if set) fail without an answer, as a dropped connection does. */
+  dropNext = 0;
+  dropOnly = '';
+
   fetch = async (url: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
     const u = String(url);
     const headers = new Headers(init.headers as HeadersInit);
     const path = u.replace(/^https:\/\/[^/]+\/2/, '');
     this.calls.push(path);
+    if (this.dropNext > 0 && (!this.dropOnly || path.startsWith(this.dropOnly))) {
+      this.dropNext--;
+      throw new TypeError('NetworkError when attempting to fetch resource.');
+    }
     if (this.rateLimitOnce) {
       this.rateLimitOnce = false;
       return new Response('{}', { status: 429, headers: { 'retry-after': '0' } });
