@@ -60,7 +60,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   One live editor where `- [ ] ` becomes a checkbox as you type; Ctrl/Cmd+B and Ctrl/Cmd+I bold and italic the selection. X-ray (in ⋯ More, or Ctrl/Cmd+Shift+X) shows raw
   markdown, focus mode hides the noise (Details and Notes list still open over the note), and a properties panel edits frontmatter. A button adds
   default frontmatter to a note that has none. Autosave, Undo and Redo, version history with restore,
-  and delete to a trash you can restore from. Coming back to a note left open in another tab checks it at once and picks up changes made elsewhere; a file that was only touched (same text) never blocks a save, and one that really changed is never overwritten.
+  and delete to a trash you can restore from. The save status (Saved, Unsaved changes) sits under the title beside the word count, so the buttons never wrap and move the note while you type. Coming back to a note left open in another tab checks it at once and picks up changes made elsewhere; a file that was only touched (same text) never blocks a save, and one that really changed is never overwritten.
 - **Move, duplicate, pin:** move a note to another folder with a preview of the links it fixes and an
   Undo, duplicate it, or pin it to the top. They live in a **⋯ More** menu on the note and in a
   right-click or long-press menu in the list.

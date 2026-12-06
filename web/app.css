@@ -189,6 +189,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .ed-head .path { overflow-wrap: anywhere; }
 .ed-actions { display: flex; gap: 10px; align-items: center; }
 .status { font-size: 12.5px; color: var(--mute); }
+/* The save status changes as you type (Saved, Unsaved changes, Saving…). It sits on the line under the title, which has the room, and not in the row of buttons,
+   where the longer words wrapped the buttons onto a second row and moved the whole note on every autosave. */
+.statsrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.statsrow .status { margin-left: auto; text-align: right; }
 .editor-slot { flex: 1; min-height: 340px; }
 .editor-host { height: 100%; }
 .editor-host .cm-editor { border: 1px solid var(--line); border-radius: var(--r); min-height: 340px; background: var(--bg); color: var(--fg); }
@@ -819,6 +823,8 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .wrap.focus .frame.notes.peek-list > .side { display: block !important; position: fixed; top: 0; bottom: 0; z-index: 30; width: min(340px, 92vw); overflow: auto; background: var(--bg); padding: 12px; box-shadow: 0 0 0 1px var(--fg); }
 .wrap.focus .frame.notes.peek-details > .source { right: 0; }
 .wrap.focus .frame.notes.peek-list > .side { left: 0; }
+/* The panel covers the right edge, so the header leaves room for it: the Details button that closes it stays reachable. */
+.wrap.focus .frame.notes.peek-details .ed-head { padding-right: min(340px, 92vw); }
 
 /* An HTML comment in a note (<!-- ... -->): a quiet note to yourself, left out of copies and exports. */
 .cm-comment { color: var(--mute); font-style: italic; font-size: 0.92em; }

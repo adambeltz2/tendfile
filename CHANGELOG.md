@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.3] - 2026-12-06
+
+### Fixed
+- **The note no longer jumps while you type.** The save status (Saved, Unsaved changes, Saving…) sat in the row of buttons above the note. At some window widths "Unsaved changes" was too long for that row, so the buttons wrapped onto a second line and pushed the whole note down, then back up when it said Saved, on every autosave. The status now sits on the line under the title, next to the word count, where it has room, so nothing moves. In focus mode the header leaves room for the Details panel, so the button that closes it stays reachable.
+
 ## [2.74.2] - 2026-12-06
 
 ### Fixed
