@@ -73,6 +73,9 @@ export function parseQuickLine(line: string, today: string): QuickLine {
   const kept: string[] = [];
   const words: string[] = [];
   const toks = line.trim().split(/\s+/).filter(Boolean);
+  // `(A)` typed straight against the first word (easy to do on a phone) is still a priority: split it into `(A)` and the word.
+  const glued = /^(\([A-Z]\))(\S+)$/.exec(toks[0] ?? '');
+  if (glued) toks.splice(0, 1, glued[1]!, glued[2]!);
   // A date in plain words at the end ("tomorrow", "next fri", "in 3 days"), unless a `due:` is there.
   const every = trailingEvery(toks, today);
   const hasRec = toks.some((t) => /^rec:/i.test(t));

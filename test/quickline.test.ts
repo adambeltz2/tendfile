@@ -55,8 +55,17 @@ describe('a priority in the quick add', () => {
     expect(q.title).toBe('Call Dana');
     expect(q.text.startsWith('(A) Call Dana')).toBe(true);
   });
+  it('reads a (A) typed straight against the first word as a priority, and keeps it out of the title', () => {
+    const q = parseQuickLine('(A)schedule car appointment due:friday', TODAY);
+    expect(q.priority).toBe('A');
+    expect(q.title).toBe('schedule car appointment');
+    expect(q.text.startsWith('(A) schedule car appointment')).toBe(true);
+    expect(parseQuickLine('(B)Call Dana @dana', TODAY)).toMatchObject({ priority: 'B', title: 'Call Dana', people: ['dana'] });
+  });
   it('ignores a (A) that is not first, or not a capital', () => {
     expect(parseQuickLine('Call (A) Dana', TODAY).priority).toBeUndefined();
+    expect(parseQuickLine('Call (A)Dana', TODAY).priority).toBeUndefined();
+    expect(parseQuickLine('(a)thing', TODAY).priority).toBeUndefined();
     expect(parseQuickLine('(a) Call Dana', TODAY).priority).toBeUndefined();
     expect(parseQuickLine('(a) Call Dana', TODAY).title).toBe('(a) Call Dana');
   });

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.2] - 2026-12-06
+
+### Fixed
+- **`(A)` typed against the first word is a priority.** In the quick add, `(A)schedule the car` (no space, easy to do on a phone) was kept as part of the title and the task had no priority. It now becomes priority A with the title `schedule the car`, the same as `(A) schedule the car`. Only the quick add is more forgiving: in a note's own text, `(A)` still has to be followed by a space to count, as in the todo.txt format.
+
 ## [2.74.1] - 2026-12-06
 
 ### Fixed
