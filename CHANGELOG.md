@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.1] - 2026-12-06
+
+### Fixed
+- **Fewer "this file changed on disk" prompts.** Coming back to a note you left open now checks it straight away (one lookup of that file, before you type), on a phone as well as on a computer; it used to wait for the next folder rescan, up to 30 seconds, so you could type on stale text and then be refused. And a file that was only touched, with the same text and a new modified time (a sync tool or Dropbox can do that), no longer stops you saving: the new time is taken and your edit is written. A file that really changed is still never overwritten.
+
 ## [2.74.0] - 2026-12-05
 
 ### Changed

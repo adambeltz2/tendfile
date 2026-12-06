@@ -728,18 +728,31 @@ app.addEventListener('keydown', (e) => {
   if (state.screen === 'explore') screens.explore?.keydown(e);
 });
 
-// Another editor or a sync tool may have changed files while this tab was in the background.
-window.addEventListener('focus', () => {
-  if (!state.index || state.demo || state.busy) return;
-  if (Date.now() - lastScanAt < 30_000) return; // reading a big folder is slow on a phone; the Rescan button is always there
+// Another editor or a sync tool may have changed files while this tab was in the background. On coming back, the open note is checked at
+// once (one stat; before you have typed), whatever the folder rescan below decides. A phone or installed app may fire only
+// `visibilitychange`, a desktop browser may fire both, so one check at a time runs for either.
+let checkingReturn = false;
+function returnedToTab(): void {
+  if (!state.index || state.demo || state.busy || checkingReturn) return;
+  checkingReturn = true;
   void (async () => {
-    const changed = await rescan();
-    await notes.checkExternal();
-    if (changed) {
-      if (state.selected) await loadContext(state.selected).catch(() => undefined);
-      requestRender();
+    try {
+      await notes.checkExternal();
+      if (Date.now() - lastScanAt < 30_000) return; // reading a big folder is slow on a phone; the Rescan button is always there
+      const changed = await rescan();
+      await notes.checkExternal();
+      if (changed) {
+        if (state.selected) await loadContext(state.selected).catch(() => undefined);
+        requestRender();
+      }
+    } finally {
+      checkingReturn = false;
     }
   })();
+}
+window.addEventListener('focus', returnedToTab);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') returnedToTab();
 });
 
 // Autosave waits a moment after typing stops. Closing or switching away from the tab inside that moment must not lose the last keystrokes,
