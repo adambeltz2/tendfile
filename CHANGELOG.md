@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.75.1] - 2026-12-07
+
+### Fixed
+- **A tab left open across a release no longer shows a scary error.** Opening a screen (People, say) in a tab that was loaded before a new version came out failed with "Failed to fetch dynamically imported module", because the new release had replaced the files that screen needs. The bar now says "tendfile was updated while this tab was open" with a Reload button that gets the new version, instead of "Something went wrong" and a block of technical details. Your files were never affected.
+
 ## [2.75.0] - 2026-12-07
 
 ### Added
