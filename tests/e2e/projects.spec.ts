@@ -463,6 +463,13 @@ test.describe('project hub', () => {
     await page.getByRole('button', { name: 'Mark done: File job' }).click();
     await expect.poll(() => readFile(page, dir, 'projects/p/tasks/File job.md')).toContain('status: done');
     await expect(page.locator('.hub-col[data-col="done"] .hub-card', { hasText: 'File job' })).toBeVisible();
+    // Only that task changed: the other card's file is untouched, and ticking the card again puts the task back to todo.
+    expect(await readFile(page, dir, 'projects/p/index.md')).toBe(INDEX);
+    await expect(page.locator('.hub-col[data-col="todo"] .hub-card', { hasText: 'Inline job' })).toBeVisible();
+    await page.getByRole('button', { name: 'Mark not done: File job' }).click();
+    await expect.poll(() => readFile(page, dir, 'projects/p/tasks/File job.md')).toContain('status: todo');
+    await expect(page.locator('.hub-col[data-col="todo"] .hub-card', { hasText: 'File job' })).toBeVisible();
+    expect(await readFile(page, dir, 'projects/p/index.md')).toBe(INDEX);
   });
 
   test('the Board moves a checkbox line between statuses too, by writing status:doing on the line', async ({ page }) => {
