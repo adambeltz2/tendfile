@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.7] - 2026-12-07
+
+### Fixed
+- **`status:doing` in the quick add now sets the status.** Typing `missing wave org 25 status:doing` made a task titled "missing wave org 25 status:doing" with the status left at todo, because the quick add did not know `status:`. It now reads `status:doing`, `status:waiting` and `status:todo` (and spellings such as `in-progress` or `blocked`), writes `status:` in the new task note, keeps the word out of the title, and shows "status doing" in the preview and the Add task row. A word it does not know, and `status:done`, are explained instead of being kept in the title.
+
 ## [2.74.6] - 2026-12-07
 
 ### Changed

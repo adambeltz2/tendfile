@@ -48,6 +48,29 @@ describe('parseQuickLine', () => {
   });
 });
 
+describe('a status in the quick add', () => {
+  it('reads status:doing and keeps it out of the title', () => {
+    const q = parseQuickLine('missing wave org 25 status:doing', TODAY);
+    expect(q.status).toBe('doing');
+    expect(q.title).toBe('missing wave org 25');
+    expect(q.text).toBe('missing wave org 25 status:doing');
+  });
+  it('reads waiting and todo, other spellings, and any letter case, alongside the other parts', () => {
+    expect(parseQuickLine('Call Dana STATUS:Waiting @dana due:friday', TODAY)).toMatchObject({ status: 'waiting', title: 'Call Dana', people: ['dana'] });
+    expect(parseQuickLine('Ship it status:in-progress', TODAY)).toMatchObject({ status: 'doing', title: 'Ship it', text: 'Ship it status:doing' });
+    expect(parseQuickLine('Ship it status:blocked', TODAY).status).toBe('waiting');
+    expect(parseQuickLine('Ship it status:todo', TODAY).status).toBe('todo');
+    expect(parseQuickLine('Ship it', TODAY).status).toBeUndefined();
+  });
+  it('flags a word it does not know, and done, instead of guessing', () => {
+    const q = parseQuickLine('Ship it status:soonish', TODAY);
+    expect(q.badStatus).toBe('soonish');
+    expect(q.status).toBeUndefined();
+    expect(parseQuickLine('Ship it status:done', TODAY).badStatus).toBe('done');
+    expect(parseQuickLine('Ship it status:', TODAY).badStatus).toBe('(nothing)');
+  });
+});
+
 describe('a priority in the quick add', () => {
   it('reads a leading (A) and keeps it out of the title', () => {
     const q = parseQuickLine('(A) Call Dana +site due:friday', TODAY);

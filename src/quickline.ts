@@ -1,3 +1,4 @@
+import { normalizeStatus } from './fields';
 import { dirname } from './index';
 import type { Project } from './projects';
 import { trailingPlainDate } from './natural-date';
@@ -14,6 +15,8 @@ export interface QuickLine {
   start?: string;
   /** It repeats: `1w`, `+3d` (from `rec:1w`, or words like `every monday` at the end). Kept in `text` as `rec:1w`. */
   rec?: string;
+  /** `status:doing`, `status:waiting` or `status:todo` (also `in-progress`, `blocked` and the other spellings the app reads). Left out of `title`; kept in `text` in its canonical form. */
+  status?: 'todo' | 'doing' | 'waiting';
   /** A leading `(A)`: the priority letter. It stays in `text` and is left out of `title`. */
   priority?: string;
   project?: string;
@@ -23,6 +26,8 @@ export interface QuickLine {
   badDue?: string;
   /** The same for a `start:` word. */
   badStart?: string;
+  /** The same for a `status:` word (a new task starts as todo, doing or waiting). */
+  badStatus?: string;
 }
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -128,6 +133,18 @@ export function parseQuickLine(line: string, today: string): QuickLine {
         kept.push(`start:${iso}`);
       } else {
         out.badStart = start[1] || '(nothing)';
+        kept.push(tok);
+      }
+      continue;
+    }
+    const st = /^status:(.*)$/i.exec(tok);
+    if (st) {
+      const canon = normalizeStatus((st[1] ?? '').replace(/[,.;]+$/, ''));
+      if (canon && canon !== 'done') {
+        out.status = canon;
+        kept.push(`status:${canon}`);
+      } else {
+        out.badStatus = st[1] || '(nothing)';
         kept.push(tok);
       }
       continue;

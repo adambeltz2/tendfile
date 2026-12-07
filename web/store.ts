@@ -377,6 +377,7 @@ export async function quickAddTask(input: {
   start?: string;
   priority?: string;
   repeat?: string;
+  status?: string;
   tags?: string[];
   people?: string[];
   project?: Project;
@@ -390,6 +391,7 @@ export async function quickAddTask(input: {
       start: input.start || undefined,
       priority: input.priority,
       repeat: input.repeat,
+      status: input.status,
       created: today(),
       tags: input.tags,
       people: input.people,
@@ -413,6 +415,7 @@ export function planQuickLine(line: string): { parsed: QuickLine; project?: Proj
   }
   if (parsed.badDue) return { parsed, project, error: `Could not read "due:${parsed.badDue}". Try due:today, due:tomorrow, due:mon or due:2026-11-30.` };
   if (parsed.badStart) return { parsed, project, error: `Could not read "start:${parsed.badStart}". Try start:tomorrow, start:mon or start:2026-11-30.` };
+  if (parsed.badStatus) return { parsed, project, error: `Could not read "status:${parsed.badStatus}". Try status:doing, status:waiting or status:todo.` };
   return { parsed, project };
 }
 
@@ -428,6 +431,7 @@ export async function quickAddLine(line: string): Promise<string | null> {
     start: parsed.start,
     priority: parsed.priority,
     repeat: parsed.rec,
+    status: parsed.status,
     tags: parsed.tags,
     people: parsed.people,
     project,
