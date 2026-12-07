@@ -21,7 +21,7 @@ test.describe('People', () => {
     await expect(rows.first()).toContainText('Dana Ortiz'); // the most open tasks first
     await expect(rows.first().locator('td').nth(1)).toHaveText('2'); // Send logos, and the one she holds for Review copy
     await expect(rows.first().locator('.chip.late')).toHaveText('1');
-    await expect(rows.filter({ hasText: 'sam' }).locator('.chip.quiet')).toHaveText('no note');
+    await expect(rows.filter({ hasText: 'sam' }).locator('.chip.quiet')).toHaveText('no profile');
     await page
       .locator('.portfolio')
       .getByRole('button', { name: /^Person/ })
@@ -82,6 +82,19 @@ test.describe('People', () => {
     await nav(page, 'Home').click();
     await expectNoSidewaysScroll(page);
   });
+
+  test('on a phone the table keeps the Notes count, so a person with no profile page is not mistaken for one nobody mentions', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openVault(page, { 'a.md': '---\ntitle: A\npeople: [Ada, Ben]\n---\nGift ideas\n' });
+    await nav(page, 'People').click();
+    const row = page.locator('.portfolio tbody tr', { hasText: 'Ada' });
+    await expect(row.locator('.chip.quiet')).toHaveText('no profile');
+    await expect(page.locator('.portfolio thead th', { hasText: 'Notes' })).toBeVisible();
+    await expect(row.locator('td').nth(4)).toBeVisible();
+    await expect(row.locator('td').nth(4)).toHaveText('1');
+    await expect(page.locator('.portfolio thead th', { hasText: 'Last seen' })).toBeHidden();
+    await expectNoSidewaysScroll(page);
+  });
 });
 
 test('a note in a people/ folder is a person even without type: person, so they are listed before anyone mentions them', async ({ page }) => {
@@ -90,7 +103,7 @@ test('a note in a people/ folder is a person even without type: person, so they 
   const rows = page.locator('.portfolio tbody tr');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Ken Moore');
-  await expect(rows.first()).not.toContainText('no note'); // they have a note
+  await expect(rows.first()).not.toContainText('no profile'); // they have a note
 });
 
 test('choosing People shows the list of people, even when you last looked at one person', async ({ page }) => {

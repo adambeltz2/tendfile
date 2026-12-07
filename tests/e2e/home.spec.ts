@@ -35,6 +35,7 @@ test.describe('Home', () => {
     await card(page, 'Today').locator('li.task .cb').click();
     await expect.poll(() => readFile(page, dir, 'plan.md')).toContain('- [x] Ship it');
     await expect(page.locator('.home')).toBeVisible(); // ticking did not leave Home
+    await expect(card(page, 'Today').locator('li.task.saving')).toHaveCount(0); // the row is settled before it is clicked
     await card(page, 'Today').locator('li.task .t').click();
     await expect(page.locator('.cm-content')).toContainText('Intro');
   });
