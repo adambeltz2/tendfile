@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.8] - 2026-12-07
+
+### Fixed
+- **Every card on the Board now has the tick box.** Only cards for checkbox lines had it; cards for task notes (the ones the quick add makes) showed just the arrows and Open, so the board looked inconsistent. Ticking a task note's box writes `status: done` in its file and the card moves to Done, as it does in the list.
+
 ## [2.74.7] - 2026-12-07
 
 ### Fixed

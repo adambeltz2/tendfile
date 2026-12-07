@@ -448,6 +448,23 @@ test.describe('project hub', () => {
     await expect(page.locator('.hub-col[data-col="doing"] .hub-card', { hasText: 'Task 001' })).toBeVisible();
   });
 
+  test('every Board card has the tick box, task notes as well as checkbox lines, and ticking a task note writes status: done', async ({ page }) => {
+    const INDEX = '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] Inline job due:2026-12-01\n';
+    const dir = await openVault(page, {
+      'projects/p/index.md': INDEX,
+      'projects/p/tasks/File job.md': '---\ntitle: File job\nstatus: todo\nproject: P\ncreated: 2026-12-01\n---\n\n',
+    });
+    await nav(page, 'Projects').click();
+    await page.locator('.pcard .pbtn').click();
+    await page.getByRole('tab', { name: 'Board' }).click();
+    const cards = page.locator('.hub-col .hub-card');
+    await expect(cards).toHaveCount(2);
+    await expect(page.locator('.hub-card .cb')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Mark done: File job' }).click();
+    await expect.poll(() => readFile(page, dir, 'projects/p/tasks/File job.md')).toContain('status: done');
+    await expect(page.locator('.hub-col[data-col="done"] .hub-card', { hasText: 'File job' })).toBeVisible();
+  });
+
   test('the Board moves a checkbox line between statuses too, by writing status:doing on the line', async ({ page }) => {
     const INDEX = '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] Inline job due:2026-12-01\n';
     const dir = await openVault(page, { 'projects/p/index.md': INDEX });
