@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { noteMenu, nav, openVault } from './helpers';
+import { noteMenu, nav, openVault, readFile } from './helpers';
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:4173' });
@@ -102,5 +102,63 @@ test.describe('export', () => {
     await page.keyboard.press('Escape');
     await noteMenu(page, /^Print or save as PDF/);
     await expect(page.locator('#note-status')).toContainText('print view');
+  });
+});
+
+test.describe('Export tasks to CSV', () => {
+  const FILES = {
+    'projects/web/index.md':
+      '---\ntitle: Web\ntype: project\nactive: true\n---\n- [ ] Send logos, now +web @dana #launch due:2026-12-01\n- [x] Old thing done:2026-11-30\n',
+    'projects/web/tasks/Review copy.md': '---\ntitle: Review copy\nstatus: doing\nproject: Web\ncreated: 2026-11-21\n---\n\n',
+    'loose.md': '- [ ] Pay invoice\n',
+  };
+
+  async function download(page: import('@playwright/test').Page): Promise<{ name: string; text: string }> {
+    await page.locator('summary[aria-label="View options"]').click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export tasks to CSV' }).click()]);
+    const stream = await dl.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const c of stream) chunks.push(c as Buffer);
+    return { name: dl.suggestedFilename(), text: Buffer.concat(chunks).toString('utf8') };
+  }
+
+  test('downloads the tasks showing now (done ones left out until Show done), and writes nothing to the folder', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    await nav(page, 'Tasks').click();
+    const before = await readFile(page, dir, 'projects/web/index.md');
+    const { name, text } = await download(page);
+    expect(name).toMatch(/^tasks-\d{4}-\d{2}-\d{2}\.csv$/);
+    const rows = text.replace(/^﻿/, '').trim().split('\r\n');
+    expect(rows[0]).toBe('Task,Status,Priority,Due,Start,Created,Completed,Repeats,Project,People,Tags,Note,Line');
+    expect(rows).toHaveLength(1 + 3); // the done task is not showing
+    expect(text).toContain('"Send logos, now",todo,,2026-12-01,');
+    expect(text).toContain('Review copy,doing,');
+    expect(text).toContain('Pay invoice,todo,');
+    expect(text).not.toContain('Old thing');
+    await expect(page.locator('.plog')).toContainText('Exported 3 tasks');
+    expect(await readFile(page, dir, 'projects/web/index.md')).toBe(before);
+  });
+
+  test('follows the filters, and Show done brings the finished tasks in', async ({ page }) => {
+    await openVault(page, FILES);
+    await nav(page, 'Tasks').click();
+    await page.locator('#hub-q').fill('invoice');
+    const one = await download(page);
+    expect(one.text.replace(/^﻿/, '').trim().split('\r\n')).toHaveLength(2);
+    expect(one.text).toContain('Pay invoice');
+    await page.locator('#hub-q').fill('');
+    await page.getByText('Show done').click();
+    const all = await download(page);
+    expect(all.text).toContain('Old thing,done,');
+  });
+
+  test('inside a project every row names that project', async ({ page }) => {
+    await openVault(page, FILES);
+    await nav(page, 'Projects').click();
+    await page.locator('.pcard .pbtn').first().click();
+    const { name, text } = await download(page);
+    expect(name).toMatch(/^tasks-web-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(text).not.toContain('Pay invoice');
+    expect(text).toContain('Review copy,doing,,,,2026-11-21,,,Web,');
   });
 });
