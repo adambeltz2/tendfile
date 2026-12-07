@@ -199,7 +199,7 @@ function footer(): string {
 }
 
 function moreFoot(): string {
-  return `<div class="more-foot">${scanStat()}<span class="more-links">${footLinks()}</span></div>`;
+  return `<div class="more-foot">${scanStat()}<span class="mono muted" data-version>tendfile v${esc(__APP_VERSION__)}</span><span class="more-links">${footLinks()}</span></div>`;
 }
 
 /** A page opened in its own tab (What is new from the footer, or ?go=guide) in its own tab, before any folder is open. */
@@ -317,6 +317,8 @@ function shell(): string {
         '<button role="menuitem" class="stack" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
         '<button role="menuitem" class="stack" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
         `<div class="menu-theme">${themeControl()}</div>` +
+        '<div class="menu-sep" role="separator"></div>' +
+        `<a role="menuitem" class="menu-ver" href="?go=changelog" target="_blank" rel="noopener noreferrer" title="What is new in this version"><span>tendfile v${esc(__APP_VERSION__)}</span><span class="muted small">What is new</span></a>` +
         '</div>'
       : '') +
     '</span></span></header>';
