@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.76.0] - 2026-12-07
+
+### Added
+- **The current version is in the ⋯ menu.** The last row of the ⋯ menu reads `tendfile v2.76.0` with "What is new" beside it, and opens the change log in a new tab. On a phone the More sheet shows the version above its links. The footer stays without a version label.
+
 ## [2.75.2] - 2026-12-07
 
 ### Fixed

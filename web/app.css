@@ -778,7 +778,10 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 /* The header's More menu. */
 .nav-menu { position: absolute; top: 100%; left: 0; z-index: 30; min-width: 11rem; padding: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--fg); border-radius: var(--r-lg); box-shadow: 4px 4px 0 var(--fg); display: flex; flex-direction: column; }
 .nav-menu button { background: none; border: 0; border-radius: var(--r-xs); padding: 6px 10px; text-align: left; color: inherit; font: inherit; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
-.nav-menu button:hover, .nav-menu button:focus-visible { background: var(--fg); color: var(--bg); }
+.nav-menu a.menu-ver { border-radius: var(--r-xs); padding: 6px 10px; color: inherit; text-decoration: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: inherit; cursor: pointer; }
+.nav-menu a.menu-ver .muted { font-size: 12px; }
+.nav-menu button:hover, .nav-menu button:focus-visible, .nav-menu a.menu-ver:hover, .nav-menu a.menu-ver:focus-visible { background: var(--fg); color: var(--bg); }
+.nav-menu a.menu-ver:hover .muted, .nav-menu a.menu-ver:focus-visible .muted { color: inherit; }
 .nav-menu button[aria-current='true'] { font-weight: 700; }
 
 /* The task list's tick boxes are only shown for choosing when Select tasks is on. */
