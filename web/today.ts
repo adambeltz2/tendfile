@@ -33,6 +33,7 @@ export function quickPreview(line: string): string {
   if (error) return `<span class="err-text">${esc(error)}</span>`;
   const bits = [`Task note "${esc(parsed.title || parsed.text)}" in <b>${esc(project ? project.title : 'Inbox')}</b>`];
   if (parsed.priority) bits.push(`priority <b>${esc(parsed.priority)}</b>`);
+  if (parsed.status) bits.push(`status <b>${esc(parsed.status)}</b>`);
   if (parsed.rec) bits.push(`repeats <b>${esc(describeRecurrence(parseRepeatField(parsed.rec) as Recurrence))}</b>`);
   if (parsed.due) bits.push(`due <b>${esc(fmtDate(parsed.due))}</b>`);
   if (parsed.people.length) bits.push(`with ${parsed.people.map((p) => `<b>@${esc(p)}</b>`).join(' ')}`);

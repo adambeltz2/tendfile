@@ -87,6 +87,7 @@ function addTaskItem(raw: string): PaletteItem {
   const p = parseQuickLine(raw, today());
   const bits = [p.project ? `in ${p.project}` : 'in Inbox'];
   if (p.priority) bits.push(`priority ${p.priority}`);
+  if (p.status) bits.push(p.status);
   if (p.due) bits.push(`due ${fmtDate(p.due)}`);
   if (p.start) bits.push(`starts ${fmtDate(p.start)}`);
   if (p.rec) bits.push('repeats');

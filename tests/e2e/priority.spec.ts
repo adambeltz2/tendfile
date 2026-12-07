@@ -55,3 +55,25 @@ test('a (A) typed straight against the first word in the quick add is a priority
   await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/schedule car appointment.md')).toContain('title: schedule car appointment');
   expect(await readFile(page, dir, 'tasks/schedule car appointment.md')).toContain('priority: A');
 });
+
+test('status:doing in the quick add sets the status of the new task note and is not part of its title', async ({ page }) => {
+  const dir = await openVault(page, { 'a.md': '# A\n' });
+  await nav(page, 'Tasks').click();
+  await page.locator('#quick-text').fill('missing wave org 25 status:doing');
+  await expect(page.locator('#quick-preview')).toContainText('status doing');
+  await page.locator('#quick-text').press('Enter');
+  await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/missing wave org 25.md')).toContain('title: missing wave org 25\n');
+  const text = await readFile(page, dir, 'tasks/missing wave org 25.md');
+  expect(text).toContain('status: doing\n');
+  expect(text).not.toContain('status:doing');
+});
+
+test('an unknown status in the quick add is explained and nothing is written', async ({ page }) => {
+  const dir = await openVault(page, { 'a.md': '# A\n' });
+  await nav(page, 'Tasks').click();
+  await page.locator('#quick-text').fill('Ship it status:soonish');
+  await expect(page.locator('#quick-preview')).toContainText('Could not read "status:soonish"');
+  await page.locator('#quick-text').press('Enter');
+  await expect(page.locator('.notice.err')).toContainText('status:doing');
+  expect(await readFileOrEmpty(page, dir, 'tasks/Ship it.md')).toBe('');
+});
