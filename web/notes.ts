@@ -1,3 +1,4 @@
+import { isStaleBuild } from './stale';
 import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
 import { lineDiff } from '../src/diff';
@@ -300,10 +301,6 @@ export async function copyFilePath(path = notes.path, forceAsk = false): Promise
   }
   return copyText(fullPath(base, path), 'the file path');
 }
-
-/** A failed load of a piece of the app that a newer release has replaced. */
-export const isStaleBuild = (e: unknown): boolean =>
-  /dynamically imported module|importing a module script|loading chunk|chunk .* failed/i.test(e instanceof Error ? e.message : String(e));
 
 /**
  * Load a note into the one editor without going to the Notes screen. The Notes screen and the Tasks split view both

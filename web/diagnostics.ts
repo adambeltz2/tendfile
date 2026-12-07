@@ -3,6 +3,8 @@
  * Copy details button to paste into a bug report, and a Reload button. Nothing is sent anywhere and nothing is
  * collected: the details stay on the page until you copy them.
  */
+import { isStaleBuild } from './stale';
+
 let shown = false;
 
 function details(message: string, stack: string): string {
@@ -32,15 +34,19 @@ function ours(source: string | undefined, stack: string, message: string): boole
 function show(message: string, stack: string): void {
   if (shown) return;
   shown = true;
+  const stale = isStaleBuild(message);
   const bar = document.createElement('div');
   bar.id = 'fatal-bar';
   bar.setAttribute('role', 'alert');
   const text = details(message, stack);
   const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
-  bar.innerHTML =
-    '<b>Something went wrong.</b> Your files are not affected: nothing is written unless a save finished. ' +
-    '<button class="btn small" data-fatal="copy">Copy details</button> <button class="btn small" data-fatal="reload">Reload</button> <button class="btn small" data-fatal="dismiss">Dismiss</button>' +
-    `<details><summary class="small">Details</summary><textarea readonly rows="8" aria-label="Details to copy">${esc(text)}</textarea></details>`;
+  bar.innerHTML = stale
+    ? '<b>tendfile was updated while this tab was open.</b> Reload to get the new version and open this screen. Your files are not affected. ' +
+      '<button class="btn small" data-fatal="reload">Reload</button> <button class="btn small" data-fatal="dismiss">Dismiss</button>' +
+      `<details><summary class="small">Details</summary><textarea readonly rows="8" aria-label="Details to copy">${esc(text)}</textarea></details>`
+    : '<b>Something went wrong.</b> Your files are not affected: nothing is written unless a save finished. ' +
+      '<button class="btn small" data-fatal="copy">Copy details</button> <button class="btn small" data-fatal="reload">Reload</button> <button class="btn small" data-fatal="dismiss">Dismiss</button>' +
+      `<details><summary class="small">Details</summary><textarea readonly rows="8" aria-label="Details to copy">${esc(text)}</textarea></details>`;
   bar.addEventListener('click', async (e) => {
     const act = (e.target as HTMLElement).closest<HTMLElement>('[data-fatal]')?.dataset.fatal;
     if (act === 'reload') location.reload();
