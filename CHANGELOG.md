@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.6] - 2026-12-07
+
+### Changed
+- **Text in a note now fills the width by default.** Lines used to stop at about 100 characters, which left a third of a wide window empty and made long task lines wrap early. ⋯ More now offers "Use a reading width for text" for those who prefer the narrower column; it is remembered on this device. Anyone who had already switched to the reading width keeps it.
+
 ## [2.74.5] - 2026-12-07
 
 ### Changed

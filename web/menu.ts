@@ -67,12 +67,12 @@ interface Item {
 
 const WIDTH_KEY = 'plainfile:textwidth';
 
-/** Whether text runs the full width of the editor (off by default: lines stop at about 100 characters, which reads faster). Tables are always full width. */
+/** Whether text runs the full width of the editor (the default; a reading width, where lines stop at about 100 characters, is the choice). Tables are always full width. */
 export function textWidthFull(): boolean {
   try {
-    return localStorage.getItem(WIDTH_KEY) === 'full';
+    return localStorage.getItem(WIDTH_KEY) !== 'reading';
   } catch {
-    return false;
+    return true;
   }
 }
 
