@@ -463,7 +463,7 @@ function render(): void {
         /* inputs such as date have no selection */
       }
     }
-  } else if (key && !editorFocus) app.querySelector<HTMLElement>(key)?.focus();
+  } else if (key && !editorFocus) app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); // the box you used may have moved (a ticked Board card goes to Done): keep the page where it is
   const modal = app.querySelector<HTMLElement>('.modal');
   if (modal && !modal.contains(document.activeElement)) modal.querySelector<HTMLElement>('input, button')?.focus();
 }

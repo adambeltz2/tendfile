@@ -472,6 +472,28 @@ test.describe('project hub', () => {
     expect(await readFile(page, dir, 'projects/p/index.md')).toBe(INDEX);
   });
 
+  test('ticking a card on a long Board leaves the page where it was, even though the card moves to Done', async ({ page }) => {
+    await page.setViewportSize({ width: 1500, height: 800 });
+    const files: Record<string, string> = {};
+    for (let i = 0; i < 40; i++)
+      files[`tasks/T${String(i).padStart(2, '0')}.md`] =
+        `---\ntitle: T${i}\nstatus: todo\ndue: 2026-12-${String(1 + (i % 25)).padStart(2, '0')}\ncreated: 2026-11-01\n---\n\n`;
+    for (let i = 0; i < 15; i++) files[`notes/N${i}.md`] = `- [ ] Inline ${i}\n`;
+    const dir = await openVault(page, files);
+    await nav(page, 'Tasks').click();
+    await page.getByRole('tab', { name: 'Board' }).click();
+    for (const title of ['T10', 'Inline 5']) {
+      const tick = page.locator('.hub-card', { hasText: title }).locator('.cb').first();
+      await tick.scrollIntoViewIfNeeded();
+      const before = await page.evaluate(() => window.scrollY);
+      expect(before).toBeGreaterThan(300);
+      await tick.click();
+      await expect(page.locator('.hub-col[data-col="done"] .hub-card', { hasText: title })).toBeVisible();
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(150);
+    }
+    await expect.poll(() => readFile(page, dir, 'tasks/T10.md')).toContain('status: done');
+  });
+
   test('the Board moves a checkbox line between statuses too, by writing status:doing on the line', async ({ page }) => {
     const INDEX = '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] Inline job due:2026-12-01\n';
     const dir = await openVault(page, { 'projects/p/index.md': INDEX });

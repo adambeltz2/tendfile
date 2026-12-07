@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.75.2] - 2026-12-07
+
+### Fixed
+- **Ticking a card on the Board no longer throws the page to another place.** After a tick the screen is redrawn and the keyboard focus goes back to the tick button, and focusing a button scrolls it into view. On the Board the ticked card moves to the Done column, so the page jumped to where the card landed. The page now stays where you were. The list was never affected, because its row stays put.
+
 ## [2.75.1] - 2026-12-07
 
 ### Fixed
