@@ -204,10 +204,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .cm-line { padding: 0 10px; }
 .cm-cursor, .cm-dropCursor { border-left-color: var(--fg) !important; }
 .cm-selectionBackground, .cm-focused .cm-selectionBackground, ::selection { background: var(--line) !important; }
-/* Text stops at about 100 characters a line so it reads faster; tables and pictures keep the whole width unless text is set to fill it. The width is in rem, not ch:
+/* Text fills the width by default. Choosing a reading width (⋯ More) stops it at about 100 characters a line; tables and pictures always keep the whole width. The width is in rem, not ch:
    ch is measured in each line's own font, so headings, paragraphs and bullets got different widths and different left edges. One width, kept at the left. */
-.editor-main .cm-line, .editor-main .cm-fmfold { max-width: 59rem; margin-inline: 0; }
-:root[data-textwide] .editor-main .cm-line, :root[data-textwide] .editor-main .cm-fmfold { max-width: none; }
+:root:not([data-textwide]) .editor-main .cm-line, :root:not([data-textwide]) .editor-main .cm-fmfold { max-width: 59rem; margin-inline: 0; }
 .ed-cluster { display: inline-flex; gap: 2px; align-items: center; }
 .btn.ic { padding: 3px 9px; font-size: 15px; line-height: 1.2; border-color: transparent; background: none; color: var(--mute); }
 .btn.ic:hover:not(:disabled), .btn.ic:focus-visible { border-color: var(--line); color: var(--fg); }
@@ -1090,7 +1089,8 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 /* The Notes pane is the page: the title, the Properties line and the text share one left edge, there is no inner card, and the editor grows to the height of the pane. */
 @media (min-width: 1100px) {
   .frame.notes .editor-main { padding: 0 18px; }
-  .frame.notes .ed-head > div:first-child { max-width: calc(59rem + 28px); padding-left: 5px; }
+  .frame.notes .ed-head > div:first-child { padding-left: 5px; }
+  :root:not([data-textwide]) .frame.notes .ed-head > div:first-child { max-width: calc(59rem + 28px); }
   .frame.notes .editor-host .cm-editor { border: 0; border-radius: 0; background: transparent; min-height: max(340px, calc(100vh - 290px)); }
   .frame.notes .editor-host .cm-editor.cm-focused { outline: 0; }
   .frame.notes .editor-host .cm-content { min-height: max(340px, calc(100vh - 290px)); box-sizing: border-box; } /* so a click below the text lands in the editor */

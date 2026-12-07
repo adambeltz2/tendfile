@@ -9,24 +9,26 @@ const LONG = 'This is a long line of ordinary prose that keeps going and going s
   4,
 );
 
-test('prose stops at a reading width on a wide screen, tables do not, and the ⋯ menu lets text fill the width', async ({ page }) => {
+test('prose fills the width by default, tables always do, and the ⋯ menu offers a reading width and remembers it', async ({ page }) => {
   await page.setViewportSize({ width: 1900, height: 1000 });
   await openVault(page, { 'n.md': `# Wide\n\n${LONG}\n\n| A | B | C |\n| --- | --- | --- |\n| one | two | three |\n` });
   await nav(page, 'Notes').click();
   await (await noteItem(page, /^Wide$/)).first().click();
   const prose = page.locator('.cm-line', { hasText: 'This is a long line' }).first();
-  const reading = (await prose.boundingBox())!.width;
   const column = (await page.locator('.editor-slot').boundingBox())!.width;
-  expect(reading).toBeLessThan(column - 100); // narrower than the column it sits in
-  expect(reading).toBeLessThan(1000);
-  expect((await page.locator('.cm-table').first().boundingBox())!.width).toBeGreaterThan(reading); // the table keeps the whole width
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.locator('.ctx').getByRole('menuitem', { name: 'Let text fill the width' }).click();
+  const full = (await prose.boundingBox())!.width;
   await expect(page.locator('html')).toHaveAttribute('data-textwide', '');
-  expect((await prose.boundingBox())!.width).toBeGreaterThan(reading + 100);
+  expect(full).toBeGreaterThan(column - 100); // as wide as the column it sits in
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.locator('.ctx').getByRole('menuitem', { name: 'Use a reading width for text' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-textwide', '');
+  const reading = (await prose.boundingBox())!.width;
+  expect(reading).toBeLessThan(column - 100);
+  expect(reading).toBeLessThan(1000);
+  expect((await page.locator('.cm-table').first().boundingBox())!.width).toBeGreaterThan(reading); // the table keeps the whole width
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveAttribute('data-textwide', ''); // remembered on this device
+  await page.evaluate(() => localStorage.removeItem('plainfile:textwidth'));
 });
 
 test('the editor header keeps the title and the note actions, with the tools as one small group of icon buttons', async ({ page }) => {

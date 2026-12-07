@@ -61,10 +61,10 @@ test('clicking in the empty part below the text keeps typing at the end of the n
   await expect(page.locator('.cm-content')).toContainText('A plain paragraph. END');
 });
 
-test('Let text fill the width still lets lines use the whole width', async ({ page }) => {
+test('text fills the width by default, and the reading width stops it at about 100 characters', async ({ page }) => {
   await open(page, 1911, 888);
-  const before = await lineX(page, 'A plain paragraph.');
-  await page.evaluate(() => document.documentElement.setAttribute('data-textwide', ''));
-  const after = await lineX(page, 'A plain paragraph.');
-  expect(after.w).toBeGreaterThan(before.w + 200);
+  const full = await lineX(page, 'A plain paragraph.');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-textwide'));
+  const reading = await lineX(page, 'A plain paragraph.');
+  expect(full.w).toBeGreaterThan(reading.w + 200);
 });
