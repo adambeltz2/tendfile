@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.75.0] - 2026-12-07
+
+### Added
+- **Export tasks to CSV.** **View ▸ Export tasks to CSV**, on the Tasks and Board tabs (All tasks or inside a project), downloads the tasks the list is showing as a spreadsheet file: Task, Status, Priority, Due, Start, Created, Completed, Repeats, Project, People, Tags, the note it lives in and its line. Your search, filters and Show done decide which tasks go in. It opens in Excel and Google Sheets, a title that begins with `=`, `+`, `-` or `@` is made safe to open, and nothing in your folder changes.
+
 ## [2.74.8] - 2026-12-07
 
 ### Fixed

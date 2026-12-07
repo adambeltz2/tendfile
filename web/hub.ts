@@ -47,6 +47,8 @@ import { around, flush, loadNote, notes, openNote } from './notes';
 import { logHtml, priorityBadge, row, simpleRow } from './tasks';
 import { quickBar } from './today';
 import { boardHtml } from './hub-views';
+import { downloadText } from './export';
+import { tasksToCsv } from '../src/tasks-csv';
 import { esc } from './util';
 
 /**
@@ -439,6 +441,25 @@ function cardRow(t: HubTask): string {
   );
 }
 
+/** Download the tasks the list is showing (the Board's Done column too) as a CSV file. Only the filters you set decide which; nothing in the vault is written. */
+function exportCsv(): void {
+  const idx = state.index;
+  if (!idx) return;
+  const path = hubState.project;
+  const all = tasksOf(idx, path);
+  const filters = hubState.tab === 'board' ? { ...hubState.filters, hideDone: false } : hubState.filters;
+  const rows = applyFilters(all, filters, justDone, today());
+  const title = path === ALL_PROJECTS ? '' : (projectDashboard(idx, path, today(), justDone)?.title ?? '');
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const name = `tasks${slug ? `-${slug}` : ''}-${today()}.csv`;
+  downloadText(name, tasksToCsv(rows, title));
+  state.log = { message: `Exported ${rows.length} task${rows.length === 1 ? '' : 's'} to ${name}. Nothing in your folder changed.` };
+  render();
+}
+
 /** The View menu: which view, how to group, and whether rows are short or detailed. */
 function viewMenu(tabs: [Tab, string][]): string {
   const tasksTab = hubState.tab === 'tasks';
@@ -463,6 +484,9 @@ function viewMenu(tabs: [Tab, string][]): string {
     (tasksTab
       ? `<label class="vm-row"><span>Group by</span><select id="hub-group" class="inp" aria-label="Group by">${GROUPS.map(([v, l]) => `<option value="${v}"${v === hubState.groupBy ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` +
         `<label class="vm-row check"><input type="checkbox" id="hub-detailed"${hubState.detailed ? ' checked' : ''}> Detailed rows</label>`
+      : '') +
+    (tasksTab || hubState.tab === 'board'
+      ? '<div class="vm-row"><button class="vm-item" data-hub-export title="Download the tasks showing now as a spreadsheet file (CSV). Nothing in your folder changes.">Export tasks to CSV</button></div>'
       : '') +
     '</div></details>'
   );
@@ -1177,6 +1201,10 @@ export async function click(target: HTMLElement): Promise<boolean> {
     const i = filter.indexOf(':');
     toggleFilter(filter.slice(0, i), filter.slice(i + 1));
     render();
+    return true;
+  }
+  if (target.closest('[data-hub-export]')) {
+    exportCsv();
     return true;
   }
   const density = q<'cards' | 'compact'>('data-hub-density');
