@@ -958,7 +958,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
   .home-list .note-quick, .notes-home .note-quick { display: flex; flex-direction: column; align-items: flex-start; gap: 0; background: none; width: 100%; padding: 6px 4px; }
   .notes-home .note-quick .mono { font-size: 11px; color: var(--mute); overflow-wrap: anywhere; }
   .note-item .note-title { white-space: normal; overflow-wrap: anywhere; }
-  .people-t th:nth-child(n + 5), .people-t td:nth-child(n + 5) { display: none; }
+  .people-t th:nth-child(n + 6), .people-t td:nth-child(n + 6) { display: none; }
 }
 /* Touch targets: chips and small buttons are tall enough to tap on a touch screen. */
 @media (pointer: coarse), (max-width: 760px) {
@@ -979,7 +979,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
   /* Fixed columns, so no font or long name can push the People table wider than the screen. */
   .people-t { table-layout: fixed; width: calc(100% - 2px); font-size: 13px; }
   .people-t th, .people-t td { padding: 6px 4px; overflow-wrap: anywhere; }
-  .people-t th:first-child, .people-t td:first-child { width: 40%; }
+  .people-t th:first-child, .people-t td:first-child { width: 34%; }
 }
 @media (max-width: 760px) {
   .people-t th, .people-t td { overflow: hidden; }

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.74.5] - 2026-12-07
+
+### Changed
+- **People: "no note" is now "no profile".** The chip beside a name means the person has no person note (a profile page of their own), not that no note mentions them, which is what it seemed to say. Hover it for the explanation. On a phone the table now keeps the Notes count (how many notes mention them) and drops only Last seen, so you can see they are in notes.
+
 ## [2.74.4] - 2026-12-06
 
 ### Fixed
