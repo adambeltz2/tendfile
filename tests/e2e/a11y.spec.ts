@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { localDate, nav, noteItem, openVault } from './helpers';
+import { localDate, nav, noteItem, openVault, settled } from './helpers';
 
 /**
  * Accessibility smoke test: axe checks each screen, in light and dark, against WCAG 2 A and AA. It finds what a
@@ -49,7 +49,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto('/');
         await openVault(page, VAULT, true, 'home');
         await s.go(page);
-        await page.waitForTimeout(300);
+        await settled(page);
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.cm-editor').analyze();
         const summary = results.violations.map(
           (v) =>

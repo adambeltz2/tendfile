@@ -61,7 +61,15 @@ test.describe('export', () => {
     await page.keyboard.press('Shift+ArrowUp');
     await page.keyboard.press('Shift+ArrowUp');
     await noteMenu(page, 'Copy as formatted text');
-    await page.waitForTimeout(400);
+    await expect
+      .poll(async () => {
+        try {
+          return (await readClip(page)).html;
+        } catch {
+          return 'Kickoff call'; // the clipboard changed while it was being read: look again
+        }
+      })
+      .not.toContain('Kickoff call'); // the clipboard holds the earlier copy until this one lands
     const part = await readClip(page);
     expect(part.html).toContain('<table');
     expect(part.html).not.toContain('Kickoff call');

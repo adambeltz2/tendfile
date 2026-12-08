@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { localDate, openVault, readFile, readFileOrEmpty, nav } from './helpers';
+import { localDate, openVault, readFile, readFileOrEmpty, nav, listReady } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -21,7 +21,7 @@ async function open(page: Page, name: string): Promise<void> {
 }
 /** CodeMirror re-queries a moment after typing; Enter pressed during that gap is a newline, not a choice. */
 async function settle(page: Page): Promise<void> {
-  await page.waitForTimeout(350);
+  await listReady(page);
 }
 async function typeAtEnd(page: Page, text: string): Promise<void> {
   await page.locator('.cm-content').click();

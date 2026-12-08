@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { localDate, nav, openVault, readFile } from './helpers';
+import { localDate, nav, openVault, readFile, settled } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -77,7 +77,8 @@ test.describe('the Tasks split view', () => {
     await page.keyboard.type('fr');
     const popup = page.locator('.cm-tooltip-autocomplete');
     await expect(popup).toContainText('friday');
-    await page.waitForTimeout(1500); // longer than the autosave pause: a redraw of the list used to close the suggestions here
+    await expect.poll(() => readFile(page, dir, 'tasks/Plan the launch.md')).toContain('due: fr'); // the autosave has run: a redraw of the list used to close the suggestions here
+    await settled(page);
     await expect(popup).toContainText('friday');
     await page.keyboard.press('Enter');
     await expect.poll(() => readFile(page, dir, 'tasks/Plan the launch.md')).toMatch(/due: \d{4}-\d{2}-\d{2}\n/);

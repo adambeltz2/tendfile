@@ -85,7 +85,7 @@ test('What is new, with the whole change log, is not loaded until it is opened',
   });
   await page.goto('/');
   await openVault(page, { 'a.md': '# A\n' }, true, 'home');
-  await page.waitForTimeout(300);
+  await page.waitForLoadState('networkidle');
   await Promise.all(pending);
   const SENTENCE = 'The draw.io Edit diagram helper'; // a line of the change log, in no other file
   expect(scripts.some((t) => t.includes(SENTENCE))).toBe(false);
@@ -105,7 +105,7 @@ test('the editor is split off and loaded when a note is first opened, and the wo
   });
   await page.goto('/');
   await openVault(page, { 'a.md': '# A\n' }, true, 'home');
-  await page.waitForTimeout(300);
+  await page.waitForLoadState('networkidle');
   await Promise.all(pending);
   const before = chunkBytes;
   expect(before).toBeLessThan(450_000); // the big editor chunk (over 500 KB) is not needed yet

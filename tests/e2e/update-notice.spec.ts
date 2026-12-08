@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, noteItem, openVault, readFile } from './helpers';
+import { nav, noteItem, openVault, readFile, settled } from './helpers';
 
 // The service worker would answer the request for sw.js itself, out of reach of a route, so it is left out here.
 test.use({ serviceWorkers: 'block' });
@@ -51,9 +51,11 @@ test.describe('a new release while the app is open', () => {
       await openVault(page, { 'a.md': '# A\n' });
       await page.route(/\/sw\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body }));
       const asked = page.waitForRequest(/\/sw\.js/);
+      const answered = page.waitForResponse(/\/sw\.js/);
       await away(page);
       await asked; // it did look
-      await page.waitForTimeout(300);
+      await answered;
+      await settled(page);
       await expect(page.locator('#update-bar')).toHaveCount(0);
     });
   }
