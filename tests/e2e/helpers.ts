@@ -33,14 +33,27 @@ export async function openVault(page: Page, files: Record<string, string>, open 
   return dir;
 }
 
+/**
+ * The text of a file in the test folder. The app replaces a file by writing a temporary copy and swapping it in, so a read that lands
+ * in the middle can find the file briefly missing or unreadable; that is tried again a few times. A file that is really not there
+ * still throws, after about half a second.
+ */
 export async function readFile(page: Page, dir: string, path: string): Promise<string> {
   return page.evaluate(
     async ({ dir, path }) => {
-      let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir);
-      const parts = path.split('/');
-      const name = parts.pop() as string;
-      for (const p of parts) d = await d.getDirectoryHandle(p);
-      return (await (await d.getFileHandle(name)).getFile()).text();
+      for (let attempt = 0; ; attempt++) {
+        try {
+          let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir);
+          const parts = path.split('/');
+          const name = parts.pop() as string;
+          for (const p of parts) d = await d.getDirectoryHandle(p);
+          return await (await d.getFileHandle(name)).getFile().then((f) => f.text());
+        } catch (e) {
+          const transient = e instanceof DOMException && (e.name === 'NotFoundError' || e.name === 'NotReadableError');
+          if (!transient || attempt >= 10) throw e;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+      }
     },
     { dir, path },
   );
