@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.78.0] - 2026-12-08
+
+### Added
+- **Edits made in two places are combined when they do not collide.** If a note is changed on disk (another device, a sync tool, another editor) while you are typing in it, and the changes touch different parts of the note, tendfile now combines them instead of stopping: the file as it is on disk plus your typing, saved in one write. What you had typed is kept in Version history first, so nothing is lost if the result is not what you wanted. If both sides changed the same lines, or lines right next to each other, nothing is merged and the banner asks.
+- **Keep both.** On that banner, **Keep both** saves what you typed as a new note beside the open one (`name (my edits).md`) and shows the file as it is on disk.
+
+### Changed
+- **Reload from disk keeps your unsaved text.** It now saves what you had typed as a version first, so it can be restored from Version history.
+
 ## [2.77.0] - 2026-12-08
 
 ### Added
