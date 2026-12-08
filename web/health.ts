@@ -1,5 +1,6 @@
 import { applyFieldFix, fieldIssues, type FieldIssue } from '../src/fields';
 import { applyLinkFixes, bestLinkTarget, planLinkFixes, retargetMarkdownLink, retargetWikiLink } from '../src/fixes';
+import { ignoreInHealth } from '../src/health';
 import { newNoteForLink } from '../src/linknote';
 import { createTopicForTag, topicHealth } from '../src/meetings';
 import { ExistsError } from '../src/storage';
@@ -17,6 +18,10 @@ interface Section {
   help: string;
   count: number;
   items: string;
+}
+
+function ignoreBtn(path: string): string {
+  return `<button class="btn small" data-health-ignore="${esc(path)}" title="Adds health: ignore to this note, so no check reports on it. Undo by deleting that line.">Ignore note</button>`;
 }
 
 function openBtn(path: string, line?: number, label = 'Open'): string {
@@ -53,7 +58,7 @@ function sections(): Section[] {
       return item(
         `${u.kind === 'wiki' ? `[[${esc(u.target)}]]` : esc(u.target)}`,
         `${esc(u.from)}:${u.line}${u.suggestion ? ` · closest match: ${esc(u.suggestion)}` : ' · no close match'}`,
-        fix + create + openBtn(u.from, u.line),
+        fix + create + openBtn(u.from, u.line) + ignoreBtn(u.from),
       );
     }),
     ...r.ambiguous.map((u) =>
@@ -95,7 +100,7 @@ function sections(): Section[] {
       name: 'Orphan notes',
       help: 'Notes with no links in or out. They are only findable by search.',
       count: r.orphans.length,
-      items: r.orphans.map((p) => item(esc(p), 'No links to or from this note.', openBtn(p))).join(''),
+      items: r.orphans.map((p) => item(esc(p), 'No links to or from this note, and no tag, project or type.', openBtn(p) + ignoreBtn(p))).join(''),
     },
     {
       id: 'embeds',
@@ -242,6 +247,21 @@ export async function click(target: HTMLElement): Promise<boolean> {
       healthState.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
     }
     await rescan();
+    render();
+    return true;
+  }
+  const ignore = target.closest<HTMLElement>('[data-health-ignore]')?.dataset.healthIgnore;
+  if (ignore) {
+    const { storage, index } = state;
+    if (!storage || !index) return true;
+    try {
+      const done = await ignoreInHealth(storage, index, ignore);
+      healthState.log = done.written ? done : { message: 'That note already says health: ignore.' };
+    } catch (e) {
+      const friendly = writeFailure(e);
+      if (friendly) await rescan();
+      healthState.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
+    }
     render();
     return true;
   }

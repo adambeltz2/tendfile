@@ -1,4 +1,9 @@
+import { setFrontmatterField } from './frontmatter';
+import type { ChangeResult } from './writeback';
 import type { VaultIndex } from './index';
+import { noteProjects } from './projects';
+import type { Note } from './parse';
+import type { VaultStorage } from './storage';
 
 export interface HealthReport {
   unresolved: { from: string; line: number; target: string; kind: 'wiki' | 'md'; suggestion?: string; suggestionPath?: string }[];
@@ -14,6 +19,15 @@ export interface HealthReport {
   }[];
   unusedAttachments: string[];
 }
+
+/** A note that says `health: ignore` in its frontmatter is left out of every check (a template, a scratch page, a note that is meant to stand alone). */
+export const isIgnored = (n: Note): boolean => /^(ignore|ignored|skip|true|yes)$/i.test(String(n.frontmatter.health ?? '').trim());
+
+/**
+ * A note that is already findable another way is not lost: it has tags, a project, a type, or it is a task note or a folder's index.
+ * Only a note with none of those, and no links in or out, is an orphan.
+ */
+const isPlaced = (n: Note): boolean => n.name.toLowerCase() === 'index' || !!n.fileTask || !!n.type || n.tags.length > 0 || noteProjects(n).length > 0;
 
 const ATTACHMENT = /\.(png|jpe?g|gif|webp|svg|pdf|heic|mp3|m4a|mp4|mov)$/i;
 
@@ -63,9 +77,20 @@ export function checkHealth(index: VaultIndex, opts: { suggestions?: boolean } =
   const byName = new Map<string, string[]>();
 
   for (const n of [...index.notes.values()].sort((a, b) => a.path.localeCompare(b.path))) {
-    const names = byName.get(n.name.toLowerCase());
-    if (names) names.push(n.path);
-    else byName.set(n.name.toLowerCase(), [n.path]);
+    if (isIgnored(n)) {
+      // Left out of every check, but what it embeds still counts as used.
+      for (const e of n.embeds) {
+        const hit = index.resolveEmbed(n, e.target);
+        if (hit) usedFiles.add(hit);
+      }
+      continue;
+    }
+    // Every project folder has an index.md, so that name is expected to repeat.
+    if (n.name.toLowerCase() !== 'index') {
+      const names = byName.get(n.name.toLowerCase());
+      if (names) names.push(n.path);
+      else byName.set(n.name.toLowerCase(), [n.path]);
+    }
 
     let outgoing = 0;
     for (const l of n.links) {
@@ -90,7 +115,7 @@ export function checkHealth(index: VaultIndex, opts: { suggestions?: boolean } =
       if (hit) usedFiles.add(hit);
       else r.missingEmbeds.push({ from: n.path, line: e.line, target: e.target });
     }
-    if (outgoing === 0 && index.backlinks(n.path).length === 0) r.orphans.push(n.path);
+    if (outgoing === 0 && !isPlaced(n) && index.backlinks(n.path).length === 0) r.orphans.push(n.path);
     if (!n.type && !n.fileTask) r.untyped.push(n.path);
   }
 
@@ -111,4 +136,16 @@ function decodeURIComponentSafe(v: string): string {
   } catch {
     return v;
   }
+}
+
+/** Mark a note as left out of Vault health: one frontmatter line, written with the file's modified time as the guard. */
+export async function ignoreInHealth(storage: VaultStorage, index: VaultIndex, path: string): Promise<ChangeResult> {
+  const stat = await storage.stat(path);
+  const text = await storage.read(path);
+  const next = setFrontmatterField(text, 'health', 'ignore');
+  if (next === text) return { path, line: 1, before: '', after: '', written: false };
+  await storage.write(path, next, stat.mtime);
+  await index.refreshFile(path);
+  const at = next.split('\n').findIndex((l) => /^health\s*:/.test(l));
+  return { path, line: at + 1, before: '', after: 'health: ignore', written: true };
 }

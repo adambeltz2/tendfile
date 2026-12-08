@@ -97,7 +97,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   cursor position. Built in: Quick note, Task, Project, Meeting (people and project), Journal, Person. A note with a title of your choosing is made from Go to…: type its name and choose New note.
 - **Rename and links:** renaming a note rewrites every link to it, with a preview. Renames made
   outside the app are detected and offered as a one-click fix.
-- **Vault health:** broken links, duplicates, orphans and unused attachments, with one-click fixes.
+- **Vault health:** broken links, duplicates, orphans and unused attachments, with one-click fixes. An `index.md` repeating across project folders is not a duplicate, and an orphan is a note with no links in or out and no tag, project or type. **Ignore note** (on orphan and broken-link rows) adds `health: ignore` to a note's frontmatter, which leaves it out of every check; delete the line to bring it back.
   It never blocks your work.
 - **Fast reopening:** a saved copy of the parsed notes (only a cache) means a big folder, local or Dropbox, reads
   only what changed. Dropbox rescans ask just for the changes.
