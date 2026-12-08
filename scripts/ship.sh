@@ -76,8 +76,14 @@ for i in 1 2 3; do
 done
 [ -n "$pushed" ] || fail "push"
 
-n=$(gh api "repos/$REPO/pulls" -f title="$title" -f head="$b" -f base=main -f body="$body$tail_pr" --jq .number) || fail "could not open the pull request"
-echo "Opened PR $n"
+# A run after a red CI on the same branch reuses the open pull request instead of failing to open a second one.
+n=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$b" --jq '.[0].number // empty' 2>/dev/null || true)
+if [ -n "$n" ]; then
+  echo "Updated PR $n"
+else
+  n=$(gh api "repos/$REPO/pulls" -f title="$title" -f head="$b" -f base=main -f body="$body$tail_pr" --jq .number) || fail "could not open the pull request"
+  echo "Opened PR $n"
+fi
 sha=$(git rev-parse HEAD)
 
 # Wait until every check on this commit has finished. Never merge while any is queued or running, and never on silence.

@@ -26,16 +26,29 @@ export function quickBar(cls = '', compact = false): { form: string; below: stri
   };
 }
 
-/** The hint to show, instead of an error, while the last word typed is a due:, start: or status: that is not finished yet (no space after it). */
+const STATUS_WORDS = ['doing', 'waiting', 'todo', 'in-progress', 'blocked'];
+const DATE_WORDS = ['today', 'tomorrow', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'next', 'in'];
+
+/** Could this be the start of a word that would be accepted? An empty value is. Digits and dashes may be the start of a date. */
+function couldBeginWord(value: string, words: string[], digits: boolean): boolean {
+  const v = value.toLowerCase();
+  return v === '' || words.some((w) => w.startsWith(v)) || (digits && /^[\d+-][\d-]*$/.test(v));
+}
+
+/** The hint to show, instead of an error, while the last word typed is a due:, start: or status: that is not finished yet (no space after it, and it could still become a word that is understood). */
 export function unfinishedField(line: string, parsed: { badDue?: string; badStart?: string; badStatus?: string }): string | undefined {
   if (/\s$/.test(line)) return undefined;
   const last = /(?:^|\s)(due|start|status):(\S*)$/i.exec(line);
   if (!last) return undefined;
   const key = (last[1] as string).toLowerCase();
-  const value = last[2] || '(nothing)';
-  if (key === 'due' && parsed.badDue === value) return 'Keep typing the date: due:today, due:tomorrow, due:mon or due:2026-11-30.';
-  if (key === 'start' && parsed.badStart === value) return 'Keep typing the date: start:tomorrow, start:mon or start:2026-11-30.';
-  if (key === 'status' && parsed.badStatus === value) return 'Keep typing the status: status:doing, status:waiting or status:todo.';
+  const raw = last[2] ?? '';
+  const value = raw || '(nothing)';
+  if (key === 'due' && parsed.badDue === value && couldBeginWord(raw, DATE_WORDS, true))
+    return 'Keep typing the date: due:today, due:tomorrow, due:mon or due:2026-11-30.';
+  if (key === 'start' && parsed.badStart === value && couldBeginWord(raw, DATE_WORDS, true))
+    return 'Keep typing the date: start:tomorrow, start:mon or start:2026-11-30.';
+  if (key === 'status' && parsed.badStatus === value && couldBeginWord(raw, STATUS_WORDS, false))
+    return 'Keep typing the status: status:doing, status:waiting or status:todo.';
   return undefined;
 }
 

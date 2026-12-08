@@ -188,8 +188,12 @@ test('a status: still being typed is a hint, and only a finished unknown word is
   await expect(page.locator('#quick-preview .err-text')).toHaveCount(0);
   await box.fill('Split the record due:to');
   await expect(page.locator('#quick-preview')).toContainText('Keep typing the date');
-  await box.fill('Split the record status:soonish ');
+  await box.fill('Split the record status:wai');
+  await expect(page.locator('#quick-preview')).toContainText('Keep typing the status');
+  await box.fill('Split the record status:soonish');
   await expect(page.locator('#quick-preview .err-text')).toContainText('Could not read "status:soonish"');
+  await box.fill('Split the record status:waiting-ish ');
+  await expect(page.locator('#quick-preview .err-text')).toContainText('Could not read "status:waiting-ish"');
   await box.fill('Split the record status:');
   await box.press('Enter');
   await expect(page.locator('.notice.err')).toContainText('Could not read "status:(nothing)"');
