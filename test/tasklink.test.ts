@@ -101,6 +101,24 @@ describe('making a task its own note', () => {
   });
 });
 
+describe('a title with characters a file name cannot hold', () => {
+  it('a slash, colon or quote in the title makes a flat file name, keeps the real title, and the line links to it', async () => {
+    const { store, index } = await setup({
+      'projects/p/index.md': '---\ntitle: p\ntype: project\n---\n',
+      'projects/p/n.md': '- [ ] Review A/B plan due:2026-12-10\n- [ ] Ask: "why?" now\n',
+    });
+    const a = await makeTaskNote(store, index, 'projects/p/n.md:1', '2026-12-08');
+    expect(a.path).toBe('projects/p/tasks/Review A-B plan.md');
+    expect(await store.read('projects/p/n.md')).toBe('- [ ] [[Review A-B plan]]\n- [ ] Ask: "why?" now\n');
+    expect(await store.read(a.path)).toContain('title: Review A/B plan\n');
+    const b = await makeTaskNote(store, index, 'projects/p/n.md:2', '2026-12-08');
+    expect(b.path.split('/').slice(0, -1).join('/')).toBe('projects/p/tasks'); // no folder was made from the slash or the colon
+    const titles = index.tasks().map((t) => t.title);
+    expect(titles).toEqual(expect.arrayContaining(['Review A/B plan']));
+    expect(index.tasks().filter((t) => t.title === 'Review A/B plan')).toHaveLength(1); // one task, not two
+  });
+});
+
 describe('closing it from either side', () => {
   async function linked() {
     const { store, index } = await vault();
