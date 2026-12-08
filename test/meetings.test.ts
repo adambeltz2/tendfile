@@ -116,7 +116,7 @@ describe('topics', () => {
       'topics/Hiring plan.md': '---\ntype: topic\n---\n',
     });
     const d = topicDetail(index, 'topics/Hiring plan.md', TODAY)!;
-    expect(d.actions.map((t) => t.title)).toEqual(['Ask about [[Hiring plan]]']);
+    expect(d.actions.map((t) => t.title)).toEqual(['Ask about Hiring plan']);
     expect(d.meetings.map((m) => m.date)).toEqual(['2026-11-30']);
   });
 

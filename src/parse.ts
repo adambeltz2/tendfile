@@ -28,7 +28,10 @@ export interface InlineTask {
   state: ' ' | 'x';
   /** The full line without its line ending, used to detect that the file moved on. */
   raw: string;
+  /** The text of the task as it reads: dates, people, tags and markdown marks removed. */
   title: string;
+  /** For a line that is only a link (`- [ ] [[Task note]]`), what it links to. Such a line is a pointer to a task note, not a task. */
+  linkTarget?: string;
   due?: string;
   /** It is not relevant before this day: `start:2026-11-25`, todo.txt's `t:`, or Obsidian Tasks' 🛫. */
   start?: string;
@@ -181,8 +184,24 @@ function toIsoDate(v: unknown): string | undefined {
   return undefined;
 }
 
-function cleanTitle(text: string): string {
-  let t = stripRecurrence(stripPriority(text)).replace(new RegExp(INLINE_STATUS_RE.source, 'gi'), '$1');
+/**
+ * Words as they read once the markdown around them is gone: `[[note|label]]` and `[[note]]` become their text, `[text](url)` becomes text,
+ * images go, and bold, italic, strike and code marks go. Only marks that wrap words are removed, so snake_case and a lone * stay.
+ */
+export function plainInline(text: string): string {
+  return text
+    .replace(/!\[[^\]]*\]\([^)]*\)|!\[\[[^\]]*\]\]/g, '')
+    .replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, '$2')
+    .replace(/\[\[([^\]]*)\]\]/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|~~)(?=\S)([^]*?\S)\1/g, '$2')
+    .replace(/(^|[^\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])/g, '$1$2')
+    .replace(/(^|[^\w_])_(?=[^\s_])([^_]*?[^\s_])_(?![\w_])/g, '$1$2')
+    .replace(/`([^`]*)`/g, '$1');
+}
+
+function cleanTitle(text: string, plain = true): string {
+  let t = stripRecurrence(stripPriority(plain ? plainInline(text) : text)).replace(new RegExp(INLINE_STATUS_RE.source, 'gi'), '$1');
   for (const p of [...DUE_PATTERNS, ...START_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS]) t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');
   t = t.replace(WHO, '$1').replace(TAG, '$1').replace(PLUS, '$1');
   return t.replace(/\s+/g, ' ').trim();
@@ -330,6 +349,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         state: (t[3] ?? ' ') === ' ' ? ' ' : 'x',
         raw: line,
         title: cleanTitle(rest),
+        linkTarget: linkLineTarget(cleanTitle(rest, false)),
         due: extractDue(rest),
         start: extractStart(rest),
         created: extractCreated(rest),
