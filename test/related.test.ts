@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
+import { seriesMeetings } from '../src/meetings';
 import { notesNaming } from '../src/people';
 import { graphAround, hubs, layoutRadial, linksOf, relatedByPlace, relatedByTags, relatedByText, relatedNotLinked, unlinkedMentions } from '../src/related';
 
@@ -201,5 +202,59 @@ describe('notes that name a person', () => {
     const g = graphAround(index, 'people/Ken Moore.md', { related: 0 });
     expect(g.nodes.filter((n) => n.path === 'meetings/linked.md')).toHaveLength(1);
     expect(g.nodes.find((n) => n.path === 'meetings/linked.md')?.kind).toBe('link');
+  });
+});
+
+describe('meetings in a series', () => {
+  const day = (i: number): string => `2026-11-${String(i).padStart(2, '0')}`;
+  const weekly = (i: number): [string, string] => [
+    `meetings/${day(i)} Weekly.md`,
+    `---\ntitle: Weekly ${i}\ntype: meeting\ndate: ${day(i)}\nseries: HJ weekly\n---\nAgenda ${i}.\n`,
+  ];
+  const FILES: Record<string, string> = {
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(weekly)),
+    'meetings/2026-11-20 Staff.md': '---\ntitle: Staff\ntype: meeting\ndate: 2026-11-20\nseries: Staff\n---\nx\n',
+    'notes/plain.md': '---\ntitle: Plain\n---\nx\n',
+  };
+  const ME = `meetings/${day(6)} Weekly.md`;
+
+  it('lists the other meetings in the series, newest first, with the day and the first line written', async () => {
+    const index = await setup(FILES);
+    const s = seriesMeetings(index, ME)!;
+    expect(s).toMatchObject({ series: 'HJ weekly', date: day(6) });
+    expect(s.others).toHaveLength(11);
+    expect(s.others.map((m) => m.title).slice(0, 3)).toEqual(['Weekly 12', 'Weekly 11', 'Weekly 10']);
+    expect(s.others.find((m) => m.title === 'Weekly 3')).toMatchObject({ date: day(3), context: 'Agenda 3.' });
+    expect(s.others.some((m) => m.title === 'Staff')).toBe(false);
+  });
+
+  it('treats meetings with the same title and no series: as one series, and is undefined for other notes', async () => {
+    const index = await setup({
+      'm/a.md': '---\ntitle: Standup\ntype: meeting\ndate: 2026-11-01\n---\nx\n',
+      'm/b.md': '---\ntitle: standup\ntype: meeting\ndate: 2026-11-02\n---\nx\n',
+      'm/c.md': '---\ntitle: Retro\ntype: meeting\ndate: 2026-11-03\n---\nx\n',
+    });
+    expect(seriesMeetings(index, 'm/a.md')?.others.map((m) => m.path)).toEqual(['m/b.md']);
+    expect(seriesMeetings(index, 'm/zzz.md')).toBeUndefined();
+    const plain = await setup(FILES);
+    expect(seriesMeetings(plain, 'notes/plain.md')).toBeUndefined();
+  });
+
+  it('draws the meetings nearest in time as neighbours, up to a limit', async () => {
+    const index = await setup(FILES);
+    const g = graphAround(index, ME, { related: 0, series: 4 });
+    const near = g.nodes
+      .filter((n) => n.kind === 'series')
+      .map((n) => n.title)
+      .sort();
+    expect(near).toEqual(['Weekly 4', 'Weekly 5', 'Weekly 7', 'Weekly 8']);
+    expect(g.edges.filter((e) => e.kind === 'series').every((e) => e.from === ME)).toBe(true);
+  });
+
+  it('does not offer the series again as related, or other series that only share the folder', async () => {
+    const index = await setup(FILES);
+    const rel = relatedNotLinked(index, ME, 30).map((r) => r.title);
+    expect(rel.some((t) => t.startsWith('Weekly'))).toBe(false);
+    expect(rel).not.toContain('Staff');
   });
 });
