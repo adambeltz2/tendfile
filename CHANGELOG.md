@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.77.0] - 2026-12-08
+
+### Added
+- **A notice when a new version is out.** An installed app or a tab left open can run old code for days. When you come back to the tab (and every half hour while it is open) tendfile now checks the site, and if a later version is there a bar says "A new version of tendfile is ready" with Reload and Later. Reload saves what you typed first. It never reloads on its own.
+- **Try again on the skipped-files notice.** "N files could not be read and were skipped" now has a Try again button that reads them once more, so a dropped connection on a first open no longer needs a trip to ⋯ ▸ Check for changes.
+
 ## [2.76.0] - 2026-12-07
 
 ### Added

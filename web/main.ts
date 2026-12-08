@@ -1,3 +1,4 @@
+import { installUpdateCheck } from './update-check';
 import { fsaSupported, FsaStorage } from '../src/fsa-storage';
 import { loadScreen, screens } from './lazy-screens';
 import * as paneResize from './pane-resize';
@@ -333,12 +334,12 @@ function shell(): string {
   const skipped = state.index?.skipped ?? [];
   if (skipped.length && !state.skippedHidden) {
     h +=
-      `<div class="notice small" role="status"><b>${skipped.length} file${skipped.length === 1 ? '' : 's'} could not be read and ${skipped.length === 1 ? 'was' : 'were'} skipped.</b> The rest of your folder opened normally. ` +
+      `<div class="notice small" role="status"><b>${skipped.length} file${skipped.length === 1 ? '' : 's'} could not be read and ${skipped.length === 1 ? 'was' : 'were'} skipped.</b> The rest of your folder opened normally. A dropped connection is the usual cause: Try again reads them once more. ` +
       `<details><summary>Show ${skipped.length === 1 ? 'it' : 'them'}</summary><ul class="plain mono small">${skipped
         .slice(0, 50)
         .map((s) => `<li>${esc(s.path)} <span class="muted">${esc(s.reason)}</span></li>`)
         .join('')}${skipped.length > 50 ? `<li>and ${skipped.length - 50} more</li>` : ''}</ul></details> ` +
-      '<button class="btn small" data-act="skipped-hide">Dismiss</button></div>';
+      '<button class="btn small" data-act="rescan">Try again</button> <button class="btn small" data-act="skipped-hide">Dismiss</button></div>';
   }
   if (state.renames.length && state.screen !== 'rename') {
     const r = state.renames[0]!;
@@ -752,6 +753,7 @@ function returnedToTab(): void {
     }
   })();
 }
+installUpdateCheck();
 window.addEventListener('focus', returnedToTab);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') returnedToTab();

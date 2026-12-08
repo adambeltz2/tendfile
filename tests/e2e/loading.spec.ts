@@ -69,6 +69,36 @@ test('files the browser refuses to read are skipped and listed, and the folder s
   await expect(page.locator('.notice', { hasText: 'could not be read' })).toHaveCount(0);
 });
 
+test('Try again on the skipped-files notice reads them once more, and the notice goes when they read', async ({ page }) => {
+  await page.evaluate(async () => {
+    (window as unknown as { __broken: boolean }).__broken = true;
+    const real = FileSystemFileHandle.prototype.getFile;
+    FileSystemFileHandle.prototype.getFile = function (this: FileSystemFileHandle) {
+      if (this.name === 'flaky.md' && (window as unknown as { __broken: boolean }).__broken)
+        return Promise.reject(new TypeError('NetworkError when attempting to fetch resource.'));
+      return real.call(this);
+    };
+    const root = await navigator.storage.getDirectory();
+    const vault = await root.getDirectoryHandle(`retry-${Date.now()}`, { create: true });
+    for (const [name, text] of [
+      ['good.md', '# Good\n'],
+      ['flaky.md', '# Flaky\n- [ ] Late task due:2026-01-01'],
+    ] as const) {
+      const w = await (await vault.getFileHandle(name, { create: true })).createWritable();
+      await w.write(text);
+      await w.close();
+    }
+    await window.__plainfile!.openHandle(vault, 'retry');
+  });
+  const notice = page.locator('.notice', { hasText: 'could not be read' });
+  await expect(notice).toContainText('1 file could not be read');
+  await expect(page.locator('.task', { hasText: 'Late task' })).toHaveCount(0);
+  await page.evaluate(() => ((window as unknown as { __broken: boolean }).__broken = false));
+  await notice.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.notice', { hasText: 'could not be read' })).toHaveCount(0);
+  await expect(page.locator('.task', { hasText: 'Late task' })).toBeVisible();
+});
+
 test('a folder with no markdown notes says what it did find, and deep notes are found', async ({ page }) => {
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
