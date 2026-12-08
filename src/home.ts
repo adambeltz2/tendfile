@@ -71,11 +71,11 @@ export function daysSince(iso: string | undefined, today: string): number | unde
   return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${iso.slice(0, 10)}T00:00:00Z`)) / 86400000);
 }
 
-/** Tasks marked waiting (status or #waiting), oldest first, with how long they have waited. */
+/** Tasks marked waiting (status or #waiting), longest first, with how long they have waited: since the `waiting:` day if the task has one, else since it was created. */
 export function waitingOn(index: VaultIndex, today: string): { task: HubTask; days?: number }[] {
   return allTasks(index)
     .filter((t) => t.status === 'waiting')
-    .map((task) => ({ task, days: daysSince(task.item.created, today) }))
+    .map((task) => ({ task, days: daysSince(task.item.waiting ?? task.item.created, today) }))
     .sort((a, b) => (b.days ?? -1) - (a.days ?? -1) || a.task.item.title.localeCompare(b.task.item.title));
 }
 

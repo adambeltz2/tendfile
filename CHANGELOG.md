@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.81.0] - 2026-12-08
+
+### Added
+- **Waiting on counts from the day you started waiting.** When a task's status becomes waiting (Board, status picker, bulk Set status), the day is written on it: `waiting:2026-12-08` on a checkbox line, `waiting:` in a task note's frontmatter. Home's **Waiting on** card counts days from that day instead of from when the task was created, and any other status (doing, todo, done) removes it. A task you set to waiting by typing `status:waiting` still counts from its created date until it is moved through the app.
+
 ## [2.80.0] - 2026-12-08
 
 ### Changed

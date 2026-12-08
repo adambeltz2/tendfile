@@ -4,7 +4,7 @@ import { withCompletion } from './completion';
 import { nextCopy, nextDue } from './recur';
 import { inlineWithStatus, stripInlineStatus } from './inline-status';
 import { normalizeStatus } from './fields';
-import { setFrontmatterField } from './frontmatter';
+import { frontmatterText, setFrontmatterField } from './frontmatter';
 import type { VaultStorage } from './storage';
 
 /** The file no longer looks the way the index last saw it. Rescan and try again. */
@@ -201,7 +201,9 @@ export async function setTaskDone(storage: VaultStorage, index: VaultIndex, id: 
       if (n.fileTask?.done === done) return null;
       return replaceStatus(body, done ? (opts.doneStatus ?? 'done') : (opts.reopenStatus ?? 'todo'));
     },
-    opts.completedOn === undefined ? undefined : (text) => setFrontmatterField(text, 'completed', done ? opts.completedOn! : null),
+    opts.completedOn === undefined
+      ? undefined
+      : (text) => withWaitingDay(setFrontmatterField(text, 'completed', done ? opts.completedOn! : null), done ? 'done' : 'todo', opts.completedOn!),
   );
 }
 
@@ -226,7 +228,7 @@ export async function setTaskStatus(
       task,
       (n) => n.tasks.find((x) => x.line === task.line)?.raw,
       (body) => {
-        const next = inlineWithStatus(body, status);
+        const next = inlineWithStatus(body, status, opts.completedOn);
         return next === null ? null : withCompletion(next, normalizeStatus(status) === 'done', opts.completedOn);
       },
     );
@@ -239,6 +241,17 @@ export async function setTaskStatus(
     (body, n) => (n.fileTask?.status === status.toLowerCase() ? null : replaceStatus(body, status)),
     opts.completedOn === undefined
       ? undefined
-      : (text) => setFrontmatterField(text, 'completed', normalizeStatus(status) === 'done' ? opts.completedOn! : null),
+      : (text) =>
+          withWaitingDay(
+            setFrontmatterField(text, 'completed', normalizeStatus(status) === 'done' ? opts.completedOn! : null),
+            normalizeStatus(status) ?? status.toLowerCase(),
+            opts.completedOn!,
+          ),
   );
+}
+
+/** A task note's `waiting:` day: written the first time its status becomes waiting, removed for any other status. */
+export function withWaitingDay(text: string, status: string, on: string): string {
+  if (status !== 'waiting') return /^waiting\s*:/m.test(frontmatterText(text) ?? '') ? setFrontmatterField(text, 'waiting', null) : text;
+  return /^waiting\s*:/m.test(frontmatterText(text) ?? '') ? text : setFrontmatterField(text, 'waiting', on);
 }
