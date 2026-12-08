@@ -20,6 +20,8 @@ import {
   doDelete,
   closeNote,
   flush,
+  keepUnsavedAsCopy,
+  keepUnsavedAsVersion,
   listHtml,
   openNote,
   refreshBanner,
@@ -265,8 +267,25 @@ export async function click(target: HTMLElement): Promise<boolean> {
       notes.missingLink = undefined;
       refreshBanner();
       return true;
+    case 'note-keep-both': {
+      const p = notes.path;
+      try {
+        const copy = await keepUnsavedAsCopy();
+        window.clearTimeout(notes.timer);
+        notes.handle?.destroy();
+        notes.handle = undefined;
+        notes.conflict = false;
+        if (p) await openNote(p);
+        if (copy) setStatus(`Your edits are saved as ${copy}`);
+      } catch (e) {
+        state.error = `Could not keep both. ${errorMessage(e)}`;
+        render();
+      }
+      return true;
+    }
     case 'note-reload': {
       const p = notes.path;
+      await keepUnsavedAsVersion();
       window.clearTimeout(notes.timer);
       notes.handle?.destroy();
       notes.handle = undefined;

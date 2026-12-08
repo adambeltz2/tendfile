@@ -2,7 +2,9 @@ import { isStaleBuild } from './stale';
 import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
 import { lineDiff } from '../src/diff';
-import { shouldSnapshot, writeWithHistory } from '../src/history';
+import { shouldSnapshot, snapshot, writeWithHistory } from '../src/history';
+import { merge3 } from '../src/merge';
+import { freePath } from '../src/templates';
 import { bestLinkTarget } from '../src/fixes';
 import { addFrontmatterListItem, setFrontmatterField, setProjects, titleFrontmatter } from '../src/frontmatter';
 import { kindIcon } from './kind-icon';
@@ -94,6 +96,7 @@ export async function save(): Promise<void> {
       // A sync tool can touch a file without changing it. If what is on disk is exactly what this tab last saved, take its new time and
       // save again (below) instead of raising a conflict.
       if (await adoptTimeIfUnchanged()) setStatus('Saving…');
+      else if (await mergeFromDisk()) setStatus('Saving…');
       else {
         notes.conflict = true;
         setStatus('Not saved');
@@ -163,11 +166,69 @@ export async function checkExternal(): Promise<void> {
   } else if (await adoptTimeIfUnchanged(st.mtime)) {
     // Only the modified time moved: nothing to merge, and your unsaved edits stay as they are.
     if (!notes.conflict && h.getText() !== notes.saved) schedule();
+  } else if (await mergeFromDisk()) {
+    if (h.getText() !== notes.saved) schedule();
   } else {
     notes.conflict = true;
     setStatus('Not saved');
     refreshBanner();
   }
+}
+
+/**
+ * The note was edited here and also changed on disk. If the two sets of changes touch different parts of the note, combine them: the
+ * editor takes the merged text and the next save writes it over the file as it is now. What was typed here is first kept as a version, so
+ * nothing is lost if the merge is not what was wanted. Returns false when the changes overlap (the conflict banner then asks).
+ */
+async function mergeFromDisk(): Promise<boolean> {
+  const { storage, index } = state;
+  const h = notes.handle;
+  const path = notes.path;
+  if (!storage || !index || !h || !path) return false;
+  try {
+    const st = await storage.stat(path);
+    const theirs = await storage.read(path);
+    const ours = h.getText();
+    const merged = merge3(notes.saved, ours, theirs);
+    if (merged === null) return false;
+    await snapshot(storage, path, ours).catch(() => false);
+    notes.saved = theirs;
+    notes.mtime = st.mtime;
+    h.applyText(merged);
+    await index.refreshFile(path);
+    setStatus('Combined with changes made elsewhere');
+    refreshSide();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Keep the text typed in this tab as a version before it is replaced by what is on disk. Best effort. */
+export async function keepUnsavedAsVersion(): Promise<void> {
+  const { storage } = state;
+  const h = notes.handle;
+  const path = notes.path;
+  if (!storage || !h || !path) return;
+  const text = h.getText();
+  if (text === notes.saved) return;
+  await snapshot(storage, path, text).catch(() => false);
+}
+
+/** Save the text typed in this tab as a new note next to the open one and return its path, or undefined if there is nothing to keep. */
+export async function keepUnsavedAsCopy(): Promise<string | undefined> {
+  const { storage, index } = state;
+  const h = notes.handle;
+  const path = notes.path;
+  if (!storage || !index || !h || !path) return undefined;
+  const text = h.getText();
+  if (text === notes.saved) return undefined;
+  const dot = path.lastIndexOf('.');
+  const want = `${dot > 0 ? path.slice(0, dot) : path} (my edits).md`;
+  const copy = freePath(index.files, want).path;
+  await storage.create(copy, text);
+  await index.refreshFile(copy);
+  return copy;
 }
 
 /**
@@ -585,9 +646,11 @@ function bannerHtml(): string {
   if (notes.missing) return '<div class="notice err">This file was deleted or moved outside the app. Your edits here are not saved.</div>';
   if (notes.conflict) {
     return (
-      '<div class="notice err">This file changed on disk, so your edits are not saved. ' +
+      '<div class="notice err">This file changed on disk in the same place you edited, so your edits are not saved yet. ' +
+      '<button class="btn" data-act="note-keep-both">Keep both</button> ' +
       '<button class="btn" data-act="note-reload">Reload from disk</button> ' +
-      '<button class="btn" data-act="note-overwrite">Overwrite the file</button></div>'
+      '<button class="btn" data-act="note-overwrite">Overwrite the file</button>' +
+      '<div class="small muted">Keep both saves what you typed as a new note beside this one, then shows the file as it is on disk. Reload from disk keeps what you typed in Version history. Overwrite replaces the file with your text.</div></div>'
     );
   }
   return '';
