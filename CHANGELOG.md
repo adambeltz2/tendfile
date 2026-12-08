@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.84.0] - 2026-12-08
+
+### Added
+- **Explore a person and see everywhere they are named.** On a person's note, Explore now lists every note that names them (a `people`, `attendees`, `owner` or `assignee` field, or `@name` in the text, in any spelling from their `aliases`), newest first, with the line that names them. The newest 12 are drawn in the graph as dotted neighbours. Before, only linked notes and a few notes with similar words or tags were shown, so most meetings and tasks that tag the person were missing. Those notes are no longer repeated under Related, not linked.
+
 ## [2.83.1] - 2026-12-08
 
 ### Fixed

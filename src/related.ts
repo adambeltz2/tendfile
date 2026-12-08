@@ -1,5 +1,6 @@
 import { dirname, type VaultIndex } from './index';
 import type { Note } from './parse';
+import { notesNaming } from './people';
 
 /**
  * Ways to find content related to a note: its real links, notes that share tags, notes whose
@@ -337,12 +338,12 @@ export interface GraphNode {
   path: string;
   title: string;
   depth: number;
-  kind: 'focus' | 'link' | 'related';
+  kind: 'focus' | 'link' | 'tagged' | 'related';
 }
 export interface GraphEdge {
   from: string;
   to: string;
-  kind: 'link' | 'related';
+  kind: 'link' | 'tagged' | 'related';
 }
 export interface Graph {
   nodes: GraphNode[];
@@ -356,9 +357,11 @@ export interface GraphOptions {
   maxNodes?: number;
   /** How many related-but-not-linked notes to add as dashed neighbours. */
   related?: number;
+  /** For a person: how many of the newest notes that name them to add as neighbours. */
+  tagged?: number;
 }
 
-/** The neighbourhood around a note: linked notes (solid) and related notes it is not linked to (dashed). */
+/** The neighbourhood around a note: linked notes (solid), for a person the newest notes that name them (dotted), and related notes it is not linked to (dashed). */
 export function graphAround(index: VaultIndex, path: string, opts: GraphOptions = {}): Graph {
   const depth = opts.depth ?? 1;
   const maxNodes = opts.maxNodes ?? 30;
@@ -390,6 +393,14 @@ export function graphAround(index: VaultIndex, path: string, opts: GraphOptions 
     frontier = next;
   }
 
+  const taggedEdges: GraphEdge[] = [];
+  for (const t of notesNaming(index, path)) {
+    if (taggedEdges.length >= (opts.tagged ?? 12) || nodes.size - 1 >= maxNodes) break;
+    if (nodes.has(t.path)) continue;
+    nodes.set(t.path, { path: t.path, title: t.title, depth: 1, kind: 'tagged' });
+    taggedEdges.push({ from: path, to: t.path, kind: 'tagged' });
+  }
+
   const edges: GraphEdge[] = [];
   for (const a of nodes.keys()) {
     const n = index.notes.get(a);
@@ -403,6 +414,8 @@ export function graphAround(index: VaultIndex, path: string, opts: GraphOptions 
       }
     }
   }
+
+  edges.push(...taggedEdges);
 
   if (relatedCount > 0) {
     const scored = new Map<string, number>();
@@ -473,7 +486,7 @@ export function layoutRadial(graph: Graph, r1 = 150, r2 = 270): Placed[] {
  */
 export function relatedNotLinked(index: VaultIndex, path: string, limit = 10): Related[] {
   const l = linksOf(index, path);
-  const linked = new Set([...l.out.map((x) => x.path), ...l.in.map((x) => x.path), path]);
+  const linked = new Set([...l.out.map((x) => x.path), ...l.in.map((x) => x.path), ...notesNaming(index, path).map((x) => x.path), path]);
   const merged = new Map<string, Related>();
   const add = (list: Related[], weight: number): void => {
     list.forEach((r, i) => {
