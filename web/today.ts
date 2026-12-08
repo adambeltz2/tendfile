@@ -2,6 +2,7 @@ import { fmtDate } from '../src/dates';
 import { addDays } from '../src/query';
 import type { TaskItem } from '../src/index';
 import { reschedule, setPriority } from '../src/home';
+import { setTaskTitle } from '../src/writeback';
 import { makeTaskNote, taskOrigin } from '../src/tasklink';
 import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/recur';
 import { errorMessage, loadContext, planQuickLine, quickAddLine, render, rescan, state, today, writeFailure } from './store';
@@ -42,6 +43,33 @@ export function quickPreview(line: string): string {
 }
 
 /* ---------- rendering ---------- */
+
+/** The chosen task's title in a box, to change it in place. Only the title changes: its dates, people and tags stay exactly as they are. */
+export function renameHtml(): string {
+  const t = state.selected ? state.index?.getTask(state.selected) : undefined;
+  if (!t) return '';
+  return (
+    '<h2 style="margin-top:14px">Rename</h2>' +
+    `<form data-rename class="row-gap" style="margin-top:0"><input id="rename-text" class="inp" autocomplete="off" value="${esc(t.title)}" aria-label="New title for this task" style="flex:1;min-width:0"> <button class="btn small" type="submit">Save title</button></form>`
+  );
+}
+
+/** Save the title typed in the Rename box (Enter or Save title). */
+export async function submitRename(): Promise<void> {
+  const { storage, index } = state;
+  const id = state.selected;
+  const box = document.getElementById('rename-text') as HTMLInputElement | null;
+  if (!storage || !index || !id || !box) return;
+  try {
+    state.log = await around(() => setTaskTitle(storage, index, id, box.value));
+  } catch (e) {
+    const friendly = writeFailure(e);
+    if (friendly) await rescan();
+    state.log = { message: friendly ?? errorMessage(e) };
+  }
+  await loadContext(id).catch(() => undefined);
+  render();
+}
 
 /** Move the chosen task's due date with one click: tomorrow, next Monday, in a week, a date you pick, or none. */
 export function rescheduleHtml(): string {
@@ -154,7 +182,7 @@ function source(withLog = true, withTrash = false, withActions = true): string {
     // A task that is its own note can go to the trash; a task line inside another note has no file of its own to remove.
     const own = withTrash && state.selected && state.index?.getTask(state.selected)?.kind === 'file';
     h += `</div><div class="row-gap"><button class="btn small primary" data-open="${esc(c.path)}" data-line="${c.hi}">Open note</button>${withActions && task ? makeOwnButton(task) : ''}${own ? `<button class="btn small" data-task-trash="${esc(c.path)}">Move to Trash</button>` : ''}</div>`;
-    h += rescheduleHtml();
+    h += renameHtml() + rescheduleHtml();
   }
   if (withLog) h += logHtml();
   return h;

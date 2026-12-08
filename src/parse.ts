@@ -215,7 +215,8 @@ export function plainInline(text: string): string {
     .replace(/`([^`]*)`/g, '$1');
 }
 
-function cleanTitle(text: string, plain = true): string {
+/** The words of a task line: dates, people, tags, status, priority, repeat and markdown marks removed. */
+export function cleanTitle(text: string, plain = true): string {
   let t = stripRecurrence(stripPriority(plain ? plainInline(text) : text)).replace(new RegExp(INLINE_STATUS_RE.source, 'gi'), '$1');
   for (const p of [...DUE_PATTERNS, ...START_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS, ...WAITING_PATTERNS])
     t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');

@@ -4,7 +4,8 @@ import { withCompletion } from './completion';
 import { nextCopy, nextDue } from './recur';
 import { inlineWithStatus, stripInlineStatus } from './inline-status';
 import { normalizeStatus } from './fields';
-import { frontmatterText, setFrontmatterField } from './frontmatter';
+import { retitleLine } from './retitle';
+import { frontmatterText, setFrontmatterField, titleFrontmatter } from './frontmatter';
 import type { VaultStorage } from './storage';
 
 /** The file no longer looks the way the index last saw it. Rescan and try again. */
@@ -254,4 +255,41 @@ export async function setTaskStatus(
 export function withWaitingDay(text: string, status: string, on: string): string {
   if (status !== 'waiting') return /^waiting\s*:/m.test(frontmatterText(text) ?? '') ? setFrontmatterField(text, 'waiting', null) : text;
   return /^waiting\s*:/m.test(frontmatterText(text) ?? '') ? text : setFrontmatterField(text, 'waiting', on);
+}
+
+/**
+ * Change a task's title and nothing else. A checkbox line keeps its dates, people, tags and spacing (see `retitleLine`); a task note
+ * gets a new `title:` in its frontmatter. Guarded like every write, and refused (with the reason) when a line mixes marks into the middle
+ * of its title, since there is no clean place to cut.
+ */
+export async function setTaskTitle(storage: VaultStorage, index: VaultIndex, id: string, title: string): Promise<ChangeResult> {
+  const task = index.getTask(id);
+  if (!task) throw new Error(`no such task: ${id}`);
+  const next = title.replace(/\s+/g, ' ').trim();
+  if (!next) throw new Error('A task needs a title.');
+  if (task.kind === 'inline') {
+    return editLine(
+      storage,
+      index,
+      task,
+      (n) => n.tasks.find((x) => x.line === task.line)?.raw,
+      (body) => {
+        const out = retitleLine(body, next);
+        if (out === null && next !== task.title) throw new Error('Dates or tags sit in the middle of this title, so rename it in the note.');
+        return out;
+      },
+    );
+  }
+  const stat = await storage.stat(task.path);
+  const text = await storage.read(task.path);
+  const edited = titleFrontmatter(text, next);
+  if (edited === text) return { path: task.path, line: 1, before: '', after: '', written: false };
+  const entry = await storage.write(task.path, edited, stat.mtime);
+  await index.refreshFile(task.path, { text: edited, entry });
+  const a = text.split('\n');
+  const b = edited.split('\n');
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const plain = (l: string | undefined): string => (l ?? '').replace(/\r$/, '');
+  return { path: task.path, line: i + 1, before: plain(a[i]), after: plain(b[i]), written: true };
 }

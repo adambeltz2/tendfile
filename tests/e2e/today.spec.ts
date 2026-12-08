@@ -393,3 +393,30 @@ test.describe('repeating tasks', () => {
     expect(after).toContain('repeat: 1w\n');
   });
 });
+
+test.describe('rename from the task details', () => {
+  const TODAY = localDate(0);
+  test('the Rename box changes only the title of one line, keeping its dates and people', async ({ page }) => {
+    await page.goto('/');
+    const dir = await openVault(page, { 'a.md': `- [ ] Pay rent @sam due:${TODAY}\n- [ ] Other due:${TODAY}\n` });
+    await page.locator('li.task', { hasText: 'Pay rent' }).locator('.tt').click();
+    await openTaskDetails(page);
+    await page.locator('#rename-text').fill('Pay the April rent');
+    await page.getByRole('button', { name: 'Save title' }).click();
+    await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`- [ ] Pay the April rent @sam due:${TODAY}\n- [ ] Other due:${TODAY}\n`);
+    await expect(page.locator('.plog .diff')).toContainText('Pay the April rent');
+    await expect(page.locator('li.task', { hasText: 'Pay the April rent' }).first()).toBeVisible();
+  });
+
+  test('Enter saves, and a line with a date in the middle of its title says to rename it in the note and writes nothing', async ({ page }) => {
+    await page.goto('/');
+    const text = `- [ ] Call @sam about rent due:${TODAY}\n`;
+    const dir = await openVault(page, { 'a.md': text });
+    await page.locator('li.task', { hasText: 'Call' }).locator('.tt').click();
+    await openTaskDetails(page);
+    await page.locator('#rename-text').fill('Ring Sam');
+    await page.locator('#rename-text').press('Enter');
+    await expect(page.locator('.plog')).toContainText('rename it in the note');
+    expect(await readFileOrEmpty(page, dir, 'a.md')).toBe(text);
+  });
+});

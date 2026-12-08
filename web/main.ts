@@ -662,6 +662,9 @@ app.addEventListener('submit', (e) => {
   if (form.matches('[data-quick]')) {
     e.preventDefault();
     void todayScreen.submitQuick();
+  } else if (form.matches('[data-rename]')) {
+    e.preventDefault();
+    void todayScreen.submitRename();
   } else if (form.matches('[data-cal-add]')) {
     e.preventDefault();
     void screens.calendar?.submitAdd();
