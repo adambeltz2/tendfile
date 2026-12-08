@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.82.0] - 2026-12-08
+
+### Added
+- **A task card says where it lives.** A checkbox line in a note now shows the note's title and the heading above it under its title ("Media plan › Action items"), and a table row has it in its tooltip. A task that is its own note shows nothing extra, and a heading that only repeats the note's title is left out.
+
 ## [2.81.0] - 2026-12-08
 
 ### Added

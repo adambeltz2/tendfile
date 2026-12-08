@@ -1144,6 +1144,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .task.card.sel::before { background: var(--fg); width: 6px; }
 .task.card.done { opacity: 0.6; }
 .task.card .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.task.card .cctx { color: var(--mute); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .task.card .cmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; color: var(--mute); font-size: 12px; }
 .task.card .cdate { display: inline-flex; align-items: center; gap: 4px; margin-right: 2px; font-variant-numeric: tabular-nums; }
 .task.card .cico { width: 12px; height: 12px; }

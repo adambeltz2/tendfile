@@ -19,6 +19,7 @@ import {
   newFilters,
   QUICK_VIEWS,
   summarize,
+  taskContext,
   viewCounts,
   type Filters,
   type GroupBy,
@@ -400,7 +401,7 @@ function tableRow(t: HubTask): string {
     `<li class="task trow${i.done ? ' done' : ''}${i.id === state.selected ? ' sel' : ''}${on ? ' picked' : ''}" data-id="${esc(i.id)}" tabindex="0">` +
     `<span class="tcb"><input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
     `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button></span>` +
-    `<span class="tt" title="${esc(i.title)}"><span class="t ttl">${priorityBadge(i.priority)}${esc(i.title)}</span>${extra ? ` <span class="tx tmeta">${extra}</span>` : ''}</span>` +
+    `<span class="tt" title="${esc(taskContext(t) ? `${i.title}  ·  ${taskContext(t)}` : i.title)}"><span class="t ttl">${priorityBadge(i.priority)}${esc(i.title)}</span>${extra ? ` <span class="tx tmeta">${extra}</span>` : ''}</span>` +
     (proj ? `<span class="tc">${esc(t.projects?.[0] ?? '')}</span>` : '') +
     `<span class="tc">${t.people.map((w) => `@${esc(w)}`).join(' ')}</span>` +
     `<span class="tc due">${i.due ? esc(fmtDate(i.due)) : ''}${age ? ` <span class="age late">${esc(age.text)}</span>` : ''}</span></li>`
@@ -421,6 +422,7 @@ function cardRow(t: HubTask): string {
   // Late says "3d late"; any other open task says how long ago it was added ("2w"), when it has a created date.
   const added = !age && !i.done ? ageSince(i.created, today()) : undefined;
   const dueToday = !age && !i.done && i.due === today();
+  const ctx = taskContext(t);
   const chip = (text: string, cls = ''): string => `<span class="cchip${cls}">${esc(text)}</span>`;
   const bits: string[] = [];
   if (i.due) bits.push(`<span class="cdate">${CAL_ICON}${esc(fmtDate(i.due))}</span>`);
@@ -435,7 +437,7 @@ function cardRow(t: HubTask): string {
     `<li class="task card${age ? ' late' : dueToday ? ' today' : ''}${i.done ? ' done' : ''}${i.id === state.selected ? ' sel' : ''}${on ? ' picked' : ''}" data-id="${esc(i.id)}" tabindex="0">` +
     `<input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
     `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button>` +
-    `<div class="body"><div class="t tt" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${bits.length ? `<div class="cmeta tmeta">${bits.join('')}</div>` : ''}</div>` +
+    `<div class="body"><div class="t tt" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${ctx ? `<div class="cctx" title="${esc(ctx)}">${esc(ctx)}</div>` : ''}${bits.length ? `<div class="cmeta tmeta">${bits.join('')}</div>` : ''}</div>` +
     (age ? `<span class="age late">${esc(age.text)}</span>` : added ? `<span class="age" title="Added ${esc(added)} ago">${esc(added)}</span>` : '') +
     '</li>'
   );
