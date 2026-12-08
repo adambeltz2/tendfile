@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.79.0] - 2026-12-08
+
+### Added
+- **Sign out of Dropbox from the menu.** While a Dropbox folder is open, the ⋯ menu (and the More sheet on a phone) has **Sign out of Dropbox**, for a shared or borrowed device. Your files in Dropbox are not touched.
+
+### Changed
+- **Signing out now forgets everything of the account on this device.** Before, only the sign-in was removed; the token stayed valid at Dropbox and a saved copy of your notes stayed in the browser. Now Dropbox is asked to end the token (best effort, a few seconds at most), and the tokens, the reopen-on-reload choice, the folder choices and the saved copy of the notes are removed. The first screen's **Sign out** does the same.
+- `docs/DESIGN.md` says what the browser keeps and where.
+
 ## [2.78.0] - 2026-12-08
 
 ### Added

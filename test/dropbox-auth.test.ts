@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorizeUrl, challengeFor, exchangeCode, randomString, TokenSource } from '../src/dropbox-auth';
+import { authorizeUrl, challengeFor, exchangeCode, randomString, revokeToken, TokenSource } from '../src/dropbox-auth';
 
 function tokenServer(replies: object[]): { f: typeof fetch; bodies: URLSearchParams[] } {
   const bodies: URLSearchParams[] = [];
@@ -70,5 +70,29 @@ describe('tokens', () => {
     expect(bodies).toHaveLength(1);
     expect(Object.fromEntries(bodies[0]!)).toEqual({ grant_type: 'refresh_token', refresh_token: 'R', client_id: 'KEY' });
     expect(saved).toEqual(['A2']);
+  });
+});
+
+describe('revoking a sign-in', () => {
+  it('asks Dropbox to end the token, with the token as the credential and nothing else sent', async () => {
+    const seen: { url: string; init: RequestInit }[] = [];
+    const f = (async (url: string, init: RequestInit) => {
+      seen.push({ url, init });
+      return new Response('null', { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await revokeToken('TOKEN', f)).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.url).toBe('https://api.dropboxapi.com/2/auth/token/revoke');
+    expect(seen[0]?.init.method).toBe('POST');
+    expect(seen[0]?.init.headers).toEqual({ Authorization: 'Bearer TOKEN' });
+    expect(seen[0]?.init.body).toBeUndefined();
+  });
+  it('settles to false, and never throws, when Dropbox refuses or the network is down', async () => {
+    expect(await revokeToken('T', (async () => new Response('x', { status: 401 })) as unknown as typeof fetch)).toBe(false);
+    expect(
+      await revokeToken('T', (async () => {
+        throw new TypeError('NetworkError');
+      }) as unknown as typeof fetch),
+    ).toBe(false);
   });
 });

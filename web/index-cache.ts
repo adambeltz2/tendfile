@@ -105,3 +105,28 @@ export async function pruneCaches(keep: ReadonlySet<string>): Promise<void> {
     /* the cache is optional */
   }
 }
+
+/** Whether a saved index belongs to a Dropbox folder (named by service and path, for example `Dropbox: Notes`). */
+export const isDropboxCache = (namespace: string): boolean => /^Dropbox\b/.test(namespace);
+
+/** Deletes every saved index whose folder name `match` accepts. Best effort. Used when a sign-in is forgotten, so no note text stays behind. */
+export async function clearCaches(match: (namespace: string) => boolean): Promise<void> {
+  try {
+    const db = await open();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const s = tx.objectStore(STORE);
+      const req = s.openKeyCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        if (match(String(c.key).split('\u0000')[0] as string)) s.delete(c.primaryKey);
+        c.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    /* the cache is optional */
+  }
+}

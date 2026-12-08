@@ -14,6 +14,20 @@ Back to the [README](../README.md).
 - **Structure is opt-in.** Plain notes work. Frontmatter, types and templates
   unlock more, but nothing is required.
 
+## What is kept in the browser, and how to forget it
+
+Nothing goes to any server of ours. The browser holds, per device:
+
+- **The Dropbox sign-in** in `localStorage` under `plainfile:dropbox` (the app key, the folder, and the access and refresh tokens; see `web/cloud.ts`).
+  An app key is public by design (PKCE has no client secret); the tokens are not, and are never written into the code, a log or a file.
+- **A saved copy of the parsed notes** in IndexedDB (`plainfile-index`, see `web/index-cache.ts`). It includes note text, so it is as private as the notes. It is only a cache.
+- **Small choices**: the folder that was open last, the theme, the text width, the folder location you typed.
+
+**Sign out of Dropbox** (the header's ⋯ menu while a Dropbox folder is open, the More sheet on a phone, and the first screen) asks Dropbox to end the
+token (`auth/token/revoke`, best effort and capped at a few seconds so being offline does not hold it up), then removes the tokens, the
+reopen-on-reload choice, the folder choices for Dropbox and the saved copy of its notes. The files in Dropbox are never touched.
+Folders opened from this computer are forgotten from the first screen and keep no sign-in.
+
 ## Interface design
 
 - Black and white only. A Light, Dark or Auto control on every screen; Auto follows your device.
