@@ -263,6 +263,14 @@ const SIDE_LABEL: Record<string, string> = {
 };
 
 /** The bottom tab bar for phones: the screens used all day, with the rest under More. */
+/** The "Sign out of Dropbox" entry of the ⋯ menu and the phone More sheet, shown only while a Dropbox folder is open. */
+function signOutItem(menu: boolean): string {
+  if (!/^Dropbox\b/.test(state.name)) return '';
+  return menu
+    ? '<button role="menuitem" class="stack" data-act="dropbox-signout-here"><span>Sign out of Dropbox</span><span class="muted small">forget this device; your files stay in Dropbox</span></button>'
+    : '<button class="btn" data-act="dropbox-signout-here" data-more-item>Sign out of Dropbox</button>';
+}
+
 function tabbar(hc: number): string {
   const open = state.index ? state.index.tasks().filter((t) => !t.done).length : 0;
   const tab = (id: ScreenId, label: string): string =>
@@ -278,7 +286,7 @@ function tabbar(hc: number): string {
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
-      `${themeControl()}${moreFoot()}<button class="btn" data-act="more-close">Close</button></div></div>`
+      `${signOutItem(false)}${themeControl()}${moreFoot()}<button class="btn" data-act="more-close">Close</button></div></div>`
     : '';
   return `<nav class="tabbar" aria-label="Main">${tab('home', 'Home')}${tab('inbox', 'Inbox')}${tab('tasks', 'Tasks')}${tab('projects', 'Projects')}${tab('notes', 'Notes')}<button class="tab-b" data-act="more-toggle" aria-expanded="${moreOpen}">More${hc ? ' •' : ''}</button></nav>${sheet}`;
 }
@@ -317,6 +325,7 @@ function shell(): string {
         `<button role="menuitem" data-nav="guide" aria-current="${state.screen === 'guide'}">Cheat sheet</button>` +
         '<button role="menuitem" class="stack" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
         '<button role="menuitem" class="stack" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
+        signOutItem(true) +
         `<div class="menu-theme">${themeControl()}</div>` +
         '<div class="menu-sep" role="separator"></div>' +
         `<a role="menuitem" class="menu-ver" href="?go=changelog" target="_blank" rel="noopener noreferrer" title="What is new in this version"><span>tendfile v${esc(__APP_VERSION__)}</span><span class="muted small">What is new</span></a>` +
@@ -534,6 +543,12 @@ app.addEventListener('click', (e) => {
 
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     switch (act) {
+      case 'dropbox-signout-here':
+        return void (async () => {
+          await notes.flush();
+          await cloudUi.signOut();
+          leaveVault();
+        })();
       case 'switch-vault':
         return void (async () => {
           await notes.flush();

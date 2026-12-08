@@ -1,6 +1,7 @@
-import { authorizeUrl, challengeFor, exchangeCode, randomString, TokenSource, type Tokens } from '../src/dropbox-auth';
+import { authorizeUrl, challengeFor, exchangeCode, randomString, revokeToken, TokenSource, type Tokens } from '../src/dropbox-auth';
 import { DropboxStorage } from '../src/dropbox-storage';
 import { errorMessage, loadVault, render, setLastService, state } from './store';
+import { clearCaches, isDropboxCache } from './index-cache';
 import { esc } from './util';
 
 /**
@@ -98,6 +99,30 @@ async function open(saved: Saved): Promise<void> {
   await loadVault(new DropboxStorage({ getToken: src.getToken, root }), root ? `Dropbox: ${root}` : 'Dropbox', false);
 }
 
+/**
+ * Forget this device's Dropbox sign-in: tell Dropbox the token is finished (waiting no more than a few seconds, so being offline does not
+ * hold it up), remove the tokens, the reopen-on-reload choice and the saved copy of the notes, so nothing of the account stays in this
+ * browser. Your files in Dropbox are not touched. Settles to whether Dropbox was told.
+ */
+export async function signOut(): Promise<boolean> {
+  const saved = load();
+  let told = false;
+  if (saved) {
+    const src = new TokenSource(saved.appKey, saved.tokens);
+    told = await Promise.race([src.getToken().then(revokeToken, () => false), new Promise<boolean>((r) => window.setTimeout(() => r(false), 4000))]);
+  }
+  store(undefined);
+  setLastService('');
+  try {
+    for (const k of Object.keys(localStorage)) if (/^plainfile(:last|\.base):Dropbox\b/.test(k) || k === PENDING) localStorage.removeItem(k);
+    sessionStorage.removeItem(PENDING);
+  } catch {
+    /* blocked storage holds nothing to forget */
+  }
+  await clearCaches(isDropboxCache);
+  return told;
+}
+
 /** Reopens the saved sign-in without asking, for a reload that finds this service was the one open. */
 export async function resume(): Promise<void> {
   const saved = load();
@@ -160,8 +185,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
       return true;
     }
     case 'dropbox-signout':
-      store(undefined);
-      render();
+      void signOut().then(render);
       return true;
   }
   return false;

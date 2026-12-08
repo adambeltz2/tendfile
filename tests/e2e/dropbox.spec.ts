@@ -101,3 +101,48 @@ test('a refused or mismatched sign-in says so and changes nothing', async ({ pag
   await expect(page.locator('.notice.err')).toContainText('did not match this browser session');
   expect(await page.evaluate(() => localStorage.getItem('plainfile:dropbox'))).toBeNull();
 });
+
+test('Sign out of Dropbox in the menu ends the token and leaves nothing of the account in this browser', async ({ page }) => {
+  const fake = new FakeDropbox();
+  fake.seed({ 'Hello.md': '# Hello\n- [ ] Task one due:2026-11-21\n' });
+  await fakeDropbox(page, fake);
+  const revoked: string[] = [];
+  await page.route('https://api.dropboxapi.com/2/auth/token/revoke', (route) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST' } });
+    revoked.push(route.request().headers()['authorization'] ?? '');
+    return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: 'null' });
+  });
+  await page.getByRole('button', { name: 'Connect Dropbox' }).click();
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.task', { hasText: 'Task one' })).toBeVisible();
+  await page.waitForTimeout(500); // the saved copy is written just after the folder opens
+  const cached = (): Promise<number> =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const open = indexedDB.open('plainfile-index', 1);
+          open.onsuccess = () => {
+            const req = open.result.transaction('notes', 'readonly').objectStore('notes').getAllKeys();
+            req.onsuccess = () => resolve(req.result.filter((k) => String(k).startsWith('Dropbox')).length);
+          };
+        }),
+    );
+  expect(await cached()).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Sign out of Dropbox/ }).click();
+  await expect(page.getByRole('button', { name: 'Connect Dropbox' })).toBeVisible();
+  expect(revoked).toEqual(['Bearer good']);
+  expect(await page.evaluate(() => [localStorage.getItem('plainfile:dropbox'), localStorage.getItem('plainfile:last-service')])).toEqual([null, null]);
+  expect(await cached()).toBe(0);
+  await page.goto('/'); // a reload does not reopen it
+  await expect(page.getByRole('button', { name: 'Connect Dropbox' })).toBeVisible();
+});
+
+test('the menu offers Sign out of Dropbox only while a Dropbox folder is open', async ({ page }) => {
+  await page.getByRole('button', { name: 'Try the sample vault' }).click();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: /Change folder or service/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Sign out of Dropbox/ })).toHaveCount(0);
+});

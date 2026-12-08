@@ -58,6 +58,19 @@ export interface TokenEndpoint {
 
 const DROPBOX: TokenEndpoint = { url: 'https://api.dropboxapi.com/oauth2/token', label: 'Dropbox', ttl: 14400 };
 
+/**
+ * Tell Dropbox this sign-in is finished, so the token stops working everywhere (it is otherwise valid until it is removed at
+ * dropbox.com/account/connected_apps). Best effort: it settles to false when offline or refused, and never throws.
+ */
+export async function revokeToken(accessToken: string, f: typeof fetch = (...a) => fetch(...a)): Promise<boolean> {
+  try {
+    const r = await f('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function tokenRequest(body: Record<string, string>, f: typeof fetch, ep: TokenEndpoint = DROPBOX): Promise<TokenReply> {
   const res = await f(ep.url, {
     method: 'POST',
