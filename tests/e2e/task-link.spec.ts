@@ -76,6 +76,8 @@ test.describe('a task line that becomes its own note', () => {
     await row(page, 'Set up workflows').locator('.t').click();
     await page.getByRole('complementary', { name: 'Task editor' }).getByRole('button', { name: 'Make this its own task note' }).click();
     await expect.poll(() => readFile(page, dir, 'tasks/Set up workflows.md')).toContain('status: todo');
+    // The line in the source note is replaced by the link a moment after the task note is made: wait for it before changing the note from outside.
+    await expect.poll(() => readFile(page, dir, 'Media plan.md')).toContain('- [ ] [[Set up workflows]]');
     const text = await readFile(page, dir, 'Media plan.md');
     await writeFileExternally(page, dir, 'Media plan.md', text.replace('- [ ] [[Set up workflows]]', '- [x] [[Set up workflows]]'));
     await rescanApp(page);
