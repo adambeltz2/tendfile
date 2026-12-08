@@ -179,6 +179,22 @@ test('a date in plain words ends up as the due date, in the preview and in the f
   await expect.poll(async () => readFileOrEmpty(page, dir, 'tasks/Call Dana.md')).toContain(`due: ${tomorrow}`);
 });
 
+test('a status: still being typed is a hint, and only a finished unknown word is an error', async ({ page }) => {
+  await page.goto('/');
+  await openVault(page, { 'a.md': '# A\n' });
+  const box = page.locator('#quick-text');
+  await box.fill('Split the record status:');
+  await expect(page.locator('#quick-preview')).toContainText('Keep typing the status');
+  await expect(page.locator('#quick-preview .err-text')).toHaveCount(0);
+  await box.fill('Split the record due:to');
+  await expect(page.locator('#quick-preview')).toContainText('Keep typing the date');
+  await box.fill('Split the record status:soonish ');
+  await expect(page.locator('#quick-preview .err-text')).toContainText('Could not read "status:soonish"');
+  await box.fill('Split the record status:');
+  await box.press('Enter');
+  await expect(page.locator('.notice.err')).toContainText('Could not read "status:(nothing)"');
+});
+
 test.describe('keys on the Today list', () => {
   const TODAY = localDate(0);
   const FILES = { 'a.md': `- [ ] First due:${TODAY}\n- [ ] Second due:${TODAY}\n- [ ] Third due:${TODAY}\n` };

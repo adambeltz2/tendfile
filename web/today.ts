@@ -26,11 +26,26 @@ export function quickBar(cls = '', compact = false): { form: string; below: stri
   };
 }
 
+/** The hint to show, instead of an error, while the last word typed is a due:, start: or status: that is not finished yet (no space after it). */
+export function unfinishedField(line: string, parsed: { badDue?: string; badStart?: string; badStatus?: string }): string | undefined {
+  if (/\s$/.test(line)) return undefined;
+  const last = /(?:^|\s)(due|start|status):(\S*)$/i.exec(line);
+  if (!last) return undefined;
+  const key = (last[1] as string).toLowerCase();
+  const value = last[2] || '(nothing)';
+  if (key === 'due' && parsed.badDue === value) return 'Keep typing the date: due:today, due:tomorrow, due:mon or due:2026-11-30.';
+  if (key === 'start' && parsed.badStart === value) return 'Keep typing the date: start:tomorrow, start:mon or start:2026-11-30.';
+  if (key === 'status' && parsed.badStatus === value) return 'Keep typing the status: status:doing, status:waiting or status:todo.';
+  return undefined;
+}
+
 /** One line under the box saying how the typed text will be filed: where it goes, who, what tags, which day. */
 export function quickPreview(line: string): string {
   if (!line.trim())
     return '<span class="qhint">One line is enough: <code>Email Sam +Project @sam #tag due:tomorrow</code>. It becomes a task note, shown in your Inbox (or filed in the project), dated today.</span>';
   const { parsed, project, error } = planQuickLine(line);
+  const typing = unfinishedField(line, parsed);
+  if (typing) return `<span class="qhint">${esc(typing)}</span>`;
   if (error) return `<span class="err-text">${esc(error)}</span>`;
   const bits = [`Task note "${esc(parsed.title || parsed.text)}" in <b>${esc(project ? project.title : 'Inbox')}</b>`];
   if (parsed.priority) bits.push(`priority <b>${esc(parsed.priority)}</b>`);
