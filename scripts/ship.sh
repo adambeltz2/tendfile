@@ -6,6 +6,10 @@
 # Run it from a feature branch (it refuses on main). The whole run is also written to /tmp/ship-<branch>.log, which is
 # emptied at the start of every run, so a watcher never sees an earlier run's lines. The last line is always
 #   SHIP RESULT: merged PR <n>        or        SHIP RESULT: failed - <reason>
+# To wait for it from a watcher, note the time before starting the script and accept only a log written after that, since the log
+# of an earlier run of the same branch is still there until this run starts:
+#   start=$(date +%s); scripts/ship.sh ... &
+#   until [ "$(stat -c %Y /tmp/ship-<branch>.log)" -ge "$start" ] && grep -q "SHIP RESULT" /tmp/ship-<branch>.log; do sleep 10; done
 # Optional environment: REPO (default adambeltz2/tendfile), CI_WAIT_MINUTES (default 30), ATTRIBUTION_SESSION (a session URL).
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -52,22 +56,14 @@ fi
 stray=$(git ls-files --others --exclude-standard | grep -Ev '^(src|test|tests|web|docs|scripts|sample-vault|\.github)/|^(BACKLOG|CHANGELOG|CONTRIBUTING|README|CLAUDE)\.md$' || true)
 [ -z "$stray" ] || fail "untracked files outside the usual folders, add or remove them first: $(echo "$stray" | tr '\n' ' ')"
 
+# Commit and push first, so the working tree is clean for the whole run (the Stop hook flags a dirty tree) and CI starts at once.
 npx prettier --write src test tests web scripts >/dev/null 2>&1
-npm run format:check 2>&1 | tail -1
-typeerrs=$(npm run typecheck 2>&1 | grep error | head -3)
-[ -z "$typeerrs" ] || { echo "$typeerrs"; fail "type check"; }
-unit=$(npm test 2>&1 | grep -E "Tests|FAIL")
-echo "$unit"
-echo "$unit" | grep -q "FAIL" && fail "unit tests"
-npm run build >/dev/null 2>&1 || fail "build"
-r=$(timeout 900 npm run e2e:quick 2>&1 | grep -E "✘|passed|failed" | head -5)
-echo "$r"
-echo "$r" | grep -q "failed" && fail "browser tests"
-
-# Tracked changes plus the new files checked above (git add -A respects .gitignore).
 git add -A
-git diff --cached --quiet && fail "nothing to commit"
-git commit -q -m "$title$trailer" || fail "commit"
+if git diff --cached --quiet; then
+  [ "$(git rev-list --count origin/main..HEAD)" -gt 0 ] || fail "nothing to commit"
+else
+  git commit -q -m "$title$trailer" || fail "commit"
+fi
 
 pushed=""
 for i in 1 2 3; do
@@ -75,6 +71,8 @@ for i in 1 2 3; do
   sleep 3
 done
 [ -n "$pushed" ] || fail "push"
+# This clone only fetches main, so a push never records origin/<branch>; without it the Stop hook thinks the commits are unpushed.
+git fetch -q origin "+refs/heads/$b:refs/remotes/origin/$b" 2>/dev/null || true
 
 # A run after a red CI on the same branch reuses the open pull request instead of failing to open a second one.
 n=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$b" --jq '.[0].number // empty' 2>/dev/null || true)
@@ -85,6 +83,19 @@ else
   echo "Opened PR $n"
 fi
 sha=$(git rev-parse HEAD)
+
+# The local checks run while CI does. Nothing is merged unless both are green.
+npm run format:check 2>&1 | tail -1
+typeerrs=$(npm run typecheck 2>&1 | grep error | head -3)
+[ -z "$typeerrs" ] || { echo "$typeerrs"; fail "type check, PR $n left open"; }
+unit=$(npm test 2>&1 | grep -E "Tests|FAIL")
+echo "$unit"
+echo "$unit" | grep -q "FAIL" && fail "unit tests, PR $n left open"
+npm run build >/dev/null 2>&1 || fail "build, PR $n left open"
+r=$(timeout 900 npm run e2e:quick 2>&1 | grep -E "✘|passed|failed" | head -5)
+echo "$r"
+echo "$r" | grep -q "failed" && fail "browser tests, PR $n left open"
+git diff --quiet || fail "the checks changed tracked files (run prettier), PR $n left open"
 
 # Wait until every check on this commit has finished. Never merge while any is queued or running, and never on silence.
 sleep 15

@@ -51,6 +51,15 @@ describe('scripts/ship.sh', () => {
     expect(readFileSync('/tmp/ship-chore-stray-check.log', 'utf8')).not.toContain('merged PR 1');
   });
 
+  it('commits and pushes before the long local checks, so the tree is clean while they run', () => {
+    const text = readFileSync(script, 'utf8');
+    expect(text.indexOf('git commit -q')).toBeLessThan(text.indexOf('npm test'));
+    expect(text.indexOf('git push -q')).toBeLessThan(text.indexOf('npm test'));
+    expect(text.indexOf('git push -q')).toBeLessThan(text.indexOf('npm run e2e:quick'));
+    expect(text).toContain('refs/remotes/origin/$b');
+    expect(text.indexOf('npm run e2e:quick')).toBeLessThan(text.indexOf('merge_method=squash'));
+  });
+
   it('only merges after every check has finished', () => {
     const text = readFileSync(script, 'utf8');
     expect(text).toMatch(/\*queued\* \| \*in_progress\*/);
