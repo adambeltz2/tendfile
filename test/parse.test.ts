@@ -129,3 +129,25 @@ describe('subtask progress', () => {
     expect(n.tasks[0]!.sub).toBeUndefined(); // the empty nested box does not count toward progress
   });
 });
+
+describe('markdown in a task title', () => {
+  const title = (line: string): string | undefined => parse('n.md', `- [ ] ${line}\n`).tasks[0]?.title;
+  it('shows words, not the marks around them', () => {
+    expect(title('**Licensing (~8 hours)** due:2026-12-01')).toBe('Licensing (~8 hours)');
+    expect(title('Prep [[Zaelab Ticket Level UAT Prep]] now')).toBe('Prep Zaelab Ticket Level UAT Prep now');
+    expect(title('Read [[Some note|the notes]] and [the docs](https://x.test/a#b)')).toBe('Read the notes and the docs');
+    expect(title('Do *this* and _that_ and ~~not this~~ with `code`')).toBe('Do this and that and not this with code');
+    expect(title('![pic](a.png) Look')).toBe('Look');
+  });
+  it('keeps what only looks like a mark', () => {
+    expect(title('Fix snake_case_name and 2 * 3 and a*b')).toBe('Fix snake_case_name and 2 * 3 and a*b');
+  });
+  it('still reads dates, people and tags from marked-up lines, and leaves the file text alone', () => {
+    const t = parse('n.md', '- [ ] **Call** [[Dana]] @dana #ops due:2026-12-01\n').tasks[0];
+    expect(t?.title).toBe('Call Dana');
+    expect(t?.due).toBe('2026-12-01');
+    expect(t?.who).toContain('@dana');
+    expect(t?.tags).toContain('ops');
+    expect(t?.raw ?? '').toContain('**Call**');
+  });
+});

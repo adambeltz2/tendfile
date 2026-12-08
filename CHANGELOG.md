@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.79.1] - 2026-12-08
+
+### Fixed
+- **Task titles no longer show markdown marks.** A task written as `- [ ] **Licensing (~8 hours)**` or `- [ ] Prep [[Zaelab Ticket Level UAT Prep]]` showed the `**` and `[[ ]]` on Board cards and in every task list. Titles now read as words (bold, italic, strike and code marks go, links show their text, images are dropped). The file is not changed: the marks stay in the note, and ticking still edits one character.
+
 ## [2.79.0] - 2026-12-08
 
 ### Added
