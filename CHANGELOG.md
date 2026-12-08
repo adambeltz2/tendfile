@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.85.0] - 2026-12-08
+
+### Added
+- **Explore a meeting and see its whole series.** On a meeting note, Explore now lists the other meetings in its series (`series:`, or the same title), newest first, with each one's day and the first line written in it. The 6 nearest in time are drawn in the graph as dotted neighbours, so you see the meetings just before and after. Other series that only share the folder no longer fill the Related list, and the series is not repeated there.
+
 ## [2.84.0] - 2026-12-08
 
 ### Added

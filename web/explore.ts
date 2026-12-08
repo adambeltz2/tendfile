@@ -1,4 +1,5 @@
 import { finder } from './search';
+import { seriesMeetings } from '../src/meetings';
 import { notesNaming } from '../src/people';
 import { graphAround, hubs, layoutRadial, linksOf, relatedNotLinked, unlinkedMentions, type Mention, type Related } from '../src/related';
 import { flush } from './notes';
@@ -75,7 +76,7 @@ function graphSvg(path: string): string {
     const a = by.get(e.from);
     const b = by.get(e.to);
     if (a && b)
-      s += `<line class="${e.kind === 'related' ? 'ge rel' : e.kind === 'tagged' ? 'ge tag' : 'ge'}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
+      s += `<line class="${e.kind === 'related' ? 'ge rel' : e.kind === 'tagged' || e.kind === 'series' ? 'ge tag' : 'ge'}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
   }
   for (const n of placed) {
     const label = n.title.length > 26 ? `${n.title.slice(0, 25)}…` : n.title;
@@ -84,7 +85,7 @@ function graphSvg(path: string): string {
     const anchor = right ? 'start' : left ? 'end' : 'middle';
     const dx = right ? 16 : left ? -16 : 0;
     const dy = right || left ? 4 : n.y < 0 ? -18 : 28;
-    const cls = n.kind === 'focus' ? 'gn focus' : n.kind === 'related' ? 'gn rel' : n.kind === 'tagged' ? 'gn tag' : 'gn';
+    const cls = n.kind === 'focus' ? 'gn focus' : n.kind === 'related' ? 'gn rel' : n.kind === 'tagged' || n.kind === 'series' ? 'gn tag' : 'gn';
     // A larger invisible target around the circle and its label, so a finger can hit it.
     const lw = label.length * 7.5;
     const hx = right ? n.x - 14 : left ? n.x - 16 - lw : n.x - Math.max(14, lw / 2);
@@ -123,13 +124,14 @@ export function html(): string {
   const note = path ? idx.notes.get(path) : undefined;
   if (!path || !note) {
     h +=
-      '<h2 class="title">Explore</h2><p class="meta" style="max-width:60ch">Pick a note to see what it links to, what links to it, other notes that share its tags or words, and notes that mention it without linking. For a person, every note that names them is listed too. Start with a well connected note on the left, or press Explore on any note.</p>';
+      '<h2 class="title">Explore</h2><p class="meta" style="max-width:60ch">Pick a note to see what it links to, what links to it, other notes that share its tags or words, and notes that mention it without linking. For a person, every note that names them is listed too, and for a meeting, the rest of its series. Start with a well connected note on the left, or press Explore on any note.</p>';
     if (!idx.notes.size) h += '<div class="empty">There are no notes yet.</div>';
     return `${h}</section></div>`;
   }
 
   const links = linksOf(idx, path);
   const named = notesNaming(idx, path);
+  const series = seriesMeetings(idx, path);
   const rel = relatedNotLinked(idx, path, 10);
   const men = unlinkedMentions(idx, path, 6);
   const tasks = idx.tasks().filter((t) => t.path === path && !t.done);
@@ -141,11 +143,14 @@ export function html(): string {
   h += `<button class="btn primary" data-open="${esc(path)}">Open note</button></div></div>`;
 
   h += `<div class="graph-wrap">${graphSvg(path)}</div>`;
-  h += `<p class="legend small muted"><span class="key solid"></span> a link &nbsp; ${named.length ? `<span class="key dot"></span> names this person${named.length > 12 ? ` (the newest 12 of ${named.length}, all listed below)` : ''} &nbsp; ` : ''}<span class="key dash"></span> related by tags or words, not linked &nbsp; Click a note to explore from it.</p>`;
+  h += `<p class="legend small muted"><span class="key solid"></span> a link &nbsp; ${named.length ? `<span class="key dot"></span> names this person${named.length > 12 ? ` (the newest 12 of ${named.length}, all listed below)` : ''} &nbsp; ` : ''}${series?.others.length ? `<span class="key dot"></span> same series${series.others.length > 6 ? ` (the 6 nearest in time of ${series.others.length}, all listed below)` : ''} &nbsp; ` : ''}<span class="key dash"></span> related by tags or words, not linked &nbsp; Click a note to explore from it.</p>`;
 
   h += '<div class="xgrid">';
   if (named.length) {
     h += `<div class="xwide"><h3>Names this person <span class="muted">${named.length}</span></h3><p class="muted small" style="margin:0 0 4px">Every note with them in a people, attendees, owner or assignee field, or as an <code>@name</code> in its text, newest first.</p><ul class="plain" id="explore-named">${named.map((t) => row(t.title, t.path, `<div class="chips"><span class="chip mono">${esc(t.when)}</span></div>`, t.context)).join('')}</ul></div>`;
+  }
+  if (series?.others.length) {
+    h += `<div class="xwide"><h3>Same series: ${esc(series.series)} <span class="muted">${series.others.length + 1} meetings</span></h3><p class="muted small" style="margin:0 0 4px">The other meetings in this series, newest first.</p><ul class="plain" id="explore-series">${series.others.map((m) => row(m.title, m.path, `<div class="chips"><span class="chip mono">${esc(m.date)}</span></div>`, m.context)).join('')}</ul></div>`;
   }
   h += `<div><h3>Links to <span class="muted">${links.out.length}</span></h3>${links.out.length ? `<ul class="plain">${links.out.map((r) => row(r.title, r.path, '', r.context)).join('')}</ul>` : '<p class="muted small">This note does not link to another note.</p>'}</div>`;
   h += `<div><h3>Linked from <span class="muted">${links.in.length}</span></h3>${links.in.length ? `<ul class="plain">${links.in.map((r) => row(r.title, r.path, '', r.context)).join('')}</ul>` : '<p class="muted small">No other note links here.</p>'}</div>`;

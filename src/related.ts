@@ -1,5 +1,6 @@
 import { dirname, type VaultIndex } from './index';
 import type { Note } from './parse';
+import { daysBetween, isMeetingNote, seriesMeetings } from './meetings';
 import { notesNaming } from './people';
 
 /**
@@ -338,12 +339,12 @@ export interface GraphNode {
   path: string;
   title: string;
   depth: number;
-  kind: 'focus' | 'link' | 'tagged' | 'related';
+  kind: 'focus' | 'link' | 'tagged' | 'series' | 'related';
 }
 export interface GraphEdge {
   from: string;
   to: string;
-  kind: 'link' | 'tagged' | 'related';
+  kind: 'link' | 'tagged' | 'series' | 'related';
 }
 export interface Graph {
   nodes: GraphNode[];
@@ -359,6 +360,8 @@ export interface GraphOptions {
   related?: number;
   /** For a person: how many of the newest notes that name them to add as neighbours. */
   tagged?: number;
+  /** For a meeting in a series: how many of the meetings nearest to it in time to add as neighbours. */
+  series?: number;
 }
 
 /** The neighbourhood around a note: linked notes (solid), for a person the newest notes that name them (dotted), and related notes it is not linked to (dashed). */
@@ -401,6 +404,20 @@ export function graphAround(index: VaultIndex, path: string, opts: GraphOptions 
     taggedEdges.push({ from: path, to: t.path, kind: 'tagged' });
   }
 
+  const seriesEdges: GraphEdge[] = [];
+  const inSeries = seriesMeetings(index, path);
+  if (inSeries) {
+    const near = [...inSeries.others].sort(
+      (a, b) => Math.abs(daysBetween(inSeries.date, a.date)) - Math.abs(daysBetween(inSeries.date, b.date)) || b.date.localeCompare(a.date),
+    );
+    for (const m of near) {
+      if (seriesEdges.length >= (opts.series ?? 6) || nodes.size - 1 >= maxNodes) break;
+      if (nodes.has(m.path)) continue;
+      nodes.set(m.path, { path: m.path, title: m.title, depth: 1, kind: 'series' });
+      seriesEdges.push({ from: path, to: m.path, kind: 'series' });
+    }
+  }
+
   const edges: GraphEdge[] = [];
   for (const a of nodes.keys()) {
     const n = index.notes.get(a);
@@ -415,7 +432,7 @@ export function graphAround(index: VaultIndex, path: string, opts: GraphOptions 
     }
   }
 
-  edges.push(...taggedEdges);
+  edges.push(...taggedEdges, ...seriesEdges);
 
   if (relatedCount > 0) {
     const scored = new Map<string, number>();
@@ -486,7 +503,14 @@ export function layoutRadial(graph: Graph, r1 = 150, r2 = 270): Placed[] {
  */
 export function relatedNotLinked(index: VaultIndex, path: string, limit = 10): Related[] {
   const l = linksOf(index, path);
-  const linked = new Set([...l.out.map((x) => x.path), ...l.in.map((x) => x.path), ...notesNaming(index, path).map((x) => x.path), path]);
+  const mySeries = seriesMeetings(index, path);
+  const linked = new Set([
+    ...l.out.map((x) => x.path),
+    ...l.in.map((x) => x.path),
+    ...notesNaming(index, path).map((x) => x.path),
+    ...(mySeries?.others.map((x) => x.path) ?? []),
+    path,
+  ]);
   const merged = new Map<string, Related>();
   const add = (list: Related[], weight: number): void => {
     list.forEach((r, i) => {
@@ -500,5 +524,15 @@ export function relatedNotLinked(index: VaultIndex, path: string, limit = 10): R
   add(relatedByText(index, path, 20), 1);
   add(relatedByTags(index, path, 20), 0.8);
   add(relatedByPlace(index, path, 20), 0.5);
-  return [...merged.values()].sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
+  // A meeting of another series that is only in the same folder is not related: its own series is on its own note.
+  const placeOnly = (r: Related): boolean => r.why.every((w) => w.startsWith('same folder') || w.startsWith('project:'));
+  const keep = (r: Related): boolean => {
+    if (!mySeries) return true;
+    const n = index.notes.get(r.path);
+    return !(n && isMeetingNote(n) && placeOnly(r));
+  };
+  return [...merged.values()]
+    .filter(keep)
+    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+    .slice(0, limit);
 }

@@ -52,6 +52,41 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+export interface SeriesMeeting {
+  path: string;
+  title: string;
+  /** The day it was held, or the day its file last changed. */
+  date: string;
+  /** The first line of what was written in it, to tell the meetings apart. */
+  context: string;
+}
+
+/**
+ * The other meetings in this meeting's series (`series:`, else the same title), newest first, and the day this one was held.
+ * Undefined for a note that is not a meeting.
+ */
+export function seriesMeetings(index: VaultIndex, path: string): { series: string; date: string; others: SeriesMeeting[] } | undefined {
+  const me = index.notes.get(path);
+  if (!me || !isMeetingNote(me)) return undefined;
+  const series = seriesOf(me);
+  const key = series.toLowerCase();
+  const dayOf = (n: Note): string => meetingDate(n) ?? new Date(n.mtime).toISOString().slice(0, 10);
+  const others: SeriesMeeting[] = [];
+  for (const n of index.notes.values()) {
+    if (n.path === path || !isMeetingNote(n) || seriesOf(n).toLowerCase() !== key) continue;
+    const lines = n.text.split('\n');
+    let at = 0;
+    if ((lines[0] ?? '').replace(/\r$/, '') === '---') {
+      const e = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\r?$/.test(l));
+      if (e > 0) at = e + 1;
+    }
+    const first = lines.slice(at).find((l) => l.trim() && !/^previous:/i.test(l.trim()));
+    others.push({ path: n.path, title: n.title, date: dayOf(n), context: (first ?? '').replace(/\r$/, '').trim().slice(0, 160) });
+  }
+  others.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  return { series, date: dayOf(me), others };
+}
+
 /* ---------- the chain of meetings ---------- */
 
 /** The meeting before this one, from its `previous:` link. */

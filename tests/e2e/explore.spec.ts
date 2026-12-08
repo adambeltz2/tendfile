@@ -166,4 +166,29 @@ test.describe('explore', () => {
     await expect(page.locator('.ed-head .title')).toHaveText('One to one');
     await expect(page.locator('#explore-named')).toHaveCount(0); // only a person has the list
   });
+
+  test('a meeting shows the other meetings in its series, in the graph and in a list', async ({ page }) => {
+    const files: Record<string, string> = {};
+    for (let i = 1; i <= 9; i++)
+      files[`meetings/2026-11-0${i} Weekly.md`] = `---\ntitle: Weekly ${i}\ntype: meeting\ndate: 2026-11-0${i}\nseries: HJ weekly\n---\nAgenda ${i}.\n`;
+    files['meetings/2026-11-20 Staff.md'] = '---\ntitle: Staff\ntype: meeting\ndate: 2026-11-20\nseries: Staff\n---\nx\n';
+    await openVault(page, files);
+    await nav(page, 'Explore').click();
+    await page.locator('#explore-find').fill('weekly 5');
+    await page
+      .locator('#explore-list')
+      .getByRole('button', { name: /^Weekly 5/ })
+      .click();
+    await expect(page.locator('.ed-head .title')).toHaveText('Weekly 5');
+    await expect(page.locator('.gn.tag')).toHaveCount(6);
+    const series = page.locator('#explore-series');
+    await expect(series.locator('.xrow')).toHaveCount(8);
+    await expect(series.locator('.xrow').first()).toContainText('Weekly 9');
+    await expect(series.locator('.xrow', { hasText: 'Weekly 2' })).toContainText('Agenda 2.');
+    await expect(page.locator('.xgrid h3', { hasText: 'Same series' })).toContainText('9 meetings');
+    await expect(series).not.toContainText('Staff');
+    await expect(page.locator('.xwide', { has: page.locator('h3', { hasText: 'Related, not linked' }) })).not.toContainText('Staff');
+    await series.getByRole('button', { name: 'Weekly 2' }).click();
+    await expect(page.locator('.ed-head .title')).toHaveText('Weekly 2');
+  });
 });
