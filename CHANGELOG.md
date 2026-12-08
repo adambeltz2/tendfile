@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.83.1] - 2026-12-08
+
+### Fixed
+- **No error while you are still typing `status:`, `due:` or `start:`.** The quick add's preview showed "Could not read "status:(nothing)"" as soon as you typed the colon. While the last word is an unfinished one of these, it now says what to type next; a finished word it does not know (and pressing Enter on an empty one) still gives the error.
+
 ## [2.83.0] - 2026-12-08
 
 ### Added

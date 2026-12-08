@@ -26,11 +26,39 @@ export function quickBar(cls = '', compact = false): { form: string; below: stri
   };
 }
 
+const STATUS_WORDS = ['doing', 'waiting', 'todo', 'in-progress', 'blocked'];
+const DATE_WORDS = ['today', 'tomorrow', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'next', 'in'];
+
+/** Could this be the start of a word that would be accepted? An empty value is. Digits and dashes may be the start of a date. */
+function couldBeginWord(value: string, words: string[], digits: boolean): boolean {
+  const v = value.toLowerCase();
+  return v === '' || words.some((w) => w.startsWith(v)) || (digits && /^[\d+-][\d-]*$/.test(v));
+}
+
+/** The hint to show, instead of an error, while the last word typed is a due:, start: or status: that is not finished yet (no space after it, and it could still become a word that is understood). */
+export function unfinishedField(line: string, parsed: { badDue?: string; badStart?: string; badStatus?: string }): string | undefined {
+  if (/\s$/.test(line)) return undefined;
+  const last = /(?:^|\s)(due|start|status):(\S*)$/i.exec(line);
+  if (!last) return undefined;
+  const key = (last[1] as string).toLowerCase();
+  const raw = last[2] ?? '';
+  const value = raw || '(nothing)';
+  if (key === 'due' && parsed.badDue === value && couldBeginWord(raw, DATE_WORDS, true))
+    return 'Keep typing the date: due:today, due:tomorrow, due:mon or due:2026-11-30.';
+  if (key === 'start' && parsed.badStart === value && couldBeginWord(raw, DATE_WORDS, true))
+    return 'Keep typing the date: start:tomorrow, start:mon or start:2026-11-30.';
+  if (key === 'status' && parsed.badStatus === value && couldBeginWord(raw, STATUS_WORDS, false))
+    return 'Keep typing the status: status:doing, status:waiting or status:todo.';
+  return undefined;
+}
+
 /** One line under the box saying how the typed text will be filed: where it goes, who, what tags, which day. */
 export function quickPreview(line: string): string {
   if (!line.trim())
     return '<span class="qhint">One line is enough: <code>Email Sam +Project @sam #tag due:tomorrow</code>. It becomes a task note, shown in your Inbox (or filed in the project), dated today.</span>';
   const { parsed, project, error } = planQuickLine(line);
+  const typing = unfinishedField(line, parsed);
+  if (typing) return `<span class="qhint">${esc(typing)}</span>`;
   if (error) return `<span class="err-text">${esc(error)}</span>`;
   const bits = [`Task note "${esc(parsed.title || parsed.text)}" in <b>${esc(project ? project.title : 'Inbox')}</b>`];
   if (parsed.priority) bits.push(`priority <b>${esc(parsed.priority)}</b>`);
