@@ -39,3 +39,19 @@ test('Insight is gone from the ⋯ menu and the palette', async ({ page }) => {
   await page.keyboard.type('Insight');
   await expect(page.locator('.pal-item', { hasText: 'Go to Insight' })).toHaveCount(0);
 });
+
+test('Ignore note on an orphan adds health: ignore to that note only, shows the line, and the note leaves the list', async ({ page }) => {
+  const dir = await openVault(page, { 'loose.md': 'Nothing links here.\n', 'other.md': 'Nor here.\n', 'tagged.md': 'A tagged #note, so not lost.\n' });
+  await nav(page, /^Vault health/).click();
+  await page.getByRole('button', { name: /^Orphan notes/ }).click();
+  const list = page.locator('.main');
+  await expect(list).toContainText('loose.md');
+  await expect(list).not.toContainText('tagged.md');
+  await list.locator('li.res', { hasText: 'loose.md' }).getByRole('button', { name: 'Ignore note' }).click();
+  await expect.poll(() => readFileOrEmpty(page, dir, 'loose.md')).toBe('---\nhealth: ignore\n---\nNothing links here.\n');
+  await expect(page.locator('.diff')).toContainText('health: ignore');
+  const rows = page.locator('.main ul.plain');
+  await expect(rows).not.toContainText('loose.md');
+  await expect(rows).toContainText('other.md');
+  expect(await readFileOrEmpty(page, dir, 'other.md')).toBe('Nor here.\n');
+});

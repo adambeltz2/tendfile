@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHealth } from '../src/health';
+import { checkHealth, ignoreInHealth } from '../src/health';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { search, todayView } from '../src/query';
@@ -105,12 +105,51 @@ describe('checkHealth', () => {
         suggestionPath: 'projects/a/pricing-research.md',
       },
     ]);
-    expect(r.duplicates).toEqual([{ name: 'index', paths: ['projects/a/index.md', 'projects/b/index.md'] }]);
+    expect(r.duplicates).toEqual([]); // every project folder has an index.md, so that name is expected to repeat
     expect(r.unusedAttachments).toEqual(['_attachments/unused.png', '_attachments/used.png']);
   });
 });
 
 import { levenshtein } from '../src/health';
+describe('checkHealth: what is not a problem', () => {
+  const files = {
+    'a/notes.md': 'No links here, nothing at all.',
+    'a/tagged.md': '---\ntags: [work]\n---\nNo links, but tagged.',
+    'a/typed.md': '---\ntype: meeting\n---\nNo links, but typed.',
+    'a/projnote.md': '---\nproject: site\n---\nNo links, but in a project.',
+    'a/inline.md': 'Has a tag #work in the text.',
+    'a/index.md': 'folder note',
+    'b/index.md': 'folder note',
+    'a/tasks/do-it.md': '---\nstatus: todo\n---\n',
+    'a/scratch.md': '---\nhealth: ignore\n---\nSee [[nowhere]] and ![[gone.png]]',
+    'b/scratch.md': 'a second note of that name\n',
+  };
+  it('only a note with no links, no tag, no project and no type is an orphan, and an index name may repeat', async () => {
+    const { index } = await build(new MemoryStorage(files));
+    const r = checkHealth(index);
+    expect(r.orphans).toEqual(['a/notes.md', 'b/scratch.md']);
+    expect(r.duplicates).toEqual([]); // a/scratch.md is ignored, so b/scratch.md is not a duplicate of it
+  });
+  it('a note that says health: ignore is left out of every check', async () => {
+    const { index } = await build(new MemoryStorage(files));
+    const r = checkHealth(index);
+    expect(r.unresolved).toEqual([]);
+    expect(r.missingEmbeds).toEqual([]);
+    expect(r.orphans).not.toContain('a/scratch.md');
+  });
+  it('Ignore note writes one frontmatter line and nothing else, and the note then drops out of the report', async () => {
+    const text = '# Title\nSee [[nowhere]].\n';
+    const store = new MemoryStorage({ 'x.md': text });
+    const { index } = await build(store);
+    expect(checkHealth(index).unresolved).toHaveLength(1);
+    const done = await ignoreInHealth(store, index, 'x.md');
+    expect(done.written).toBe(true);
+    expect(await store.read('x.md')).toBe('---\nhealth: ignore\n---\n' + text);
+    expect(checkHealth(index).unresolved).toEqual([]);
+    expect((await ignoreInHealth(store, index, 'x.md')).written).toBe(false);
+  });
+});
+
 describe('health performance helpers', () => {
   it('bounded edit distance gives up early but agrees when the answer is within the bound', () => {
     expect(levenshtein('kitten', 'sitting')).toBe(3);

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.80.0] - 2026-12-08
+
+### Changed
+- **Vault health reports less that is not a problem.** Every project folder has an `index.md`, and those were listed as duplicate names; they no longer are. A note is only an orphan when it has no links in or out **and** no tag, project or type (a tagged note is findable already), and task notes and `index` notes never are.
+
+### Added
+- **Ignore note.** Orphan and broken-link rows have an **Ignore note** button, which adds `health: ignore` to that note's frontmatter (one line, shown in the readout). A note that says `health: ignore` is left out of every check. Delete the line to bring it back.
+
 ## [2.79.1] - 2026-12-08
 
 ### Fixed
