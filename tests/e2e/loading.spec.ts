@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { nav } from './helpers';
+import { nav, savedCopyCount } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -145,7 +145,7 @@ test('reopening a folder reads only what changed, using the saved copy', async (
     await window.__plainfile!.openHandle(vault, 'cached-vault');
   });
   await expect(page.locator('.nav, .tabbar').first()).toBeVisible();
-  await page.waitForTimeout(500); // the copy is saved just after the folder opens
+  await expect.poll(() => savedCopyCount(page)).toBeGreaterThan(0); // the copy is saved just after the folder opens
   // Count how many notes are read the second time.
   await page.evaluate(async () => {
     (window as unknown as { __reads: number }).__reads = 0;

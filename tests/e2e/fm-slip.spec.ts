@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { listFiles, nav, noteItem, openVault, readFile, readFileOrEmpty } from './helpers';
+import { listFiles, nav, noteItem, openVault, readFile, readFileOrEmpty, listReady, settled } from './helpers';
 
 const listMeetings = async (page: import('@playwright/test').Page, dir: string): Promise<string[]> =>
   (await listFiles(page, dir)).filter((f) => f.startsWith('meetings/'));
@@ -39,7 +39,8 @@ test('series: offers the recurring meetings already named, even with spaces in t
   const tip = page.locator('.cm-tooltip-autocomplete');
   await expect(tip).toContainText('Leadership sync');
   await expect(tip).not.toContainText('HJ weekly');
-  await page.waitForTimeout(400); // the list settles after the autosave adds what was typed
+  await listReady(page);
+  await settled(page); // the list is drawn again after the autosave adds what was typed
   await page.keyboard.press('ArrowDown');
   await expect(tip.locator('[aria-selected=true]')).toContainText('Leadership sync');
   await page.keyboard.press('Enter');

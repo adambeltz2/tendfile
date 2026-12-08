@@ -232,3 +232,42 @@ export async function expectNoSidewaysScroll(page: Page, label = 'the page'): Pr
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `${label} scrolls sideways`).toBeLessThanOrEqual(0);
 }
+
+/**
+ * CodeMirror ignores Enter and Tab for 75 ms after a suggestion list opens (its interactionDelay), counted on the wall clock, so
+ * an accept key pressed at once is a newline. Call this once the list is visible, before pressing the key.
+ */
+export async function listReady(page: Page): Promise<void> {
+  await page.waitForTimeout(120);
+}
+
+/** The page has finished drawing what was just asked for: fonts loaded, every image loaded or failed, and two frames painted. */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((i) => (i.complete ? undefined : new Promise<void>((r) => ((i.onload = () => r()), (i.onerror = () => r()))))));
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  });
+}
+
+/** For proving that something does NOT happen: nothing can be waited for, so give it a stated time to go wrong. */
+export async function quiet(page: Page, ms: number): Promise<void> {
+  await page.waitForTimeout(ms);
+}
+
+/** How many notes the saved copy of the index holds (keys starting with `prefix`), read from the browser's own database. */
+export function savedCopyCount(page: Page, prefix = ''): Promise<number> {
+  return page.evaluate(
+    (p) =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('plainfile-index', 1);
+        open.onerror = () => resolve(0);
+        open.onsuccess = () => {
+          if (!open.result.objectStoreNames.contains('notes')) return resolve(0);
+          const req = open.result.transaction('notes', 'readonly').objectStore('notes').getAllKeys();
+          req.onsuccess = () => resolve(req.result.filter((k) => String(k).startsWith(p)).length);
+        };
+      }),
+    prefix,
+  );
+}

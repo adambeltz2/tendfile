@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { localDate, nav, noteItem, openVault, readFile, readFileOrEmpty, rescanApp, writeFileExternally } from './helpers';
+import { localDate, nav, noteItem, openVault, readFile, readFileOrEmpty, rescanApp, writeFileExternally, listReady, quiet } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -142,7 +142,7 @@ test.describe('a task line that becomes its own note', () => {
     const option = page.locator('.cm-tooltip-autocomplete li', { hasText: '/tasknote' });
     await expect(option).toBeVisible();
     await expect(option).toContainText('Make this its own task note');
-    await page.waitForTimeout(150);
+    await listReady(page);
     await page.keyboard.press('Enter');
     await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Call Dana.md')).toContain('people: [dana]');
     const text = await readFile(page, dir, 'Media plan.md');
@@ -158,10 +158,10 @@ test.describe('a task line that becomes its own note', () => {
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
     await page.keyboard.type('A plain line /task');
-    await page.waitForTimeout(300);
+    await quiet(page, 300); // the list opens a moment after typing, if it is going to
     await expect(page.locator('.cm-tooltip-autocomplete li', { hasText: '/tasknote' })).toHaveCount(0);
     await page.keyboard.type('\n- [ ] See https://example.com/task');
-    await page.waitForTimeout(300);
+    await quiet(page, 300);
     await expect(page.locator('.cm-tooltip-autocomplete li', { hasText: '/tasknote' })).toHaveCount(0);
   });
 

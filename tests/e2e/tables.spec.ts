@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, noteItem, openVault, readFile, readFileOrEmpty, expectNoSidewaysScroll } from './helpers';
+import { nav, noteItem, openVault, readFile, readFileOrEmpty, expectNoSidewaysScroll, listReady } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -118,7 +118,7 @@ test.describe('tables', () => {
     await page.keyboard.press('Control+End');
     await page.keyboard.type('\n/ta');
     await expect(page.locator('.cm-tooltip-autocomplete li', { hasText: '/table' })).toBeVisible();
-    await page.waitForTimeout(350);
+    await listReady(page);
     await page.keyboard.press('Enter');
     const picker = page.getByRole('dialog', { name: 'Insert a table' });
     await expect(picker).toBeVisible();
@@ -143,7 +143,8 @@ test.describe('tables', () => {
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
     await page.keyboard.type('\n/ta');
-    await page.waitForTimeout(350);
+    await expect(page.locator('.cm-tooltip-autocomplete li', { hasText: '/table' })).toBeVisible();
+    await listReady(page);
     await page.keyboard.press('Enter');
     await page.getByRole('dialog', { name: 'Insert a table' }).getByRole('button', { name: 'Cancel' }).click();
     await expect(page.locator('.cm-table')).toHaveCount(0);

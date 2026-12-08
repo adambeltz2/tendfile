@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FakeDropbox } from '../../test/helpers/fake-dropbox';
+import { savedCopyCount } from './helpers';
 
 /** Puts a fake Dropbox (sign-in page, token service and API) behind the browser's network requests. */
 async function fakeDropbox(page: Page, fake: FakeDropbox): Promise<{ tokenBodies: string[] }> {
@@ -116,19 +117,8 @@ test('Sign out of Dropbox in the menu ends the token and leaves nothing of the a
   await page.getByRole('button', { name: 'Connect Dropbox' }).click();
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('.task', { hasText: 'Task one' })).toBeVisible();
-  await page.waitForTimeout(500); // the saved copy is written just after the folder opens
-  const cached = (): Promise<number> =>
-    page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          const open = indexedDB.open('plainfile-index', 1);
-          open.onsuccess = () => {
-            const req = open.result.transaction('notes', 'readonly').objectStore('notes').getAllKeys();
-            req.onsuccess = () => resolve(req.result.filter((k) => String(k).startsWith('Dropbox')).length);
-          };
-        }),
-    );
-  expect(await cached()).toBeGreaterThan(0);
+  const cached = (): Promise<number> => savedCopyCount(page, 'Dropbox');
+  await expect.poll(cached).toBeGreaterThan(0); // the saved copy is written just after the folder opens
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('menuitem', { name: /Sign out of Dropbox/ }).click();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, noteMenu, openVault, readFile, readFileOrEmpty, nav, noteItem } from './helpers';
+import { listFiles, noteMenu, openVault, readFile, readFileOrEmpty, nav, noteItem, quiet } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -538,7 +538,7 @@ test.describe('editor keys and paste', () => {
     await page.keyboard.press('Control+End');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(1200);
+    await quiet(page, 1200); // longer than the autosave pause: a write would have happened by now
     expect(await readFileOrEmpty(page, dir, 'n.md')).toBe('- one\n- two\n\nplain\n');
   });
 
@@ -664,7 +664,7 @@ test('a web address in a note is drawn as a link, and clicking it opens a new ta
   const [popup2] = await Promise.all([page.waitForEvent('popup'), page.locator('.cm-link', { hasText: 'the docs' }).click()]);
   await expect.poll(() => popup2.url()).toBe('https://example.test/md');
   await popup2.close();
-  await page.waitForTimeout(1200);
+  await quiet(page, 1200); // longer than the autosave pause: a write would have happened by now
   expect(await readFileOrEmpty(page, dir, 'n.md')).toBe(TEXT); // nothing was written into the file
 });
 

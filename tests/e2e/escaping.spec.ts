@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nav, noteItem, openVault } from './helpers';
+import { nav, noteItem, openVault, settled } from './helpers';
 
 // Text from a user's files is drawn into the page as HTML in many places. This puts markup that would run code into every
 // kind of value (title, tag, person, project, status, heading, file name) and visits every screen: none of it may run or become an element.
@@ -26,35 +26,35 @@ test('markup in note titles, tags, people, projects and file names is shown as t
   await clean('Home');
   for (const name of ['Tasks', 'Projects', 'Notes', 'Calendar', 'Search', 'People', 'Vault health']) {
     await nav(page, name).click();
-    await page.waitForTimeout(150);
+    await settled(page);
     await clean(name);
   }
   await nav(page, 'Search').click();
   await page.locator('#search-q').fill('img');
-  await page.waitForTimeout(150);
+  await settled(page);
   await clean('a search for the markup');
   await page.locator('#search-q').fill('evil');
-  await page.waitForTimeout(150);
+  await settled(page);
   await clean('a search for the project');
   await page.getByRole('button', { name: 'Explore' }).click();
-  await page.waitForTimeout(300);
+  await settled(page);
   await clean('Explore');
   await page.keyboard.press('Control+p');
   await page.keyboard.type('img');
-  await page.waitForTimeout(200);
+  await settled(page);
   await clean('the Go to box');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '+ New' }).click();
-  await page.waitForTimeout(150);
+  await settled(page);
   await clean('the New menu');
   await page.keyboard.press('Escape');
   await nav(page, 'Notes').click();
   await (await noteItem(page, 'data-xss')).first().click();
   await expect(page.locator('.cm-content')).toBeVisible();
-  await page.waitForTimeout(300);
+  await settled(page);
   await clean('an open note');
   await nav(page, 'Projects').click();
   await page.locator('.pcard .pbtn, [data-open-project]').first().click();
-  await page.waitForTimeout(300);
+  await settled(page);
   await clean('a project page');
 });
