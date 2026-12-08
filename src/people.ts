@@ -157,3 +157,81 @@ export function personPage(p: PeopleIndex, key: string, today: string): PersonPa
     quietDays: daysSince(last, today),
   };
 }
+
+export interface Naming {
+  path: string;
+  title: string;
+  /** The first line that names them: a people field, or an `@name` in the text. */
+  line: number;
+  context: string;
+  /** The note's own date, or the day it was last changed, for ordering. */
+  when: string;
+}
+
+const namingCache = new WeakMap<VaultIndex, { version: number; byPath: Map<string, Naming[]> }>();
+
+/**
+ * Every note that names this person, newest first: the person note is the one at `path` (its title, file name or `aliases:`
+ * join the spellings), and a note names them in a people, attendees, owner or assignee field, or with `@name` in its text.
+ * Task notes count too. Empty for a note that is not a person.
+ */
+export function notesNaming(index: VaultIndex, path: string): Naming[] {
+  const me = index.notes.get(path);
+  if (!me || !isPersonNote(me)) return [];
+  let cached = namingCache.get(index);
+  if (cached?.version !== index.version) {
+    cached = { version: index.version, byPath: new Map() };
+    namingCache.set(index, cached);
+  }
+  const hit = cached.byPath.get(path);
+  if (hit) return hit;
+
+  const alias = aliasMap(index);
+  const key = slugName(me.name);
+  const is = (name: string): boolean => (alias.get(slugName(name)) ?? slugName(name)) === key;
+  const fields = ['people', 'attendees', 'owner', 'assignee'];
+  const out: Naming[] = [];
+  for (const n of index.notes.values()) {
+    if (n.path === path) continue;
+    if (!namesIn(n).some(is)) continue;
+    const lines = n.text.split('\n');
+    let fmEnd = 0;
+    if ((lines[0] ?? '').replace(/\r$/, '') === '---') {
+      const e = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\r?$/.test(l));
+      if (e > 0) fmEnd = e;
+    }
+    let line = 0;
+    if (fmEnd) {
+      const named = fields.some((k) => listOf(n.frontmatter[k]).some(is));
+      if (named) {
+        const at = lines.findIndex(
+          (l, i) => i > 0 && i < fmEnd && new RegExp(`^(${fields.join('|')})\\s*:`, 'i').test(l) && fields.some((k) => listOf(n.frontmatter[k]).some(is)),
+        );
+        line = at >= 0 ? at + 1 : 0;
+      }
+    }
+    if (!line) {
+      let inFence = false;
+      for (let i = fmEnd ? fmEnd + 1 : 0; i < lines.length && !line; i++) {
+        const raw = (lines[i] ?? '').replace(/\r$/, '');
+        if (/^\s*(```|~~~)/.test(raw)) {
+          inFence = !inFence;
+          continue;
+        }
+        if (inFence) continue;
+        for (const m of raw.matchAll(MENTION)) if (is(m[1] as string)) line = i + 1;
+      }
+    }
+    const context = line ? (lines[line - 1] ?? '').replace(/\r$/, '').trim().slice(0, 200) : '';
+    out.push({
+      path: n.path,
+      title: n.title,
+      line: line || 1,
+      context,
+      when: normalizeDate(n.frontmatter.date) ?? new Date(n.mtime).toISOString().slice(0, 10),
+    });
+  }
+  out.sort((a, b) => b.when.localeCompare(a.when) || a.title.localeCompare(b.title));
+  cached.byPath.set(path, out);
+  return out;
+}

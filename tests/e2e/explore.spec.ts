@@ -139,4 +139,31 @@ test.describe('explore', () => {
     await page.locator('#explore-list .item').click();
     await expect(page.locator('.graph-wrap')).toContainText('nothing to draw');
   });
+
+  test('a person shows every note that names them, in the graph and in a list', async ({ page }) => {
+    await openVault(page, {
+      'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\naliases: [Ken]\n---\nVP of sales.\n',
+      'meetings/2026-12-03 Sync.md': '---\ntitle: Sync with Ken\ndate: 2026-12-03\nattendees: [Ken, Adam]\n---\nNotes.\n',
+      'meetings/2026-11-23 One to one.md': '---\ntitle: One to one\ndate: 2026-11-23\npeople: [Ken Moore]\n---\nTalked.\n',
+      'projects/plan.md': '# Plan\n- [ ] Send the deck @ken due:2026-12-20\n',
+      'misc/other.md': '---\ntitle: Other\npeople: [Alex]\n---\nNothing here.\n',
+    });
+    await nav(page, 'Explore').click();
+    await page.locator('#explore-find').fill('ken moore');
+    await page
+      .locator('#explore-list')
+      .getByRole('button', { name: /^Ken Moore/ })
+      .click();
+    await expect(page.locator('.ed-head .title')).toHaveText('Ken Moore');
+    await expect(page.locator('.gn.tag')).toHaveCount(3);
+    const named = page.locator('#explore-named');
+    await expect(named.locator('.xrow')).toHaveCount(3);
+    await expect(named.locator('.xrow', { hasText: 'Sync with Ken' })).toContainText('2026-12-03');
+    await expect(named).toContainText('attendees: [Ken, Adam]');
+    await expect(named).toContainText('@ken');
+    await expect(named).not.toContainText('Other');
+    await named.getByRole('button', { name: 'One to one' }).click();
+    await expect(page.locator('.ed-head .title')).toHaveText('One to one');
+    await expect(page.locator('#explore-named')).toHaveCount(0); // only a person has the list
+  });
 });

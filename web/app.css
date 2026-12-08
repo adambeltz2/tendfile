@@ -357,10 +357,12 @@ th { background: var(--soft); font-weight: 600; white-space: nowrap; }
 .graph { display: block; width: 100%; height: auto; max-height: 560px; }
 .ge { stroke: var(--fg); stroke-width: 1.4; }
 .ge.rel { stroke: var(--mute); stroke-dasharray: 5 5; }
+.ge.tag { stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 2; }
 .gn { cursor: pointer; outline: none; }
 .gn circle { fill: var(--bg); stroke: var(--fg); stroke-width: 2; }
 .gn.focus circle { fill: var(--fg); }
 .gn.rel circle { stroke-dasharray: 3 3; stroke: var(--mute); }
+.gn.tag circle { stroke-width: 3; }
 .gn text { fill: var(--fg); font-size: 13px; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 .gn .hit { fill: transparent; stroke: none; }
 .gn:hover circle, .gn:focus-visible circle { stroke-width: 4; }
@@ -368,6 +370,7 @@ th { background: var(--soft); font-weight: 600; white-space: nowrap; }
 .legend { margin: 6px 2px 0; }
 .legend .key { display: inline-block; width: 22px; vertical-align: middle; border-top: 2px solid var(--fg); }
 .legend .key.dash { border-top: 2px dashed var(--mute); }
+.legend .key.dot { border-top: 2px dotted var(--fg); }
 .xgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; margin-top: 12px; }
 .xgrid > div { min-width: 0; }
 .xgrid .xwide { grid-column: 1 / -1; }

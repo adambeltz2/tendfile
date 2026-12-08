@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
+import { notesNaming } from '../src/people';
 import { graphAround, hubs, layoutRadial, linksOf, relatedByPlace, relatedByTags, relatedByText, relatedNotLinked, unlinkedMentions } from '../src/related';
 
 async function setup(files: Record<string, string>) {
@@ -154,5 +155,51 @@ describe('relatedNotLinked', () => {
     expect(psych.why.some((w) => w === 'pricing')).toBe(true); // a shared word, too
     const kick = r.find((x) => x.path === 'projects/site/kickoff.md')!;
     expect(kick.why).toEqual(expect.arrayContaining(['#launch', 'same folder: projects/site/', 'project: site']));
+  });
+});
+
+describe('notes that name a person', () => {
+  const PEOPLE = {
+    'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\naliases: [Ken, KM]\n---\nVP of sales.\n',
+    'meetings/2026-12-03 sync.md': '---\ntitle: Sync\ntype: meeting\ndate: 2026-12-03\nattendees: [Ken, Adam]\n---\nNotes.\n',
+    'meetings/2026-11-23 1x1.md': '---\ntitle: One to one\ndate: 2026-11-23\npeople: [Ken Moore]\n---\nTalked.\n',
+    'projects/site/plan.md': '# Plan\nIntro line.\n- [ ] Send the deck @ken due:2026-12-20\n```\n@ken in code is not a person\n```\n',
+    'tasks/Call KM.md': '---\ntitle: Call KM\nstatus: todo\npeople: [KM]\n---\n',
+    'misc/other.md': '---\ntitle: Other\npeople: [Alex]\n---\nNothing about him. Kenneth is a different word.\n',
+  };
+
+  it('lists every note that names them, whatever the spelling, newest first, with the line that does', async () => {
+    const index = await setup(PEOPLE);
+    const named = notesNaming(index, 'people/Ken Moore.md');
+    expect(named.map((n) => n.path).sort()).toEqual(['meetings/2026-11-23 1x1.md', 'meetings/2026-12-03 sync.md', 'projects/site/plan.md', 'tasks/Call KM.md']);
+    const byPath = new Map(named.map((n) => [n.path, n]));
+    expect(byPath.get('meetings/2026-12-03 sync.md')).toMatchObject({ line: 5, context: 'attendees: [Ken, Adam]', when: '2026-12-03' });
+    expect(byPath.get('projects/site/plan.md')).toMatchObject({ line: 3, context: '- [ ] Send the deck @ken due:2026-12-20' });
+    expect(named.findIndex((n) => n.path === 'meetings/2026-12-03 sync.md')).toBeLessThan(named.findIndex((n) => n.path === 'meetings/2026-11-23 1x1.md'));
+  });
+
+  it('is empty for a note that is not a person', async () => {
+    const index = await setup(PEOPLE);
+    expect(notesNaming(index, 'projects/site/plan.md')).toEqual([]);
+    expect(notesNaming(index, 'missing.md')).toEqual([]);
+  });
+
+  it('draws the newest of them in the graph as their own kind of neighbour, up to a limit, and not again as related', async () => {
+    const index = await setup(PEOPLE);
+    const g = graphAround(index, 'people/Ken Moore.md', { related: 0, tagged: 2 });
+    const tagged = g.nodes.filter((n) => n.kind === 'tagged');
+    expect(tagged).toHaveLength(2);
+    expect(g.edges.filter((e) => e.kind === 'tagged').every((e) => e.from === 'people/Ken Moore.md')).toBe(true);
+    const all = graphAround(index, 'people/Ken Moore.md', { related: 0 });
+    expect(all.nodes.filter((n) => n.kind === 'tagged')).toHaveLength(4);
+    const rel = relatedNotLinked(index, 'people/Ken Moore.md', 20).map((r) => r.path);
+    for (const n of notesNaming(index, 'people/Ken Moore.md')) expect(rel).not.toContain(n.path);
+  });
+
+  it('keeps a note that links to them as a link, not twice', async () => {
+    const index = await setup({ ...PEOPLE, 'meetings/linked.md': '---\npeople: [Ken]\n---\nSee [[Ken Moore]].\n' });
+    const g = graphAround(index, 'people/Ken Moore.md', { related: 0 });
+    expect(g.nodes.filter((n) => n.path === 'meetings/linked.md')).toHaveLength(1);
+    expect(g.nodes.find((n) => n.path === 'meetings/linked.md')?.kind).toBe('link');
   });
 });
