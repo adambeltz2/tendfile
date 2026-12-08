@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.83.0] - 2026-12-08
+
+### Added
+- **Rename a task in place.** A task's **Details** has a Rename box beside Reschedule. Saving changes only the title: on a checkbox line its dates, people, tags, status and spacing stay exactly as they were, and on a task note the `title:` line changes. The exact before and after lines are shown. If a date, person or tag sits in the middle of the title, there is no clean place to cut, so it says to rename it in the note and writes nothing.
+
 ## [2.82.0] - 2026-12-08
 
 ### Added
