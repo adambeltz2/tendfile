@@ -1,4 +1,5 @@
 import { addFrontmatterListItem, frontmatterText, setFrontmatterField } from './frontmatter';
+import { withWaitingDay } from './writeback';
 import type { VaultIndex } from './index';
 import { STATUSES, type Status } from './fields';
 import { withCompletion } from './completion';
@@ -59,7 +60,7 @@ export function editInlineLine(line: string, a: BulkAction): string | null {
     const ticked = CHECKBOX.test(body) ? body.replace(CHECKBOX, (_m, a1: string, a2: string) => `${a1}${a.done ? 'x' : ' '}${a2}`) : null;
     out = ticked === null ? null : withCompletion(a.done ? stripInlineStatus(ticked) : ticked, a.done, a.on); // a finished task no longer says "doing"
   } else if (a.kind === 'status') {
-    const next = inlineWithStatus(body, a.status);
+    const next = inlineWithStatus(body, a.status, a.on);
     out = next === null ? null : withCompletion(next, a.status === 'done', a.on);
   } else if (a.kind === 'priority') out = withPriority(body, a.letter);
   else if (a.kind === 'due') {
@@ -82,13 +83,18 @@ function stamp(text: string, done: boolean, on?: string): string {
   return setFrontmatterField(text, 'completed', done ? on : null);
 }
 
+/** `waiting:` in a task note, when today's date is known. */
+function stampWaiting(text: string, status: string, on?: string): string {
+  return on === undefined ? text : withWaitingDay(text, status, on);
+}
+
 /** A task note's text after the action. */
 export function editFileText(text: string, a: BulkAction): string | null {
   switch (a.kind) {
     case 'done':
-      return stamp(setFrontmatterField(text, 'status', a.done ? 'done' : 'todo'), a.done, a.on);
+      return stampWaiting(stamp(setFrontmatterField(text, 'status', a.done ? 'done' : 'todo'), a.done, a.on), a.done ? 'done' : 'todo', a.on);
     case 'status':
-      return stamp(setFrontmatterField(text, 'status', a.status), a.status === 'done', a.on);
+      return stampWaiting(stamp(setFrontmatterField(text, 'status', a.status), a.status === 'done', a.on), a.status, a.on);
     case 'due':
       return setFrontmatterField(text, 'due', a.date);
     case 'priority':

@@ -37,6 +37,8 @@ export interface InlineTask {
   start?: string;
   /** When the task was added, from `created:2026-11-21` (or Obsidian Tasks' ➕ date). */
   created?: string;
+  /** The day it started waiting, from `waiting:2026-12-08` (written when its status becomes waiting). */
+  waiting?: string;
   /** `status:doing` or `status:waiting` on the line. */
   status?: 'doing' | 'waiting';
   /** The day it was finished, if it says so (`done:2026-11-23`). */
@@ -61,6 +63,8 @@ export interface FileTask {
   /** `start: 2026-11-25` in the frontmatter. */
   start?: string;
   created?: string;
+  /** `waiting: 2026-12-08` in the frontmatter: the day the status became waiting. */
+  waiting?: string;
   /** `completed: 2026-11-23` in the frontmatter. */
   completed?: string;
   /** `repeat: weekly` in the frontmatter. */
@@ -126,6 +130,17 @@ const CREATED_PATTERNS = [
   new RegExp(String.raw`➕\s*(${DATE})`), // Obsidian Tasks
   new RegExp(String.raw`\[created::\s*(${DATE})\]`, 'i'), // Dataview
 ];
+
+/** The day a task started waiting on someone: `waiting:2026-12-08`, written when its status becomes waiting. */
+const WAITING_PATTERNS = [new RegExp(String.raw`\bwaiting:\s?(${DATE})`, 'i')];
+
+export function extractWaiting(text: string): string | undefined {
+  for (const p of WAITING_PATTERNS) {
+    const m = p.exec(text);
+    if (m) return m[1];
+  }
+  return undefined;
+}
 
 const TASK_LINE = /^(\s*)([-*+]|\d+[.)]) \[( |x|X)\](?: (.*))?$/;
 const FENCE = /^\s*(```|~~~)/;
@@ -202,7 +217,8 @@ export function plainInline(text: string): string {
 
 function cleanTitle(text: string, plain = true): string {
   let t = stripRecurrence(stripPriority(plain ? plainInline(text) : text)).replace(new RegExp(INLINE_STATUS_RE.source, 'gi'), '$1');
-  for (const p of [...DUE_PATTERNS, ...START_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS]) t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');
+  for (const p of [...DUE_PATTERNS, ...START_PATTERNS, ...CREATED_PATTERNS, ...COMPLETED_PATTERNS, ...WAITING_PATTERNS])
+    t = t.replace(new RegExp(p.source, p.flags + 'g'), ' ');
   t = t.replace(WHO, '$1').replace(TAG, '$1').replace(PLUS, '$1');
   return t.replace(/\s+/g, ' ').trim();
 }
@@ -353,6 +369,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         due: extractDue(rest),
         start: extractStart(rest),
         created: extractCreated(rest),
+        waiting: extractWaiting(rest),
         priority: extractPriority(rest),
         status: extractInlineStatus(rest),
         completed: extractCompleted(rest),
@@ -395,6 +412,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         due: toIsoDate(fm.due),
         start: toIsoDate(fm.start),
         created: toIsoDate(fm.created),
+        waiting: toIsoDate(fm.waiting),
         priority: normalizePriority(fm.priority),
         completed: toIsoDate(fm.completed),
         recur: parseRepeatField(fm.repeat),
