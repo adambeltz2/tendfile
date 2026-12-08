@@ -1,0 +1,60 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const script = resolve('scripts/ship.sh');
+
+function repo(branch: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'ship-'));
+  const git = (...a: string[]): string => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 't@example.com');
+  git('config', 'user.name', 'T');
+  writeFileSync(join(dir, 'a.txt'), 'a');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'first');
+  if (branch !== 'main') git('checkout', '-q', '-b', branch);
+  return dir;
+}
+
+function run(dir: string, ...args: string[]): { code: number | null; out: string } {
+  const r = spawnSync('bash', [script, ...args], { cwd: dir, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+
+describe('scripts/ship.sh', () => {
+  it('refuses to run on main', () => {
+    const r = run(repo('main'), 'Title', 'Body');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('SHIP RESULT: failed - on main');
+  });
+
+  it('needs a title', () => {
+    const r = run(repo('chore/x'));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('SHIP RESULT: failed - usage');
+  });
+
+  it('stops on a stray untracked file and starts its log empty', () => {
+    const dir = repo('chore/stray-check');
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, 'src', 'ok.ts'), '');
+    writeFileSync(join(dir, 'notes.tmp'), 'x');
+    writeFileSync('/tmp/ship-chore-stray-check.log', 'SHIP RESULT: merged PR 1\n');
+    const r = run(dir, 'Title', 'Body');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('SHIP RESULT: failed - untracked files outside the usual folders');
+    expect(r.out).toContain('notes.tmp');
+    expect(r.out).not.toContain('src/ok.ts');
+    expect(readFileSync('/tmp/ship-chore-stray-check.log', 'utf8')).not.toContain('merged PR 1');
+  });
+
+  it('only merges after every check has finished', () => {
+    const text = readFileSync(script, 'utf8');
+    expect(text).toMatch(/\*queued\* \| \*in_progress\*/);
+    expect(text).toContain('CI did not finish within');
+    expect(text.indexOf('CI did not finish within')).toBeLessThan(text.indexOf('merge_method=squash'));
+  });
+});

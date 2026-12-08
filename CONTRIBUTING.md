@@ -28,6 +28,8 @@ CI runs the format check, type check, unit tests and browser tests on every push
 
 Work on a branch and open a pull request; CI runs the format check, type check, unit tests and browser tests on it. Merging to `main` deploys the site and, if the version in `package.json` is new, publishes a GitHub release with that version's section of `CHANGELOG.md`. So every change that should ship bumps the version and adds a changelog entry.
 
+`scripts/ship.sh "<title>" "<body>"` does the whole round from a feature branch: format, type check, unit tests, build, the quick browser tests, commit, push, open the pull request, wait for every CI check to finish, squash-merge, and return to `main`. It refuses to run on `main`, stops on untracked files outside the usual folders, never merges while a check is queued or running (or if the wait runs out), and writes its output to `/tmp/ship-<branch>.log`, ending with a `SHIP RESULT:` line. `ATTRIBUTION_SESSION` adds the co-author trailer and PR footer.
+
 ## What a good change looks like
 
 - **Small and focused.** One idea per pull request. A new idea you find on the way goes in `BACKLOG.md`.
