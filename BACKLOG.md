@@ -1,6 +1,6 @@
 # Backlog
 
-Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and then by fixes and debt. Tags: `[BUG]`, `[FEATURE]`, `[REFACTOR]`, `[DEBT]`. Items are written to be picked up on their own. Nothing here is a promise of order. Remove an item when it ships (what shipped is in `CHANGELOG.md`). Last consolidated 2026-11-29 (2.20.1).
+Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and then by fixes and debt. Tags: `[BUG]`, `[FEATURE]`, `[REFACTOR]`, `[DEBT]`. Items are written to be picked up on their own. Nothing here is a promise of order. Remove an item when it ships (what shipped is in `CHANGELOG.md`). Last consolidated 2026-12-08 (2.81.0).
 
 ## 1. Waiting on you
 
@@ -24,7 +24,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 ## 2. Features by area
 
 ### Tasks
-- **Waiting on**: a "Waiting on…" action in the task detail that sets the status and asks who (type-ahead, guarded write); stamp `waiting:YYYY-MM-DD` so days waited are real (today they count from `created`); use `due:` as the chase-by date and label it "Follow up"; group Home's waiting list by person; say in the cheat sheet that `@dana` on a waiting task means waiting on Dana. `src/home.ts`, `src/hub.ts`, `src/inline-status.ts`, `web/hub.ts`, `web/home.ts`, `web/guide.ts`.
+- **Waiting on** (the `waiting:` day is stamped since 2.81.0; typing `status:waiting` yourself still counts days from `created` until the task is moved through the app): a "Waiting on…" action in the task detail that sets the status and asks who (type-ahead, guarded write); use `due:` as the chase-by date and label it "Follow up"; group Home's waiting list by person; say in the cheat sheet that `@dana` on a waiting task means waiting on Dana. `src/home.ts`, `src/hub.ts`, `web/hub.ts`, `web/home.ts`, `web/guide.ts`.
 - Edit a task's title inline, as a guarded edit of the line; edit due, status or name in place on a row, with `d` (date) and `s` (status) keys. `src/writeback.ts`, `web/tasks.ts`, `web/hub.ts`.
 - Show the heading a task lives under ("Action items") and the note's title on every row. `src/parse.ts`, `web/tasks.ts`.
 - Show subtask progress on project cards and in the Notes list. `web/project.ts`, `web/notes.ts`.
@@ -37,14 +37,13 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - A quick add inside a project's page ("Add a task to <project>…"). `web/hub.ts`, `web/today.ts`.
 - Choose where a quick-added task goes: Inbox, today's journal, or a project note. `src/capture.ts`, `web/today.ts`.
 - Web Share Target (share text and links from other phone apps into the Inbox); a bookmarklet that clips a page into a note. `web/manifest.json`, `web/sw.js`, new `web/clip.ts`.
-- Process Inbox: step through inbox items and give each a project, date and tags, or file it. New `web/inbox.ts`.
 - Extract action items from a note (`TODO`, `action:`, a bare `[ ]`) into tasks, with a preview. New `src/extract.ts`.
 - Create the daily or weekly note automatically on first open of the day. `src/templates.ts`, `web/main.ts`.
 
 ### Projects, board and views
 - Drag a Board card or a Timeline bar to change status or date; drag project cards to reorder (write `sortOrder`). `web/hub.ts`, `web/today.ts`.
 - Bulk: move tasks to another project, and set a phase. `src/bulk.ts`.
-- Board: group by owner or due week, and show checkbox tasks as cards. A table view over frontmatter fields with sortable columns and one-line edits. New `web/table.ts`.
+- Board: group by owner or due week. A table view over frontmatter fields with sortable columns and one-line edits. New `web/table.ts`.
 - Configurable Today rails and Home cards (hide or reorder), saved in `.plainfile/`. `web/today.ts`, `web/home.ts`.
 - Insight: tasks finished per week from saved review notes. `src/insight.ts`.
 - Calendar: import a read-only `.ics`; drag across weeks and resize multi-day items. `src/calendar.ts`, `web/calendar.ts`.
@@ -60,7 +59,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - Insert a template at the cursor. `src/templates.ts`, `web/editor.ts`.
 - History: timed versions while typing, labelled versions, word-level diff, clear a note's history. `src/history.ts`, `web/notes.ts`.
 - Focus mode extras (typewriter scroll, dimmed paragraphs, daily word goal). Type-ahead extras (block-style frontmatter lists, a "create #newtag?" prompt, ranking by recent use). `web/notes.ts`, `web/editor.ts`, `web/suggest.ts`.
-- Conflict screen: when a file changed on disk and you have unsaved edits, show both versions side by side and keep either or merge. `web/notes.ts`.
+- Conflict screen, what is left after 2.78.0 (non-overlapping edits are merged by line, Keep both saves your text as a copy, Reload keeps it as a version): show the two versions side by side with the changed lines marked, and merge word by word inside a line. `web/notes.ts`, `src/merge.ts`.
 - Mermaid diagrams (a fenced `mermaid` block drawn under its code, loaded lazily from a pinned, integrity-hashed CDN URL; also in Word, PDF and copy export, and click to enlarge). Built once and removed in 2.21.6 because it was never used or tested; the last version with it is 2.21.5. Bring it back only if a real need shows up. It would live in its own files (`src/diagrams.ts`, `web/mermaid.ts`, `web/mermaid-widget.ts`) with a `/mermaid` snippet.
 
 ### Files, folders and organising
@@ -79,7 +78,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 
 ### Templates and health
 - Template manager (create, edit, delete; "Save this note as a template"); more variables (`{{clipboard}}`, `{{selection}}`, prompt types); multi-file project scaffolds. `src/templates.ts`, new `web/templates.ts`.
-- Vault health: more checks (empty notes, duplicate content, YAML errors per file, tags differing by case, mixed line endings, very large attachments, open tasks older than 90 days); an ignore list in `.plainfile/config.md`; "Fix all" for duplicate names and missing images. `src/health.ts`, `web/health.ts`.
+- Vault health: more checks (empty notes, duplicate content, YAML errors per file, tags differing by case, mixed line endings, very large attachments, open tasks older than 90 days); "Fix all" for duplicate names and missing images. A note can already opt out with `health: ignore` (2.80.0); a vault-wide ignore list (folders, patterns) in `.plainfile/config.md` is not built. Open: the real work vault had about 57 items before 2.80.0 and was not seen; open Vault health on it and list what is still noise. `src/health.ts`, `web/health.ts`.
 
 ### Undo and safety
 - Undo for every write the app makes (tick, board move, quick add, link fix, rename, template create) from the before and after lines already shown; a visible history of what the app changed this session; dry-run for any bulk change. `src/writeback.ts`, `web/store.ts`, `src/rename.ts`, `src/fixes.ts`.
@@ -99,7 +98,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 ## 3. Fixes, debt and refactors
 
 **Bugs and suspected bugs**
-- `[BUG]` (could not reproduce on 2.13.1) A meeting title with a slash ("Ken / Adam 1x1") once failed with "Name is not allowed". The template path now renders correctly and a test keeps it. If it happens again, note which screen made the file. `src/templates.ts` (`clean`).
+- `[BUG]` (could not reproduce) A title with a slash ("Ken / Adam 1x1", "Review A/B plan") once failed with "Name is not allowed". Meeting templates and `/tasknote` now both file a flat name with `/` as `-` and keep the real title, each with a test (`test/templates.test.ts`, `test/tasklink.test.ts`). If it happens again, note which screen made the file. `src/templates.ts` (`clean`), `src/tasklink.ts`.
 - `[DEBT]` A move can change which note a short link means when two notes share a name and one was chosen because it sat in the same folder; only full-path links are rewritten then. `src/move.ts`.
 - `[DEBT]` Outside-rename detection matches identical content only, so a renamed and edited file is not noticed. A rename that fails part-way leaves both files and some updated links (nothing is lost, but there is no one-click resume). `src/index.ts`, `src/rename.ts`.
 - `[DEBT]` Mixed line endings: a file with both CRLF and LF keeps stray carriage returns visible in the editor. `web/editor.ts`.
@@ -107,7 +106,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` Pasted images are never deleted with their note; Vault health lists unused attachments for cleanup. `src/health.ts`.
 
 **Security**
-- `[DEBT]` Dropbox sign-in tokens still sit in `localStorage` (the Content Security Policy now stops other scripts from running on the page, which is what protects them). Decide whether they should live in memory only and ask for a sign-in after a reload. Check OneDrive's download and upload hosts against a real account: the policy allows `*.sharepoint.com`, `*.1drv.com` and `*.microsoftpersonalcontent.com`. `web/cloud.ts`, `web/cloud-onedrive.ts`, `web/index.html`.
+- `[DEBT]` Dropbox sign-in tokens sit in `localStorage` (the Content Security Policy stops other scripts from running on the page, which is what protects them). `docs/DESIGN.md` now says where they live, and **Sign out of Dropbox** (2.79.0) revokes the token at Dropbox and clears them and the saved copy. Still open: whether they should live in memory only and ask for a sign-in after a reload. `web/cloud.ts`, `web/index.html`.
 
 **Performance** (measured at 5,000 notes with the CPU slowed 4x: `node scripts/perf.mjs 5000 4 --screens`)
 - `[DEBT]` Insight is the slowest screen (about 0.7 to 1.0 s; the code in it is small, most is drawing). People is slow only with hundreds of person notes; page the list if it matters. `web/insight.ts`, `web/people.ts`.
@@ -115,6 +114,10 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` `VaultIndex.rebuild()` recomputes every link on each single-file change; update only what changed. Today computes day groups once per sidebar count. The editor scans the whole document to style on each change. The note list is not virtualised. `src/index.ts`, `web/today.ts`, `web/editor.ts`, `web/notes.ts`.
 - `[DEBT]` `scope` and `scopeOwn` in `src/projects.ts` still serve one-off calls by scanning every note; fine today. Make file-read concurrency (16) configurable, lower on phones. `src/projects.ts`, `src/index.ts`.
 - `[DEBT]` Search is a substring match over every note held in memory; move to a ranked index for very large vaults. Extend the performance tests to 20,000 notes. `src/query.ts`, `test/perf.test.ts`, `scripts/perf.mjs`.
+- `[FEATURE]` Sign out for a local folder: the first screen forgets a folder (`forgetHandle`) but there is no menu entry while it is open. `web/handle-store.ts`, `web/main.ts`.
+- `[DEBT]` Some browser tests still wait a fixed time (`waitForTimeout`, about 27 places, most 150 to 500 ms; the longest are 1,200 and 1,500 ms in `tests/e2e/notes-nav.spec.ts` and `tests/e2e/task-split.spec.ts`). The suite passes twice over at four workers, but each should become a poll on what it is waiting for. `tests/e2e/`.
+- `[DEBT]` Task-title cleaning (`plainInline` in `src/parse.ts`) strips marks only from inline tasks. A task note's title comes from frontmatter `title:` or its first `#` heading and is shown as written, so `# **Bold** note` still shows its asterisks on a card. `src/parse.ts`.
+- `[DEBT]` The line-by-line merge in `src/merge.ts` gives up above about 2,000 changed lines per side (4 million comparisons) and treats lines that touch as a conflict; a note edited in the same paragraph from two places always asks. Fine for notes; revisit if long logs are edited from two devices. `src/merge.ts`.
 
 **Refactors**
 - `[REFACTOR]` Split the largest files, one per pull request: `web/hub.ts` (about 1,000 lines; next the filters panel and toolbar, then its `click` switch), `web/main.ts` (about 890), `web/notes.ts` (about 810; next the rendering of the list and Home, and the save and open code), `web/editor.ts` (about 780). Done so far: `notes-state.ts`, `notes-history.ts`, `notes-trash.ts`, `notes-side.ts` (Properties, Contents, Linked from), `notes-click.ts` (the click switch), `hub-views.ts`, `notelist.ts`, `lazy-screens.ts`.
@@ -127,7 +130,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` Lint (ESLint) once typescript-eslint supports TypeScript 7, plus a pre-commit check that runs `npm run format:check`. Generate API docs from the JSDoc (typedoc). Repo root.
 - `[DEBT]` Finish the tendfile rename. The repository (now `adambeltz2/tendfile`) and site address are done; The package name, the `tendfile` command (with `plainfile` kept as an alias), the README and the planning mockups are done. Still `plainfile`: the `.plainfile/` folder in every vault (migrate or read both so no history, trash or templates are lost), a template's `plainfile:` frontmatter block, browser storage keys and database names, the service worker cache prefix, `window.__plainfile` (used by tests), and `docs/mockups*.html`. Needs a decision per item. `package.json`, `src/cli.ts`, `src/history.ts`, `src/delete.ts`, `src/templates.ts`, `web/cloud.ts`, `web/handle-store.ts`, `web/index-cache.ts`, `web/sw.js`, `web/main.ts`.
 - `[FEATURE]` Release automation: a Pages preview for pull requests (tagging and release notes from `CHANGELOG.md` already run on merge). `.github/workflows/`.
-- `[DEBT]` From the review: decide and document where sign-in tokens live (memory only and sign in again after reload, or `localStorage` as today); say it plainly in `docs/DESIGN.md` and the UI. The review rates this the highest-severity item. `web/cloud.ts`, `web/cloud-onedrive.ts`.
 - `[DEBT]` From the review: say in the docs that dates are local-day strings, so a note written in one time zone can read as a different "today" in another. `docs/DESIGN.md`.
 - `[FEATURE]` From the review (positioning): repository description and topics, a README that opens with what it is for rather than its history, a landing page above the app (sample vault one click, Open your folder beside it), a 40-second screen recording, and a first-run "now open your own folder" step after the sample tour. Copy is in the review. `README.md`, `web/`.
 
@@ -136,7 +138,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - `[DEBT]` `@` means a person here but a context (`@home`) in todo.txt, so an imported todo.txt file fills People with places. Decide whether to treat known context words differently. `src/parse.ts`, `src/people.ts`.
 - `[FEATURE]` To discuss: an inline task (a `- [ ]` line in a note) carries little context compared with a task note: no project of its own, people or tags beyond the line, nothing about the heading, meeting or note it sits in. Ideas to weigh: inherit the note's `project:`, `people:` and tags (read, not written); show the note title and the heading above the line in lists and in the task pane; show the surrounding lines; the split task pane opens the whole note at the line. `src/parse.ts`, `src/index.ts`, `web/tasks.ts`.
 - `[FEATURE]` Inside a project, the table has no quick-add row (only All tasks does), because a line typed there is filed in the Inbox unless it names `+project`. Make the row in a project file the task in that project. `web/hub.ts`, `web/today.ts`.
-- `[DEBT]` A few browser tests fail now and then when the whole suite runs under load, and pass alone: `tests/e2e/task-link.spec.ts` (the ticking and making-a-task-note cases), `tests/e2e/today.spec.ts` (the priority keys case) and `tests/e2e/home.spec.ts` (clicking an inline task on Home). They look like timing waits rather than real faults. Replace fixed waits with polls on the file or screen state.
 - `[REFACTOR]` The in-app change log is the whole `CHANGELOG.md` (about 130 KB and growing by about 3 KB a release). It loads only when "What is new" opens, but the service worker also stores it for offline use on every release. Ship only the newest 20 or so versions in the app and link to GitHub for the rest. `scripts/build.mjs`, `web/changelog.ts`.
 - `[DEBT]` The `yaml` library is the second-largest piece of the first-load code (about 95 KB minified) and is needed for every scan. A smaller reader for the frontmatter shapes seen in practice, falling back to `yaml` only for unusual ones, would cut it, but tolerant reading is load-bearing, so it needs a large corpus of real frontmatter to test against. `src/parse.ts`.
 - `[REFACTOR]` On a 5,000-note folder with the CPU slowed 4 times, People and Topics take about 0.5 to 0.6 s to open (People draws about 7,400 elements), against about 0.15 s for Home and Notes. Nothing is pathological, but People could draw a first page and add rows on scroll, as the Notes list does. Measure with `PROFILE=People node scripts/perf.mjs 5000 4 --screens`. `web/people.ts`.
