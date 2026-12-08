@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { applyFix, fieldIssues, normalizeDate, normalizeStatus, applyFieldFix } from '../src/fields';
-import { ageSince, applyFilters, currentView, filtersForView, groupTasks, hubTasks, newFilters, NO_FILTERS, summarize, viewCounts } from '../src/hub';
+import {
+  ageSince,
+  applyFilters,
+  currentView,
+  filtersForView,
+  groupTasks,
+  hubTasks,
+  newFilters,
+  NO_FILTERS,
+  summarize,
+  taskContext,
+  viewCounts,
+} from '../src/hub';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { ALL_PROJECTS } from '../src/projects';
@@ -355,5 +367,22 @@ describe('priority letters D to Z in the Tasks list', () => {
     expect(week?.items.map((t) => t.item.title)).toEqual(['Em', 'Zed', 'None']);
     const later = groupTasks(all, 'due', TODAY).find((g) => g.key === 'week');
     expect(later?.items.map((t) => t.item.title)).toEqual(['Ay', 'Cee', 'Dee']);
+  });
+});
+
+describe('taskContext', () => {
+  it('says which note and heading a checkbox line sits under, and nothing for a task that is its own note', async () => {
+    const all = await hubTasks(await setup(), ALL_PROJECTS);
+    const by = (title: string) => all.find((t) => t.item.title === title)!;
+    expect(taskContext(by('Pick a host'))).toBe('Website › Phase 1');
+    expect(taskContext(by('Write copy'))).toBe('Website › Phase 2');
+    expect(taskContext(by('Loose task'))).toBe('Website › Tasks');
+    expect(taskContext(by('Send notes'))).toBe('Kickoff'); // no heading above it: just the note
+    expect(taskContext(by('Logo'))).toBeUndefined(); // a task note is its own note
+  });
+  it('leaves out a heading that only repeats the note title', async () => {
+    const index = await setup({ 'a.md': '# Plan\n- [ ] Do it\n' });
+    const [t] = await hubTasks(index, ALL_PROJECTS);
+    expect(taskContext(t!)).toBe('Plan');
   });
 });

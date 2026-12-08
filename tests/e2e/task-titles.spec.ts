@@ -27,3 +27,13 @@ test('task titles show words, not markdown marks, in the list and on Board cards
     .poll(() => readFile(page, dir, 'work.md'))
     .toBe(NOTE.replace('- [ ] **Licensing', '- [x] **Licensing').replace('due:' + localDate(0), 'due:' + localDate(0) + ' done:' + localDate(0)));
 });
+
+test('a task card says which note and heading a checkbox line sits under, and a task note says nothing extra', async ({ page }) => {
+  await openVault(page, {
+    'Media plan.md': '# Media plan\n## Action items\n- [ ] Call Dana\n',
+    'tasks/Own task.md': '---\ntitle: Own task\nstatus: todo\n---\n',
+  });
+  await nav(page, 'Tasks').click();
+  await expect(page.locator('li.task', { hasText: 'Call Dana' }).first()).toContainText('Media plan › Action items');
+  await expect(page.locator('li.task', { hasText: 'Own task' }).first()).not.toContainText('›');
+});

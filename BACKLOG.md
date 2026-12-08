@@ -26,7 +26,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 ### Tasks
 - **Waiting on** (the `waiting:` day is stamped since 2.81.0; typing `status:waiting` yourself still counts days from `created` until the task is moved through the app): a "Waiting on…" action in the task detail that sets the status and asks who (type-ahead, guarded write); use `due:` as the chase-by date and label it "Follow up"; group Home's waiting list by person; say in the cheat sheet that `@dana` on a waiting task means waiting on Dana. `src/home.ts`, `src/hub.ts`, `web/hub.ts`, `web/home.ts`, `web/guide.ts`.
 - Edit a task's title inline, as a guarded edit of the line; edit due, status or name in place on a row, with `d` (date) and `s` (status) keys. `src/writeback.ts`, `web/tasks.ts`, `web/hub.ts`.
-- Show the heading a task lives under ("Action items") and the note's title on every row. `src/parse.ts`, `web/tasks.ts`.
 - Show subtask progress on project cards and in the Notes list. `web/project.ts`, `web/notes.ts`.
 - Scheduled and start dates separate from due dates; task dependencies (`blocked by [[note]]`); time estimates and a day planner; recurring tasks shown on the calendar. `src/parse.ts`, `src/query.ts`, `src/calendar.ts`.
 - A badge with the overdue count on the installed app icon, and notifications while the app is open. `web/main.ts`.

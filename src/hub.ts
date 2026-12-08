@@ -21,6 +21,18 @@ export interface HubTask {
   projects?: string[];
 }
 
+/**
+ * Where a checkbox line lives, as the note's title and the heading above it ("Media plan › Action items"), so a task like "Call Dana"
+ * says what it belongs to. Nothing for a task that is its own note, and the heading is left out when it only repeats the note's title.
+ */
+export function taskContext(t: HubTask): string | undefined {
+  if (t.item.kind !== 'inline') return undefined;
+  let heading: string | undefined;
+  for (const h of t.note.headings) if (h.line < t.item.line) heading = h.text;
+  const title = t.note.title;
+  return heading && heading.trim().toLowerCase() !== title.trim().toLowerCase() ? `${title} › ${heading}` : title;
+}
+
 export type GroupBy = 'due' | 'status' | 'person' | 'tag' | 'note' | 'project';
 
 export type CreatedFilter = 'today' | 'week' | 'month' | 'older' | 'none';
