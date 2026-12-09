@@ -55,7 +55,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   belong to it when their `project:` names it. Notebook projects (`active`, `sortOrder`) still work.
 - **Uniform fields without requiring them:** frontmatter is read tolerantly; Vault health has a **Fields to tidy** check that offers one-line
   fixes to the standard field names and values (each changes one line in one note when you press it, or Fix all).
-- **Web links:** a web address in a note is a link (bare, `<angle>` or `[text](https://…)`); clicking it opens a new tab and nothing is added to the file. Exports and printed pages open links in a new tab too.
+- **Web links:** a web address in a note is a link (bare, `<angle>` or `[text](https://…)`); clicking it opens a new tab and nothing is added to the file. In the editor a link out of your notes (a web address, `mailto:` and so on) is underlined with dots and has a small ↗ after it, and a link inside them (`[[wiki link]]`, a path or `#heading`) has a solid underline, so you can tell them apart without colour. Exports and printed pages open links in a new tab too.
 - **Notes:** click a link in a note to go to it (or to create it, if it does not exist yet); hide the list and details panes to use the whole window on a wide screen (a Hide button in each panel, or the Notes list and Details buttons; an edge tab brings a hidden panel back).
   The list of notes can be resized: drag the handle on its right edge (or use the arrow keys on it), double-click to reset; the width is remembered.
 - **Note kinds:** an icon beside each note in the list says what it is: project (folder), person (head), task (tick box), meeting (speech bubble), journal (calendar) or note (page), read from its `type`, fields or folder.

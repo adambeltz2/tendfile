@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.86.0] - 2026-12-09
+
+### Changed
+- **Links inside your notes and links out of them look different.** In the editor, a link to a web address (or `mailto:`, a bare address and so on) keeps the dotted underline and gets a small ↗ after it; a link to another note (`[[wiki link]]`, a relative path, a `#heading`) has a solid underline. It is shape only, no colour.
+
 ## [2.85.0] - 2026-12-08
 
 ### Added
