@@ -81,6 +81,7 @@ test.describe('live editor', () => {
     await expect(page.locator('.cm-cb')).toHaveCount(1);
     await expect(page.locator('#note-status')).toHaveText('Saved');
     expect(await readFile(page, dir, 'n.md')).toBe('Plain paragraph.\n- [ ] New thing');
+    await page.getByRole('tab', { name: /^History/ }).click(); // what changed on disk is at the top of History
     await expect(page.locator('.diff .add')).toContainText('- [ ] New thing');
   });
 
