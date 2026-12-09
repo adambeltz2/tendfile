@@ -286,19 +286,20 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
     const bar = inner.indexOf('|');
     const from = bar >= 0 ? s + 2 + bar + 1 : s + 2;
     hideRange(s, from);
-    items.push(mark('cm-link').range(base + from, base + e - 2));
+    items.push(mark('cm-link cm-int').range(base + from, base + e - 2));
     hideRange(e - 2, e);
   });
   scan(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, s, e) => {
     if (text[s - 1] === '!') return;
     const label = m[1] ?? '';
     hideRange(s, s + 1);
-    items.push(mark('cm-link').range(base + s + 1, base + s + 1 + label.length));
+    // A link to a web address (or mail, phone and so on) leaves the notes; a path or #heading stays inside them.
+    items.push(mark(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(m[2] ?? '') ? 'cm-link cm-ext' : 'cm-link cm-int').range(base + s + 1, base + s + 1 + label.length));
     hideRange(s + 1 + label.length, e);
   });
   // A web address in the text is a link too, wherever it is not already part of one.
   scan(new RegExp(BARE_URL.source, 'g'), (m, s) => {
-    items.push(mark('cm-link').range(base + s, base + s + trimUrl(m[0]).length));
+    items.push(mark('cm-link cm-ext').range(base + s, base + s + trimUrl(m[0]).length));
   });
   scan(/\*\*([^*\n]+)\*\*/g, (_m, s, e) => {
     hideRange(s, s + 2);

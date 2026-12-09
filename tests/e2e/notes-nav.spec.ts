@@ -646,6 +646,28 @@ test('in focus mode, Details and Notes list open their panel over the note, and 
   await expect(page.locator('.frame.notes.peek-list')).toHaveCount(0);
 });
 
+test('a link out of the notes (dotted, with an arrow) looks different from a link inside them (solid)', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  const TEXT =
+    'Out: https://example.test/a and [the docs](https://example.test/b) and [mail](mailto:a@example.test).\nIn: [[Other]] and [rel](other.md) and [top](#top).\n\nend\n';
+  await openVault(page, { 'n.md': TEXT, 'Other.md': 'x\n' });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: /^n$/ }).click();
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Control+End'); // the cursor is off the link lines
+  await expect(page.locator('.cm-link.cm-ext')).toHaveCount(3);
+  await expect(page.locator('.cm-link.cm-int')).toHaveCount(3);
+  const look = (sel: string): Promise<{ style: string; after: string }> =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => ({ style: getComputedStyle(el).textDecorationStyle, after: getComputedStyle(el, '::after').content }));
+  expect(await look('.cm-link.cm-ext')).toEqual({ style: 'dotted', after: '"\u2197"' });
+  expect(await look('.cm-link.cm-int')).toEqual({ style: 'solid', after: 'none' });
+});
+
 test('a web address in a note is drawn as a link, and clicking it opens a new tab without changing the note', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');

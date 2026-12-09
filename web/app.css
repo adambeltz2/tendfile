@@ -222,7 +222,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .cm-h3 { font-size: 1.12em; }
 .cm-mk { color: var(--mute); font-family: var(--mono); font-size: 0.9em; }
 .cm-bold { font-weight: 700; }
-.cm-link { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.cm-link { text-decoration: underline; text-underline-offset: 3px; }
+.cm-link.cm-int { text-decoration-style: solid; }
+.cm-link.cm-ext { text-decoration-style: dotted; }
+.cm-link.cm-ext::after { content: '\2197'; display: inline-block; margin-left: 2px; font-size: 0.8em; text-decoration: none; }
 .cm-icode { font-family: var(--mono); background: var(--soft); border-radius: 3px; padding: 0 3px; }
 .chip.dashed { border-style: dashed; }
 .nm-opt { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
