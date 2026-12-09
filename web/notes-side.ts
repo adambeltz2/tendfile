@@ -306,12 +306,13 @@ function sideBody(): string {
   let h = tabsHtml(back.length + topics, isTopic ? (ctx?.meetings.length ?? 0) : undefined);
   if (notes.sideTab === 'context' && isTopic) h += contextHtml(ctx);
   else if (notes.sideTab === 'links') h += linksHtml(idx, back);
-  else if (notes.sideTab === 'history') h += historyHtml();
+  else if (notes.sideTab === 'history')
+    h += diffHtml() + historyHtml(); // what the last write changed, above the saved versions
   else {
     h += `<h2>Properties <button class="btn small" data-act="yaml" aria-pressed="${notes.yaml}">${notes.yaml ? 'Show form' : 'Show YAML'}</button></h2>${propsHtml()}`;
     h += contentsHtml() + projectHtml(idx);
   }
-  return h + diffHtml();
+  return h;
 }
 
 /** One back-link: the note's title, and the line the link sits on, so you can tell what each mention says. */

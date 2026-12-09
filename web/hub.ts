@@ -45,6 +45,7 @@ import { addDays, notStarted } from '../src/query';
 import { setTaskStatus } from '../src/writeback';
 import { errorMessage, justDone, render, rescan, state, today, writeFailure } from './store';
 import { around, flush, loadNote, notes, openNote } from './notes';
+import { statusState } from './notes-state';
 import { logHtml, priorityBadge, row, simpleRow } from './tasks';
 import { quickBar } from './today';
 import { boardHtml } from './hub-views';
@@ -735,7 +736,7 @@ function statusColumn(): string {
       `<div class="path mono small muted">${esc(sel.path)}${sel.kind === 'inline' ? ` · line ${sel.line}` : ''}</div>${originHtml(sel)}` +
       `<details class="te-details"${hubState.detailsOpen ? ' open' : ''}><summary class="small" data-te-details>Details: the exact lines, reschedule${sel.kind === 'file' ? ', trash' : ''}</summary><div class="hub-taskpanel" aria-live="polite">${taskPanelHtml(true)}</div></details>` +
       '<div id="task-editor-slot" class="editor-slot te-slot"></div>' +
-      `<div class="te-foot"><span id="note-status" class="status" role="status">${esc(notes.status)}</span></div></aside>`
+      `<div class="te-foot"><span id="note-status" class="status" role="status" data-state="${statusState(notes.status)}">${esc(notes.status)}</span></div></aside>`
     );
   const panel =
     hubState.tab === 'tasks' && state.selected && state.index?.getTask(state.selected)

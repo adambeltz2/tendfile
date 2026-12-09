@@ -100,5 +100,13 @@ export const notes = {
 export function setStatus(text: string): void {
   notes.status = text;
   const el = document.getElementById('note-status');
-  if (el) el.textContent = text;
+  if (el) {
+    el.textContent = text;
+    el.dataset.state = statusState(text);
+  }
+}
+
+/** Which small icon goes with the status: a spinner while it saves, a tick once it has. The words stay for screen readers. */
+export function statusState(text: string): string {
+  return text.startsWith('Saving') ? 'saving' : text === 'Saved' ? 'saved' : '';
 }
