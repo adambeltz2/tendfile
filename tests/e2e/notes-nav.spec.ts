@@ -646,6 +646,28 @@ test('in focus mode, Details and Notes list open their panel over the note, and 
   await expect(page.locator('.frame.notes.peek-list')).toHaveCount(0);
 });
 
+test('what a save changed is under History only, and the status shows a tick once the note is saved', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  const dir = await openVault(page, { 'n.md': 'First line\n' });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: /^n$/ }).click();
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type('Second line');
+  await expect.poll(() => readFileOrEmpty(page, dir, 'n.md')).toBe('First line\nSecond line');
+  const status = page.locator('#note-status');
+  await expect(status).toHaveAttribute('data-state', 'saved');
+  await expect(status).toHaveText('Saved');
+  expect(await status.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"\u2713"');
+  for (const tab of [/^Properties/, /^Links/]) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(page.locator('#note-side .diff')).toHaveCount(0);
+  }
+  await page.getByRole('tab', { name: /^History/ }).click();
+  await expect(page.locator('#note-side .diff', { hasText: 'What changed on disk' })).toContainText('Second line');
+});
+
 test('a link out of the notes (dotted, with an arrow) looks different from a link inside them (solid)', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');

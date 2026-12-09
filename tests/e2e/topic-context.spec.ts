@@ -101,7 +101,10 @@ test('Pin adds one plain line under Decisions with a link back, shows it, never 
   const pinned = `${original}\n## Decisions\n- Agreed to review one ticket at a time ([[2026-11-30 UAT prep]])\n`;
   await expect.poll(() => readFileOrEmpty(page, dir, TOPIC_PATH)).toBe(pinned);
   await expect(page.locator('.cm-content')).toContainText('Agreed to review one ticket at a time');
-  await expect(page.locator('#note-side .diff')).toContainText('Decisions'); // what changed on disk is shown
+  await expect(page.locator('#note-side .diff')).toHaveCount(0); // the readout is not on every tab
+  await page.getByRole('tab', { name: /^History/ }).click();
+  await expect(page.locator('#note-side .diff', { hasText: 'What changed on disk' })).toContainText('Decisions');
+  await page.getByRole('tab', { name: /^Context/ }).click();
   // Pressing it again changes nothing.
   await side
     .locator('.tline', { hasText: 'Agreed to review one ticket at a time' })

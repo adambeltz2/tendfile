@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.87.0] - 2026-12-09
+
+### Changed
+- **"What changed on disk" is under History only, and saving shows an icon.** The box with the exact before and after lines was at the bottom of every tab of a note's side panel. It is now at the top of the **History** tab, above the saved versions. The status beside the note shows a small spinner while it saves and a tick once it has.
+
 ## [2.86.0] - 2026-12-09
 
 ### Changed
