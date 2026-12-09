@@ -66,4 +66,34 @@ describe('scripts/ship.sh', () => {
     expect(text).toContain('CI did not finish within');
     expect(text.indexOf('CI did not finish within')).toBeLessThan(text.indexOf('merge_method=squash'));
   });
+
+  it('with --background does the commit, push and pull request in front, and only then detaches the checks and the merge', () => {
+    const text = readFileSync(script, 'utf8');
+    const front = text.indexOf('\nif [ "$mode" != finish ]; then\n  start_pr');
+    const detach = text.indexOf('nohup "$self" --finish "$n"');
+    const last = text.lastIndexOf('check_and_merge');
+    expect(front).toBeGreaterThan(0);
+    expect(detach).toBeGreaterThan(front);
+    expect(last).toBeGreaterThan(detach);
+    expect(text.indexOf('git push -q')).toBeLessThan(text.indexOf('check_and_merge() {'));
+    expect(text.indexOf('npm test')).toBeGreaterThan(text.indexOf('check_and_merge() {'));
+  });
+
+  it('refuses --background on main, and without a title, with the same last line', () => {
+    const onMain = run(repo('main'), '--background', 'Title', 'Body');
+    expect(onMain.code).toBe(1);
+    expect(onMain.out).toContain('SHIP RESULT: failed - on main');
+    const noTitle = run(repo('chore/y'), '--background');
+    expect(noTitle.code).toBe(1);
+    expect(noTitle.out).toContain('SHIP RESULT: failed - usage');
+  });
+
+  it('stops on a stray untracked file in --background too, before anything is committed', () => {
+    const dir = repo('chore/bg-stray');
+    writeFileSync(join(dir, 'notes.tmp'), 'x');
+    const r = run(dir, '--background', 'Title', 'Body');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('SHIP RESULT: failed - untracked files outside the usual folders');
+    expect(execFileSync('git', ['log', '--oneline'], { cwd: dir, encoding: 'utf8' }).trim().split('\n')).toHaveLength(1);
+  });
 });
