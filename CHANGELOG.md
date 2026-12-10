@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.88.0] - 2026-12-10
+
+### Changed
+- **Metadata decides what a note is; a folder decides nothing.** A note is a person, meeting, topic, journal entry or task file because its own `type:` (and, for a task file, `status:`) says so, not because it sits in `people/`, `meetings/`, `topics/`, `journal/` or `tasks/`. A note belongs to a project when its `project:` names it, not because it is in the project's folder. Notes in the same folder are no longer "related" in Explore, and moving a note changes only its path and the links to it. **This changes how existing folders are read:** a vault that relied on folder names will show those notes as plain notes until they are tended (see below), and notes that sit in a project's folder without `project:` are listed in the new Vault health check **In a project folder only**, with **Add project** and **Add project to all N**, which write one line each and move nothing.
+- **The Inbox lists untended notes.** Any note with no `type:`, in any folder (including files dropped in from another editor or an Obsidian vault), waits in the Inbox, along with task notes nobody has placed. Each card has an **It is a** choice (Note, Person, Meeting, Topic, Task or Journal) and a hint such as "looks like a person, in people/" taken from an old folder name. **Keep as a note** now writes `type: note` and leaves the file where it is (it used to move it to `notes/`). The list shows 50 at a time.
+- **New notes and templates say what they are.** A task note is written with `status:` then `type: task`; the Note and Project note templates write `type: note`. The Quick note template stays untyped on purpose, so it waits in the Inbox until you say what it is.
+
+### Added
+- **Tend many notes at once.** On the Inbox, **Looks like…** groups untended notes by the old folder they sit in ("2 in people/ look like a person"). **Tend N…** shows the exact lines that would be written, **Write to N notes** writes only the `type:` (never over a type a note already has), and a note that changed on disk is skipped while the rest are done. Nothing is moved or renamed.
+- **Vault health: In a project folder only.** Typed notes in a project's folder that do not name the project, with a one-click fix.
+
+### Fixed
+- **A project's `index.md` no longer shows up as "index".** With no `title:` and no `# heading`, a note called `index.md` now goes by its folder's name, so projects read as `site` and `kitchen` in lists, search and link suggestions instead of all being "index", and `[[site]]` finds `site/index.md`. A title or heading it has is still used first.
+
 ## [2.87.0] - 2026-12-09
 
 ### Changed

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 const DUE = localDate(-1);
 const FILES: Record<string, string> = {
-  'tasks/Plan the launch.md': `---\ntitle: Plan the launch\nstatus: todo\ndue: ${DUE}\n---\n\nFirst draft of the plan.\n`,
+  'tasks/Plan the launch.md': `---\ntitle: Plan the launch\nstatus: todo\ntype: task\ndue: ${DUE}\n---\n\nFirst draft of the plan.\n`,
   'notes/Meeting.md': `# Meeting\n\nAgenda\n\n- [ ] Send the deck due:${DUE}\n- [ ] Book the room due:${DUE}\n`,
 };
 
@@ -71,7 +71,7 @@ test.describe('the Tasks split view', () => {
     const content = page.locator('#task-editor-slot .cm-content');
     await content.click();
     await page.keyboard.press('Control+Home');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown'); // the due: line
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown'); // the due: line (after title, status and type)
     await page.keyboard.press('End');
     for (let i = 0; i < 10; i++) await page.keyboard.press('Backspace');
     await page.keyboard.type('fr');

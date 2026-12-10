@@ -51,7 +51,7 @@ describe('the next date', () => {
 
 const FILES = {
   'a.md': '# A\r\n- [ ] Team sync due:2026-11-24 rec:1w\r\n  - [ ] agenda\r\n- [ ] Plain one\r\n',
-  'tasks/Standing.md': '---\ntitle: Standing\nstatus: doing\ndue: 2026-11-24\nrepeat: weekly\n---\nbody\n',
+  'tasks/Standing.md': '---\ntitle: Standing\nstatus: doing\ntype: task\ndue: 2026-11-24\nrepeat: weekly\n---\nbody\n',
 };
 async function setup() {
   const store = new MemoryStorage(FILES);
@@ -102,8 +102,8 @@ describe('finishing a repeating task', () => {
     const { store, index, id } = await setup();
     const r = await setTaskDone(store, index, id('Standing'), true, { completedOn: '2026-11-24' });
     expect([r.before, r.after]).toEqual(['status: doing', 'status: todo']);
-    expect(r.also).toEqual({ line: 4, before: 'due: 2026-11-24', after: 'due: 2026-12-01' });
-    expect(await store.read('tasks/Standing.md')).toBe('---\ntitle: Standing\nstatus: todo\ndue: 2026-12-01\nrepeat: weekly\n---\nbody\n');
+    expect(r.also).toEqual({ line: 5, before: 'due: 2026-11-24', after: 'due: 2026-12-01' });
+    expect(await store.read('tasks/Standing.md')).toBe('---\ntitle: Standing\nstatus: todo\ntype: task\ndue: 2026-12-01\nrepeat: weekly\n---\nbody\n');
   });
 
   it('is the same when a card is moved to done, and a bulk Mark done leaves repeating tasks alone', async () => {

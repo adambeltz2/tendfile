@@ -48,7 +48,7 @@ export interface TaskNoteInput {
 }
 
 /**
- * Create a task as its own note: `tasks/<title>.md` (or the project's `tasks/` folder) with `status`, `due`,
+ * Create a task as its own note: `tasks/<title>.md` (or the project's `tasks/` folder) with `status`, `type: task`, `due`,
  * `created`, `project`, `tags` and `people` in its frontmatter. It shows in Tasks by its due date, on the
  * Board by its status, and in the Inbox view while it is not filed in a project. The result points at the
  * `title:` line, and the task's id is its `status:` line.
@@ -60,7 +60,7 @@ export async function addTaskNote(storage: VaultStorage, index: VaultIndex, inpu
     ...new Set((xs ?? []).map((x) => x.trim().replace(re, '').replace(/\s+/g, '-')).filter(Boolean)),
   ];
   const build = (shown: string): string[] => {
-    const fm = [`title: ${yamlText(shown)}`, `status: ${input.status && /^[a-z-]+$/i.test(input.status) ? input.status.toLowerCase() : 'todo'}`];
+    const fm = [`title: ${yamlText(shown)}`, `status: ${input.status && /^[a-z-]+$/i.test(input.status) ? input.status.toLowerCase() : 'todo'}`, 'type: task'];
     if (input.due) fm.push(`due: ${input.due}`);
     if (input.start) fm.push(`start: ${input.start}`);
     if (input.priority && /^[A-Z]$/.test(input.priority)) fm.push(`priority: ${input.priority}`);

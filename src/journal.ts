@@ -12,8 +12,7 @@ export interface Journal {
 
 /**
  * The day a journal note is for: its `date:`, else a date at the start of its file name, else its title. A journal
- * is a note of `type: journal` (or `daily`), or one in a `journal/` or `daily/` folder; one with no day cannot be
- * placed on a calendar, so it is left out.
+ * is a note of `type: journal` (or `daily`); one with no day cannot be placed on a calendar, so it is left out.
  */
 export function journalDay(n: Note): string | undefined {
   if (noteKind(n) !== 'journal') return undefined;

@@ -1,5 +1,5 @@
 import { fieldOf, listOf, normalizeDate, normalizeStatus, type Status } from './fields';
-import { dirname, type TaskItem, type VaultIndex } from './index';
+import type { TaskItem, VaultIndex } from './index';
 import type { Note } from './parse';
 import { byPriority } from './priority';
 import { ALL_PROJECTS, listProjects, plusProjectTitles, plusTasks, projectNotes, type Project } from './projects';
@@ -133,8 +133,7 @@ export function toHubTask(item: TaskItem, note: Note): HubTask {
 /** Every task that belongs to the project, fields read tolerantly. */
 export function hubTasks(index: VaultIndex, projectPath: string): HubTask[] {
   if (projectPath === ALL_PROJECTS) {
-    // Which projects each note belongs to, by folder or `project:`, so the tasks can be grouped by project.
-    const folder = (path: string): string => (index.notes.get(path)?.name.toLowerCase() === 'index' ? dirname(path) : '');
+    // Which projects each note belongs to (it names them in `project:`), so the tasks can be grouped by project.
     const of = new Map<string, Project[]>();
     const live = new Set<string>();
     for (const p of listProjects(index)) {
@@ -143,18 +142,7 @@ export function hubTasks(index: VaultIndex, projectPath: string): HubTask[] {
         if (p.active) live.add(n.path);
       }
     }
-    // A note inside the folder of a project that sits deeper is grouped under that project only.
-    const titles = (path: string): string[] => {
-      const all = of.get(path) ?? [];
-      return all
-        .filter(
-          (a) =>
-            !all.some(
-              (b) => b !== a && folder(b.path) && folder(a.path) && folder(b.path).startsWith(`${folder(a.path)}/`) && path.startsWith(`${folder(b.path)}/`),
-            ),
-        )
-        .map((p) => p.title);
-    };
+    const titles = (path: string): string[] => (of.get(path) ?? []).map((p) => p.title);
     // A finished task whose only projects are archived is left out, so closed work does not crowd the list. An open
     // task always shows, wherever it lives: if it is still to do, it is still to do.
     return index.tasks().flatMap((t) => {

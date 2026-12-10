@@ -11,15 +11,15 @@ const card = (page: import('@playwright/test').Page, heading: string) =>
 const VAULT: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n- [ ] Overdue inline due:2020-01-01\n- [ ] Undated inline\n',
   'inbox/2026-11-21 1420.md': `---\ntitle: "2026-11-21 14:20"\ncreated: ${TODAY}\nproject:\ntags: []\npeople: []\n---\n\nCalled Dana\n`,
-  'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ndue: 2020-02-02\ncreated: ${TODAY}\ntags: []\npeople: []\n---\n`,
-  'tasks/Waiting one.md': `---\ntitle: Waiting one\nstatus: waiting\ncreated: ${TODAY}\npeople: [pat]\n---\n`,
-  'tasks/Due today.md': `---\ntitle: Due today\nstatus: todo\ndue: ${TODAY}\n---\n`,
+  'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ntype: task\ndue: 2020-02-02\ncreated: ${TODAY}\ntags: []\npeople: []\n---\n`,
+  'tasks/Waiting one.md': `---\ntitle: Waiting one\nstatus: waiting\ntype: task\ncreated: ${TODAY}\npeople: [pat]\n---\n`,
+  'tasks/Due today.md': `---\ntitle: Due today\nstatus: todo\ntype: task\ndue: ${TODAY}\n---\n`,
 };
 
 test('Home puts Today beside the other cards, so nothing waits below a tall list', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   const files: Record<string, string> = { 'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n' };
-  for (let i = 0; i < 12; i++) files[`tasks/T${i}.md`] = `---\ntitle: Task ${i}\nstatus: todo\ndue: ${TODAY}\n---\n`;
+  for (let i = 0; i < 12; i++) files[`tasks/T${i}.md`] = `---\ntitle: Task ${i}\nstatus: todo\ntype: task\ndue: ${TODAY}\n---\n`;
   await openVault(page, files, true, 'home');
   const today = await card(page, 'Today').boundingBox();
   const filing = await card(page, 'Inbox').boundingBox();
@@ -82,7 +82,7 @@ test.describe('Home', () => {
   });
 
   test('clicking a task on Home opens its note', async ({ page }) => {
-    await openVault(page, { 'tasks/Do things.md': `---\ntitle: Do things\nstatus: todo\ndue: ${TODAY}\n---\n\nBody text\n` }, true, 'home');
+    await openVault(page, { 'tasks/Do things.md': `---\ntitle: Do things\nstatus: todo\ntype: task\ndue: ${TODAY}\n---\n\nBody text\n` }, true, 'home');
     await card(page, 'Today').locator('li.task .t').click();
     await expect(page.locator('.cm-content')).toContainText('Body text');
   });

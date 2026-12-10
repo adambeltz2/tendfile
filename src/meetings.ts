@@ -13,8 +13,8 @@ import { kindForPrompt } from './vocabulary';
 /**
  * Meetings and topics, built from the files as they are.
  *
- * A meeting is one note (`type: meeting`, or in a `meetings/` folder) with a `date:`. A topic is a note you keep up to date
- * (`type: topic`, or in a `topics/` folder). A meeting links to the topics it discussed, so a topic's meetings are its back-links.
+ * A meeting is one note (`type: meeting`) with a `date:`. A topic is a note you keep up to date
+ * (`type: topic`). A meeting links to the topics it discussed, so a topic's meetings are its back-links.
  * `series:` names a recurring meeting (its title when it says nothing), and `previous: "[[Meeting]]"` is the link to the meeting before it.
  * Nothing here is stored outside the files.
  */
@@ -24,11 +24,10 @@ export const QUIET_DAYS = 14;
 
 export const isMeetingNote = (n: Note): boolean => !n.fileTask && noteKind(n) === 'meeting';
 
-/** A topic note: `type: topic`, or a note with no type that sits in a `topics/` folder. */
+/** A topic note: `type: topic`. */
 export function isTopicNote(n: Note): boolean {
-  const type = (n.type ?? '').toLowerCase();
-  if (type) return type === 'topic' || type === 'topics';
-  return /(^|\/)topics\//i.test(n.path);
+  const type = (n.type ?? '').trim().toLowerCase();
+  return type === 'topic' || type === 'topics';
 }
 
 /** The day a meeting was held: its `date:`, else a date at the start of its file name. */

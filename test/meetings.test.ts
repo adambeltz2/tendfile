@@ -60,9 +60,9 @@ describe('reading meetings and topics', () => {
     expect(seriesOf(note('m/a.md', '---\ntitle: Weekly sync 2\nseries: Weekly sync\n---\n'))).toBe('Weekly sync');
   });
 
-  it('a topic is type: topic, or an untyped note in a topics/ folder', () => {
+  it('a topic is type: topic, wherever it sits; an untyped note in a topics/ folder is not one', () => {
     expect(isTopicNote(note('x/a.md', '---\ntype: topic\n---\n'))).toBe(true);
-    expect(isTopicNote(note('topics/a.md', '# A\n'))).toBe(true);
+    expect(isTopicNote(note('topics/a.md', '# A\n'))).toBe(false);
     expect(isTopicNote(note('topics/a.md', '---\ntype: meeting\n---\n'))).toBe(false);
     expect(isTopicNote(note('notes/a.md', '# A\n'))).toBe(false);
   });

@@ -3,7 +3,7 @@ import { localDate, nav, openVault } from './helpers';
 
 const DUE = localDate(-1);
 const FILES: Record<string, string> = {
-  'tasks/Plan the launch.md': `---\ntitle: Plan the launch\nstatus: todo\ndue: ${DUE}\n---\n\nFirst draft.\n`,
+  'tasks/Plan the launch.md': `---\ntitle: Plan the launch\nstatus: todo\ntype: task\ndue: ${DUE}\n---\n\nFirst draft.\n`,
   'notes/Meeting.md': `# Meeting\n\n- [ ] Book the room due:${DUE}\n`,
 };
 const back = (page: Page) => page.getByRole('button', { name: '‹ Back' });

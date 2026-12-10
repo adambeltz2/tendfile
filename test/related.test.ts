@@ -46,11 +46,11 @@ describe('relatedByTags', () => {
 });
 
 describe('relatedByPlace', () => {
-  it('finds siblings and notes of the same project', async () => {
-    const index = await setup(VAULT);
+  it('finds notes of the same project, and never goes by the folder', async () => {
+    const index = await setup({ ...VAULT, 'projects/site/loose.md': 'Sits in the folder but names no project.\n' });
     const r = relatedByPlace(index, 'projects/site/kickoff.md');
-    expect(r.find((x) => x.path === 'projects/site/pricing-research.md')!.why).toEqual(['same folder: projects/site/', 'project: site']);
-    expect(r.find((x) => x.path === 'projects/site/index.md')!.why).toEqual(['same folder: projects/site/']);
+    expect(r.find((x) => x.path === 'projects/site/pricing-research.md')!.why).toEqual(['project: site']);
+    expect(r.find((x) => x.path === 'projects/site/loose.md')).toBeUndefined();
   });
 });
 
@@ -155,7 +155,7 @@ describe('relatedNotLinked', () => {
     expect(psych.why).toContain('#pricing');
     expect(psych.why.some((w) => w === 'pricing')).toBe(true); // a shared word, too
     const kick = r.find((x) => x.path === 'projects/site/kickoff.md')!;
-    expect(kick.why).toEqual(expect.arrayContaining(['#launch', 'same folder: projects/site/', 'project: site']));
+    expect(kick.why).toEqual(expect.arrayContaining(['#launch', 'project: site']));
   });
 });
 
@@ -165,7 +165,7 @@ describe('notes that name a person', () => {
     'meetings/2026-12-03 sync.md': '---\ntitle: Sync\ntype: meeting\ndate: 2026-12-03\nattendees: [Ken, Adam]\n---\nNotes.\n',
     'meetings/2026-11-23 1x1.md': '---\ntitle: One to one\ndate: 2026-11-23\npeople: [Ken Moore]\n---\nTalked.\n',
     'projects/site/plan.md': '# Plan\nIntro line.\n- [ ] Send the deck @ken due:2026-12-20\n```\n@ken in code is not a person\n```\n',
-    'tasks/Call KM.md': '---\ntitle: Call KM\nstatus: todo\npeople: [KM]\n---\n',
+    'tasks/Call KM.md': '---\ntitle: Call KM\nstatus: todo\ntype: task\npeople: [KM]\n---\n',
     'misc/other.md': '---\ntitle: Other\npeople: [Alex]\n---\nNothing about him. Kenneth is a different word.\n',
   };
 

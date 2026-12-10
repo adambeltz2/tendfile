@@ -612,7 +612,7 @@ test('the notes list shows an icon for what each note is, with its name for scre
   await openVault(page, {
     'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n',
     'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\n---\n',
-    'tasks/Call Dana.md': '---\ntitle: Call Dana\nstatus: todo\n---\n',
+    'tasks/Call Dana.md': '---\ntitle: Call Dana\nstatus: todo\ntype: task\n---\n',
     'journal/2026-11-23.md': '---\ntitle: 2026-11-23\ntype: journal\n---\n',
     'ideas/Brand.md': '---\ntitle: Brand\n---\nText\n',
   });

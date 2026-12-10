@@ -10,7 +10,7 @@ import { localDate, nav, noteItem, openVault, settled } from './helpers';
 const TODAY = localDate(0);
 const VAULT: Record<string, string> = {
   'projects/site/index.md': `---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n- [ ] Overdue inline due:2020-01-01 @dana\n- [ ] Today inline due:${TODAY} #launch\n`,
-  'projects/site/tasks/Fix footer.md': `---\ntitle: Fix footer\nstatus: doing\nproject: site\npeople: [dana]\ndue: ${TODAY}\n---\n\nFooter body\n`,
+  'projects/site/tasks/Fix footer.md': `---\ntitle: Fix footer\nstatus: doing\ntype: task\nproject: site\npeople: [dana]\ndue: ${TODAY}\n---\n\nFooter body\n`,
   'meetings/Kickoff.md': `---\ntitle: Kickoff\ndate: ${TODAY}\nattendees: [dana]\n---\nSee [[Fix footer]].\n\n| Item | Owner |\n| --- | --: |\n| Logo | Dana |\n`,
   'people/dana.md': '---\ntitle: Dana\ntype: person\n---\nDana\n',
 };
@@ -50,6 +50,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await openVault(page, VAULT, true, 'home');
         await s.go(page);
         await settled(page);
+        await page.waitForFunction(() => document.getAnimations().length === 0); // a button's 0.12s colour transition would read as a mid-colour
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.cm-editor').analyze();
         const summary = results.violations.map(
           (v) =>

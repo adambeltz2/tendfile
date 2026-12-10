@@ -62,7 +62,7 @@ describe('a task that is its own note is listed once', () => {
   }
   it('shows the task, not the note as well', async () => {
     const i = await idx({
-      'tasks/RFID Validation.md': '---\ntitle: RFID Validation\nstatus: todo\ndue: 2026-11-24\n---\nBody\n',
+      'tasks/RFID Validation.md': '---\ntitle: RFID Validation\nstatus: todo\ntype: task\ndue: 2026-11-24\n---\nBody\n',
       'notes/other.md': '# Other\nMentions RFID in passing.\n',
     });
     const hits = search(i, 'RFID', '2026-11-24');
@@ -73,7 +73,7 @@ describe('a task that is its own note is listed once', () => {
   });
   it('keeps the note when only its body matched, and keeps inline tasks beside their note', async () => {
     const i = await idx({
-      'tasks/Pay rent.md': '---\ntitle: Pay rent\nstatus: todo\n---\nThe landlord is called Zed.\n',
+      'tasks/Pay rent.md': '---\ntitle: Pay rent\nstatus: todo\ntype: task\n---\nThe landlord is called Zed.\n',
       'plan.md': '# Plan\n- [ ] Call Zed\n',
     });
     const hits = search(i, 'zed', '2026-11-24');

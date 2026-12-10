@@ -21,8 +21,9 @@ const TODAY = '2026-11-21';
 const FILES: Record<string, string> = {
   'projects/site/index.md':
     '---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n## Goal\nLaunch\n## Phase 1\n- [ ] Pick a host @sam due:2026-11-20\n- [x] Buy domain @dana\n## Phase 2\n- [ ] Write copy @dana #launch due:2026-11-23\n- [ ] Waiting for legal #waiting\n## Tasks\n- [ ] Loose task\n',
-  'projects/site/tasks/Logo.md': '---\ntitle: Logo\nstatus: doing\ndue: 2026-11-25\nphase: Phase 1\npeople: [Dana]\ntags: [brand]\n---\n',
-  'projects/site/tasks/Old.md': '---\ntitle: Old one\nstatus: Done\n---\n',
+  'projects/site/tasks/Logo.md':
+    '---\ntitle: Logo\nstatus: doing\ntype: task\ndue: 2026-11-25\nphase: Phase 1\npeople: [Dana]\ntags: [brand]\nproject: site\n---\n',
+  'projects/site/tasks/Old.md': '---\ntitle: Old one\nstatus: Done\ntype: task\nproject: site\n---\n',
   'meetings/Kickoff.md': '---\ntitle: Kickoff\nproject: site\n---\n- [ ] Send notes @pat due:2026-12-30\n',
   'other.md': '- [ ] Not ours',
 };
@@ -118,11 +119,11 @@ describe('hubTasks', () => {
 describe('tidying frontmatter', () => {
   const MESSY: Record<string, string> = {
     'projects/site/index.md': FILES['projects/site/index.md']!,
-    'projects/site/tasks/a.md': '---\ntitle: A\nstatus: In Progress\n---\n',
-    'projects/site/tasks/b.md': '---\ntitle: B\nstatus: banana\n---\n',
-    'projects/site/tasks/c.md': '---\ntitle: C\nstatus: todo\ndeadline: Nov 23 2026\nmilestone: Beta\nowner: Dana\n---\n',
-    'projects/site/tasks/d.md': '---\ntitle: D\n---\nno status yet\n',
-    'projects/site/tasks/e.md': '---\ntitle: E\nstatus: todo\ndue: whenever\nproject: sitee\n---\n',
+    'projects/site/tasks/a.md': '---\ntitle: A\nstatus: In Progress\ntype: task\nproject: site\n---\n',
+    'projects/site/tasks/b.md': '---\ntitle: B\nstatus: banana\ntype: task\nproject: site\n---\n',
+    'projects/site/tasks/c.md': '---\ntitle: C\nstatus: todo\ntype: task\ndeadline: Nov 23 2026\nmilestone: Beta\nowner: Dana\nproject: site\n---\n',
+    'projects/site/tasks/d.md': '---\ntitle: D\ntype: task\nproject: site\n---\nno status yet\n',
+    'projects/site/tasks/e.md': '---\ntitle: E\nstatus: todo\ntype: task\ndue: whenever\nproject: sitee\n---\n',
   };
 
   it('finds what differs from the standard and offers a fix only where it is safe', async () => {
@@ -146,7 +147,7 @@ describe('tidying frontmatter', () => {
     await index.scan();
     const issues = fieldIssues(index, [...index.notes.values()]);
     for (const i of issues.filter((x) => x.fix && x.path.endsWith('/a.md'))) await applyFieldFix(store, index, i);
-    expect(await store.read('projects/site/tasks/a.md')).toBe('---\ntitle: A\nstatus: doing\n---\n');
+    expect(await store.read('projects/site/tasks/a.md')).toBe('---\ntitle: A\nstatus: doing\ntype: task\nproject: site\n---\n');
     for (const i of issues.filter((x) => x.fix && x.path.endsWith('/c.md'))) await applyFieldFix(store, index, i);
     const c = await store.read('projects/site/tasks/c.md');
     expect(c).toContain('due: 2026-11-23');
@@ -187,7 +188,7 @@ describe('all tasks across projects', () => {
     const store = new MemoryStorage({
       'projects/a/index.md': '---\ntitle: A\ntype: project\n---\n- [ ] In A\n',
       'projects/b/index.md': '---\ntitle: B\ntype: project\n---\n',
-      'tasks/Shared.md': '---\ntitle: Shared\nstatus: todo\nproject: [a, b]\n---\n',
+      'tasks/Shared.md': '---\ntitle: Shared\nstatus: todo\ntype: task\nproject: [a, b]\n---\n',
       'loose.md': '- [ ] Nowhere\n',
     });
     const index = new VaultIndex(store);
@@ -207,7 +208,7 @@ describe('all tasks across projects', () => {
     const { ALL_PROJECTS } = await import('../src/projects');
     const store = new MemoryStorage({
       'projects/old/index.md': '---\ntitle: Old\ntype: project\nactive: false\n---\n- [x] Finished long ago\n- [ ] Still to do\n',
-      'projects/old/tasks/Call someone.md': '---\ntitle: Call someone\nstatus: waiting\nproject: old\n---\n',
+      'projects/old/tasks/Call someone.md': '---\ntitle: Call someone\nstatus: waiting\ntype: task\nproject: old\n---\n',
     });
     const index = new VaultIndex(store);
     await index.scan();
@@ -224,8 +225,8 @@ describe('all tasks across projects', () => {
     const { ALL_PROJECTS } = await import('../src/projects');
     const store = new MemoryStorage({
       'archive/gone/index.md': '---\ntitle: Gone\ntype: project\nactive: false\n---\n',
-      'archive/gone/tasks/Odd status.md': '---\ntitle: Odd status\nstatus: on hold\nproject: gone\n---\n',
-      'tasks/Ghost project.md': '---\ntitle: Ghost project\nstatus: todo\nproject: does-not-exist\n---\n',
+      'archive/gone/tasks/Odd status.md': '---\ntitle: Odd status\nstatus: on hold\ntype: task\nproject: gone\n---\n',
+      'tasks/Ghost project.md': '---\ntitle: Ghost project\nstatus: todo\ntype: task\nproject: does-not-exist\n---\n',
       'random/notes.md': '- [ ] Buried in a random folder\n',
     });
     const index = new VaultIndex(store);

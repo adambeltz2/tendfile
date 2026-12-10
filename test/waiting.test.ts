@@ -32,7 +32,7 @@ describe('the day a task started waiting', () => {
   it('is read from the line and from a task note, and is not part of the title', () => {
     const t = parseNote('n.md', '- [ ] Call Dana status:waiting waiting:2026-12-01\n', { mtime: 1, size: 0 }).tasks[0];
     expect(t).toMatchObject({ title: 'Call Dana', status: 'waiting', waiting: '2026-12-01' });
-    const f = parseNote('tasks/x.md', '---\nstatus: waiting\nwaiting: 2026-12-02\n---\n', { mtime: 1, size: 0 }).fileTask;
+    const f = parseNote('tasks/x.md', '---\nstatus: waiting\ntype: task\nwaiting: 2026-12-02\n---\n', { mtime: 1, size: 0 }).fileTask;
     expect(f?.waiting).toBe('2026-12-02');
   });
 
@@ -50,15 +50,15 @@ describe('the day a task started waiting', () => {
   });
 
   it('a task note gets waiting: in its frontmatter when it moves to waiting, and loses it when it moves on', async () => {
-    const text = '---\ntitle: Reply\nstatus: todo\n---\nBody\n';
+    const text = '---\ntitle: Reply\nstatus: todo\ntype: task\n---\nBody\n';
     const { store, index } = await setup({ 'tasks/reply.md': text });
     await setTaskStatus(store, index, 'tasks/reply.md:3', 'waiting', { completedOn: DAY });
-    expect(await store.read('tasks/reply.md')).toBe('---\ntitle: Reply\nstatus: waiting\nwaiting: 2026-12-08\n---\nBody\n');
+    expect(await store.read('tasks/reply.md')).toBe('---\ntitle: Reply\nstatus: waiting\ntype: task\nwaiting: 2026-12-08\n---\nBody\n');
     await setTaskStatus(store, index, 'tasks/reply.md:3', 'doing', { completedOn: DAY });
-    expect(await store.read('tasks/reply.md')).toBe('---\ntitle: Reply\nstatus: doing\n---\nBody\n');
+    expect(await store.read('tasks/reply.md')).toBe('---\ntitle: Reply\nstatus: doing\ntype: task\n---\nBody\n');
     await setTaskStatus(store, index, 'tasks/reply.md:3', 'waiting', { completedOn: DAY });
     await setTaskDone(store, index, 'tasks/reply.md:3', true, { completedOn: DAY });
-    expect(await store.read('tasks/reply.md')).toBe(`---\ntitle: Reply\nstatus: done\ncompleted: ${DAY}\n---\nBody\n`);
+    expect(await store.read('tasks/reply.md')).toBe(`---\ntitle: Reply\nstatus: done\ntype: task\ncompleted: ${DAY}\n---\nBody\n`);
   });
 
   it('the bulk Set status writes and removes the day the same way', async () => {

@@ -10,7 +10,7 @@ const TODAY = localDate(0);
 const nearby = (n: number): string => localDate(new Date().getDate() > 24 ? -n : n);
 const FILES: Record<string, string> = {
   'a.md': `- [ ] Pay invoice due:${TODAY}\n- [x] Book flights due:${TODAY}\n- [ ] Far off due:2999-05-05\n`,
-  'tasks/Task note.md': `---\ntitle: Task note\nstatus: todo\ndue: ${TODAY}\n---\n`,
+  'tasks/Task note.md': `---\ntitle: Task note\nstatus: todo\ntype: task\ndue: ${TODAY}\n---\n`,
   'meetings/Kickoff.md': `---\ntitle: Kickoff\ntype: meeting\ndate: ${TODAY}\n---\nNotes\n`,
   'nodate.md': '- [ ] Undated task',
 };

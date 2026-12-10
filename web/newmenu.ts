@@ -94,7 +94,7 @@ export function html(): string {
       '</ul><p class="muted small" style="margin:10px 0 0">Add your own templates as markdown files in <code>.plainfile/templates/</code>.</p>';
   } else if (m.step === 'task') {
     body =
-      '<h2>New task</h2><p class="muted small" style="margin:0 0 10px">Made as its own note in <code>tasks/</code> (or the project\'s <code>tasks/</code> folder), dated today. It also shows in your Inbox until it is filed in a project. Everything below can also be typed in the task line itself: <code>(A) Call Dana @dana #launch due:friday</code>.</p>' +
+      '<h2>New task</h2><p class="muted small" style="margin:0 0 10px">Made as its own note (filed in <code>tasks/</code>, or the project\'s <code>tasks/</code> folder, as a convenience; what makes it a task is <code>type: task</code>), dated today. It also shows in your Inbox until it is filed in a project. Everything below can also be typed in the task line itself: <code>(A) Call Dana @dana #launch due:friday</code>.</p>' +
       `<div class="fld"><label for="new-task-text">Task</label><input id="new-task-text" class="inp" type="text" autocomplete="off" data-suggest="line" value="${esc(m.text)}" placeholder="Call Dana about the logo files @dana due:friday"></div>` +
       `<div class="fld"><label for="new-task-priority">Priority (optional)</label><select id="new-task-priority" class="inp">${[
         ['', 'None'],

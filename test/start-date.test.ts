@@ -30,7 +30,7 @@ describe('reading a start date', () => {
   });
 
   it('reads start from a task note frontmatter', () => {
-    const n = parseNote('tasks/x.md', '---\ntitle: X\nstatus: todo\nstart: 2026-12-01\n---\n', meta);
+    const n = parseNote('tasks/x.md', '---\ntitle: X\nstatus: todo\ntype: task\nstart: 2026-12-01\n---\n', meta);
     expect(n.fileTask?.start).toBe('2026-12-01');
   });
 });
@@ -86,7 +86,7 @@ describe('a task that has not started yet', () => {
 describe('the overdue counts leave a task that has not started out', () => {
   const FILES = {
     'proj/index.md': '---\ntitle: Proj\ntype: project\n---\n',
-    'proj/n.md': '- [ ] Late but waiting @dana due:2026-11-10 start:2026-12-01\n- [ ] Really late @dana due:2026-11-10\n',
+    'proj/n.md': '---\nproject: Proj\n---\n- [ ] Late but waiting @dana due:2026-11-10 start:2026-12-01\n- [ ] Really late @dana due:2026-11-10\n',
   };
   const load = async () => {
     const index = new VaultIndex(new MemoryStorage(FILES));

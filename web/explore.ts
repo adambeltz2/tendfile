@@ -27,7 +27,7 @@ export async function focus(path: string, remember = true): Promise<void> {
 
 function chip(why: string): string {
   if (why.startsWith('#')) return `<span class="chip mono">${esc(why)}</span>`;
-  if (why.startsWith('same folder') || why.startsWith('project:')) return `<span class="chip">${esc(why)}</span>`;
+  if (why.startsWith('project:')) return `<span class="chip">${esc(why)}</span>`;
   return `<span class="chip quiet" title="A word both notes use a lot">${esc(why)}</span>`;
 }
 
@@ -154,7 +154,7 @@ export function html(): string {
   }
   h += `<div><h3>Links to <span class="muted">${links.out.length}</span></h3>${links.out.length ? `<ul class="plain">${links.out.map((r) => row(r.title, r.path, '', r.context)).join('')}</ul>` : '<p class="muted small">This note does not link to another note.</p>'}</div>`;
   h += `<div><h3>Linked from <span class="muted">${links.in.length}</span></h3>${links.in.length ? `<ul class="plain">${links.in.map((r) => row(r.title, r.path, '', r.context)).join('')}</ul>` : '<p class="muted small">No other note links here.</p>'}</div>`;
-  h += `<div class="xwide"><h3>Related, not linked <span class="muted">${rel.length}</span></h3><p class="muted small" style="margin:0 0 4px">Notes with the same tags, a similar subject, or the same folder or project that nothing links yet.</p>${related(rel)}</div>`;
+  h += `<div class="xwide"><h3>Related, not linked <span class="muted">${rel.length}</span></h3><p class="muted small" style="margin:0 0 4px">Notes with the same tags, a similar subject, or the same project that nothing links yet.</p>${related(rel)}</div>`;
   h += `<div><h3>Mention this note without linking <span class="muted">${men.inbound.length}</span></h3>${mentions(men.inbound)}</div>`;
   h += `<div><h3>Mentioned here without a link <span class="muted">${men.outbound.length}</span></h3>${mentions(men.outbound)}</div>`;
   if (links.broken.length) {

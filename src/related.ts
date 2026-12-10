@@ -1,11 +1,11 @@
-import { dirname, type VaultIndex } from './index';
+import type { VaultIndex } from './index';
 import type { Note } from './parse';
 import { daysBetween, isMeetingNote, seriesMeetings } from './meetings';
 import { notesNaming } from './people';
 
 /**
  * Ways to find content related to a note: its real links, notes that share tags, notes whose
- * text is similar, notes in the same folder or project, and notes that mention each other
+ * text is similar, notes in the same project, and notes that mention each other
  * without linking. Everything here reads the index and writes nothing.
  */
 
@@ -28,7 +28,7 @@ export interface Related {
   path: string;
   title: string;
   score: number;
-  /** Plain-words reasons: shared tags, shared words, same folder. */
+  /** Plain-words reasons: shared tags, shared words, same project. */
   why: string[];
 }
 
@@ -105,18 +105,16 @@ export function relatedByTags(index: VaultIndex, path: string, limit = 8): Relat
   return out.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title)).slice(0, limit);
 }
 
-/* ---------- same folder or project ---------- */
+/* ---------- same project ---------- */
 
 export function relatedByPlace(index: VaultIndex, path: string, limit = 8): Related[] {
   const me = index.notes.get(path);
   if (!me) return [];
-  const dir = dirname(path);
   const project = typeof me.frontmatter.project === 'string' ? me.frontmatter.project : '';
   const out: Related[] = [];
   for (const n of index.notes.values()) {
     if (n.path === path) continue;
     const why: string[] = [];
-    if (dir && dirname(n.path) === dir) why.push(`same folder: ${dir}/`);
     if (project && n.frontmatter.project === project) why.push(`project: ${project}`);
     if (why.length) out.push({ path: n.path, title: n.title, score: why.length, why });
   }
@@ -524,8 +522,8 @@ export function relatedNotLinked(index: VaultIndex, path: string, limit = 10): R
   add(relatedByText(index, path, 20), 1);
   add(relatedByTags(index, path, 20), 0.8);
   add(relatedByPlace(index, path, 20), 0.5);
-  // A meeting of another series that is only in the same folder is not related: its own series is on its own note.
-  const placeOnly = (r: Related): boolean => r.why.every((w) => w.startsWith('same folder') || w.startsWith('project:'));
+  // A meeting of another series that is only in the same project is not related: its own series is on its own note.
+  const placeOnly = (r: Related): boolean => r.why.every((w) => w.startsWith('project:'));
   const keep = (r: Related): boolean => {
     if (!mySeries) return true;
     const n = index.notes.get(r.path);

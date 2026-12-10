@@ -10,11 +10,11 @@ const proj = (title: string, body = ''): string => `---\ntitle: ${title}\ntype: 
 test.describe('folders inside a project', () => {
   const FILES = {
     'projects/home-lab/index.md': proj('Home Lab', '- [ ] Rack the server\n'),
-    'projects/home-lab/minecraft/index.md': '---\ntitle: Minecraft Server\n---\n- [ ] Open the port\n',
-    'projects/home-lab/jellyfin/index.md': '# Jellyfin Media Server\n',
+    'projects/home-lab/minecraft/index.md': '---\ntitle: Minecraft Server\nproject: Home Lab\n---\n- [ ] Open the port\n',
+    'projects/home-lab/jellyfin/index.md': '---\nproject: Home Lab\n---\n# Jellyfin Media Server\n',
   };
 
-  test('are just folders for notes: one project in the list and on Home, with their tasks counted in it', async ({ page }) => {
+  test('are just folders for notes: one project in the list and on Home, and the notes that name it are counted in it', async ({ page }) => {
     await openVault(page, FILES, true, 'home');
     await expect(page.locator('.home-proj')).toHaveCount(1);
     await nav(page, 'Projects').click();

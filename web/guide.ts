@@ -132,7 +132,7 @@ const KEYS: [string, string, string][] = [
   ['title', 'title: Kickoff call', 'The name shown in lists and links. If missing, the first # heading, then the file name.'],
   ['type', 'type: meeting', 'Groups notes. type: project makes a Project card. type: task makes a task file.'],
   ['tags', 'tags: [launch, meeting]', 'Same as #launch in the text. Find them with tag:launch in Search.'],
-  ['status', 'status: doing', 'Makes a task file (in a tasks/ folder, or with type: task). Board columns on the Tasks screen: todo, doing, waiting, done.'],
+  ['status', 'status: doing', 'Makes a task file (with status: and type: task, in any folder). Board columns on the Tasks screen: todo, doing, waiting, done.'],
   ['due', 'due: 2026-11-24', 'The date for a task file. It appears in Tasks, on the Today view.'],
   ['created', 'created: 2026-11-21', 'When a note or task was made. tendfile fills it in for tasks, notes in a project, and new projects.'],
   ['people', 'people: [dana, sam]', 'Who a task file involves, the same as @dana in an inline task. Search with @dana.'],
@@ -181,7 +181,7 @@ const OPERATORS: [string, string][] = [
   ['folder:projects', 'Only inside a folder'],
   [
     'project:website   project:"Tax 2026"',
-    'Everything in a project: its folder, plus notes elsewhere whose project: names it. Also works in the Notes list filter',
+    'Everything in a project: the notes whose project: names it, wherever they sit. Also works in the Notes list filter',
   ],
   ['type:meeting', 'Notes of a type. type:task finds tasks'],
   ['is:task  is:note  is:open  is:done', 'Narrow by kind or state'],
@@ -276,7 +276,7 @@ export function html(): string {
     '<p>A task is a checkbox line in any note, or a note of its own. Typing <code>- [ ] </code> turns into a checkbox as you type, and a typed <code>*</code> is saved as <code>-</code>.</p>' +
       block('quick', 'Quick add: one line in the box on Home or Tasks', EX.quick) +
       block('task', 'A task inside a note', EX.task) +
-      block('taskfile', 'A task as its own file (in a tasks/ folder)', EX.taskfile) +
+      block('taskfile', 'A task as its own file (status: and type: task)', EX.taskfile) +
       '<p>Dates are read in several styles, and written the first way:</p>' +
       block('dates', 'Due dates', EX.dates) +
       "<p><b>A task line can become a note of its own.</b> Right-click a checkbox line in the editor (Shift+right-click keeps the browser menu), type <code>/tasknote</code> at the end of the line (works on a phone), use the button in the task pane, or type <i>make this task</i> in Go to…. The line is replaced by a link to the new task note, and ticking either one ticks both, whichever was changed last, even when the tick is made in another program and tendfile then checks for changes. A <code>status:doing</code> on the line becomes the note's status. Tasks lists it once.</p>" +
@@ -296,8 +296,8 @@ export function html(): string {
     'meetings',
     'Meetings and topics',
     "<p><b>One note per meeting, so you can see that it happened. Topics are their own notes, where you consolidate what you know.</b> A meeting links to the topics it discussed, so a topic's back-links are its meetings. Nothing is copied between them. Open a topic and its <b>Context</b> tab collects, each time you look, its open tasks, the meetings that discussed it with what you wrote under the link, and other notes that mention it. To collect by tag too, the topic claims one in its own <code>tags:</code> line (the Context tab has a button), and then anything tagged with it, in any note, joins the topic. <b>Pin</b> beside a line adds it under the topic's Decisions with a link back. Vault health's Topics check finds tags that no topic collects.</p>" +
-      block('meeting', 'A meeting note (type: meeting, or in a meetings/ folder)', EX.meeting) +
-      block('topic', 'A topic note (type: topic, or in a topics/ folder)', EX.topic) +
+      block('meeting', 'A meeting note (type: meeting)', EX.meeting) +
+      block('topic', 'A topic note (type: topic)', EX.topic) +
       '<ul>' +
       '<li><b>Next meeting…</b> (on a meeting note) makes the next dated note from your Meeting template. It keeps the people and project, adds <code>series:</code> and <code>previous:</code>, puts the topics you tick under the agenda, and carries over the open actions you tick. It suggests the same gap as between the last two meetings, else a week. Nothing is written until you press Make.</li>' +
       '<li><b>Carried actions</b> become task notes that both meetings link to, so ticking one ticks it in both. The old meeting keeps its line, now a link.</li>' +
@@ -332,7 +332,7 @@ export function html(): string {
       `<tr><td class="mono">status</td><td class="mono small">${STATUSES.join(' · ')}</td><td class="small">${esc('"In Progress", wip, blocked, on hold, complete, closed …')}; or the key <span class="mono">${ALIASES.status?.join(', ')}</span></td></tr>` +
       `<tr><td class="mono">due</td><td class="mono small">2026-11-23</td><td class="small">${esc('"Nov 23 2026"')}; or the key <span class="mono">${ALIASES.due?.join(', ')}</span></td></tr>` +
       `<tr><td class="mono">people</td><td class="mono small">[dana, sam]</td><td class="small">@name on a task line; or the key <span class="mono">${ALIASES.people?.join(', ')}</span></td></tr>` +
-      '<tr><td class="mono">project</td><td class="mono small">site, or [site, kitchen]</td><td class="small">the folder the note is in</td></tr>' +
+      '<tr><td class="mono">project</td><td class="mono small">site, or [site, kitchen]</td><td class="small">names the project; a folder does not</td></tr>' +
       '<tr><td class="mono">tags</td><td class="mono small">[launch]</td><td class="small">#launch in the text</td></tr>' +
       '<tr><td class="mono">created</td><td class="mono small">2026-11-21</td><td class="small">➕ 2026-11-21, [created:: 2026-11-21]</td></tr>' +
       '</tbody></table></div>',

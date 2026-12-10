@@ -55,7 +55,7 @@ export interface InlineTask {
   sub?: { done: number; total: number };
 }
 
-/** A note that is itself a task: frontmatter has `status` and it lives in a tasks/ folder or has type: task. */
+/** A note that is itself a task: frontmatter has `status` and `type: task`. Where the file sits decides nothing. */
 export interface FileTask {
   status: string;
   done: boolean;
@@ -400,10 +400,19 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
   const h1 = headings.find((h) => h.level === 1);
   // A title that is only digits (`title: 1234567`) is read as a number by YAML, and is still a title.
   const fmTitle = (typeof fm.title === 'string' || typeof fm.title === 'number') && String(fm.title).trim() ? String(fm.title).trim() : undefined;
-  const title = fmTitle ?? h1?.text ?? name;
+  // An `index.md` with no title or heading (a project's own note) goes by its folder's name, not by "index", so a hundred
+  // projects do not all read "index" in lists, search and link suggestions, and a link to the folder's name finds it.
+  const folder = path.includes('/') ? (path.split('/').slice(-2, -1)[0] ?? '') : '';
+  const title = fmTitle ?? h1?.text ?? (name.toLowerCase() === 'index' && folder ? folder : name);
 
   let fileTask: FileTask | undefined;
-  if (fmEnd > 0 && fm.status !== undefined && (fm.type === 'task' || /(^|\/)tasks\//.test(path))) {
+  if (
+    fmEnd > 0 &&
+    fm.status !== undefined &&
+    String(fm.type ?? '')
+      .trim()
+      .toLowerCase() === 'task'
+  ) {
     const idx = lines.slice(1, fmEnd).findIndex((l) => /^status\s*:/.test(l));
     if (idx >= 0) {
       const status = String(fm.status).trim().toLowerCase();

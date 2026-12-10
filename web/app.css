@@ -662,6 +662,8 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .home-card .quick { margin: 0 0 8px; }
 .home-rows li { margin: 0; }
 .home-rows .note-quick { display: flex; justify-content: space-between; gap: 10px; width: 100%; }
+.home-rows .note-quick { background: none; border: 0; border-radius: var(--r-xs); padding: 3px 4px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.home-rows .note-quick:hover { background: var(--sel); }
 .home-log { margin-top: 8px; }
 .wday { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 11px; position: relative; }
 .wday i { display: block; width: 100%; background: var(--fg); border-radius: 3px 3px 0 0; min-height: 2px; margin-bottom: 2px; }

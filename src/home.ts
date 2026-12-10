@@ -1,8 +1,7 @@
 import { applyBulk, planBulk } from './bulk';
 import { localDateOf } from './dates';
-import { addFrontmatterListItem } from './frontmatter';
-import { setProjects } from './frontmatter';
 import { fieldOf, listOf } from './fields';
+import { isUntended } from './note-kind';
 import { toHubTask, type HubTask } from './hub';
 import type { TaskItem, VaultIndex } from './index';
 import type { Note } from './parse';
@@ -36,10 +35,10 @@ function startOf(n: Note): string | undefined {
 }
 
 /**
- * What is waiting in the Inbox: notes in `inbox/` that have no project and no tags (a quick note you meant to come
- * back to), and open task notes that belong to no project and have no date or tags. Any decision takes an item out:
- * filing it, planning it, tagging it, or putting it off until a `start:` day that has not come yet (it returns on
- * that day). Newest first. Pass `today` to honour put-off items.
+ * What is waiting in the Inbox: untended notes (no `type:`: a quick note you meant to come back to, or a file that came
+ * from outside), and open task notes that belong to no project and have no date or tags. Where a file sits decides nothing.
+ * Any decision takes an item out: saying what a note is (`type:`), planning a task, tagging it, or putting it off until a
+ * `start:` day that has not come yet (it returns on that day). Newest first. Pass `today` to honour put-off items.
  */
 export function triage(index: VaultIndex, today?: string): TriageItem[] {
   const out: TriageItem[] = [];
@@ -47,12 +46,17 @@ export function triage(index: VaultIndex, today?: string): TriageItem[] {
     const later = !!today && (startOf(n) ?? '') > today;
     if (later) continue;
     if (isTaskNote(n)) {
-      if (!n.fileTask?.done && !hasProject(n) && !/(^|\/)projects\//.test(n.path) && !n.fileTask?.due && n.tags.length === 0)
+      if (!n.fileTask?.done && !hasProject(n) && !n.fileTask?.due && n.tags.length === 0)
         out.push({ kind: 'task', path: n.path, title: n.title, id: `${n.path}:${n.fileTask?.statusLine}`, created: n.fileTask?.created });
       continue;
     }
-    if (/^inbox\//i.test(n.path) && n.name.toLowerCase() !== 'inbox' && !hasProject(n) && n.tags.length === 0) {
-      out.push({ kind: 'note', path: n.path, title: n.title, created: typeof n.frontmatter.created === 'string' ? n.frontmatter.created : undefined });
+    if (isUntended(n)) {
+      out.push({
+        kind: 'note',
+        path: n.path,
+        title: n.title,
+        created: typeof n.frontmatter.created === 'string' ? n.frontmatter.created : localDateOf(n.mtime),
+      });
     }
   }
   return out.sort((a, b) => (b.created ?? '').localeCompare(a.created ?? '') || a.title.localeCompare(b.title));
@@ -107,28 +111,8 @@ export function undated(index: VaultIndex): HubTask[] {
   return allTasks(index).filter((t) => t.status !== 'done' && !t.due);
 }
 
-/** File a note or task note: add it to a project and add tags. Only those two fields change. */
-export async function fileItem(storage: VaultStorage, index: VaultIndex, path: string, opts: { project?: string; tags?: string[] }): Promise<ChangeResult> {
-  const stat = await storage.stat(path);
-  const text = await storage.read(path);
-  let next = text;
-  const note = index.notes.get(path);
-  if (opts.project && note) {
-    const existing = listOf(fieldOf(note.frontmatter, 'project')?.value);
-    if (!existing.some((x) => x.toLowerCase() === opts.project?.toLowerCase())) next = setProjects(next, [...existing, opts.project]);
-  }
-  for (const t of opts.tags ?? []) {
-    const tag = t.replace(/^#/, '').trim().replace(/\s+/g, '-');
-    if (tag) next = addFrontmatterListItem(next, 'tags', tag);
-  }
-  if (next !== text) await index.refreshFile(path, { text: next, entry: await storage.write(path, next, stat.mtime) });
-  else await index.refreshFile(path);
-  const a = text.split('\n');
-  const b = next.split('\n');
-  let s = 0;
-  while (s < a.length && s < b.length && a[s] === b[s]) s++;
-  return { path, line: s + 1, before: a[s] ?? '', after: b[s] ?? '', written: next !== text };
-}
+/** File or tend a note: say what it is (`type`, only when it has none), add it to a project and add tags. See `tend.ts`. */
+export { tendNote as fileItem } from './tend';
 
 /** Change one task's due date (or clear it) with the same guarded edit the bulk changes use. */
 export async function reschedule(storage: VaultStorage, index: VaultIndex, task: TaskItem, date: string | null): Promise<ChangeResult> {

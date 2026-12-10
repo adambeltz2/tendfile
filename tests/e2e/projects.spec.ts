@@ -43,7 +43,7 @@ test.describe('one-line quick add', () => {
     await expect(page.locator('.diff .add')).toHaveText('+title: Here is a task');
     await expect
       .poll(() => readFileOrEmpty(page, dir, 'tasks/Here is a task.md'))
-      .toBe(`---\ntitle: Here is a task\nstatus: todo\ndue: ${localDate(1)}\ncreated: ${TODAY()}\ntags: [launch]\npeople: [Adam]\n---\n\n`);
+      .toBe(`---\ntitle: Here is a task\nstatus: todo\ntype: task\ndue: ${localDate(1)}\ncreated: ${TODAY()}\ntags: [launch]\npeople: [Adam]\n---\n\n`);
     const row = page.locator('.task', { hasText: 'Here is a task' });
     await expect(row).toContainText(/@adam/i);
     await expect(row).toContainText('#launch');
@@ -58,7 +58,7 @@ test.describe('one-line quick add', () => {
     await expect(page.locator('.diff .add')).toContainText('Send logos');
     await expect
       .poll(() => readFileOrEmpty(page, dir, 'projects/site/tasks/Send logos.md'))
-      .toBe(`---\ntitle: Send logos\nstatus: todo\ndue: ${TODAY()}\ncreated: ${TODAY()}\nproject: site\ntags: []\npeople: [Adam]\n---\n\n`);
+      .toBe(`---\ntitle: Send logos\nstatus: todo\ntype: task\ndue: ${TODAY()}\ncreated: ${TODAY()}\nproject: site\ntags: []\npeople: [Adam]\n---\n\n`);
     expect(await readFile(page, dir, 'projects/site/index.md')).toBe('---\ntitle: Website relaunch\nactive: true\n---\nGoal.\n');
     await page.locator('#quick-text').fill('Nope +ghost');
     await expect(page.locator('#quick-preview')).toContainText('No project called "ghost"');
@@ -77,7 +77,7 @@ test.describe('one-line quick add', () => {
     await page.getByRole('button', { name: 'Add task' }).click();
     await expect
       .poll(() => readFileOrEmpty(page, dir, 'tasks/Write launch email.md'))
-      .toBe(`---\ntitle: Write launch email\nstatus: todo\ncreated: ${TODAY()}\ntags: []\npeople: []\n---\n\n`);
+      .toBe(`---\ntitle: Write launch email\nstatus: todo\ntype: task\ncreated: ${TODAY()}\ntags: []\npeople: []\n---\n\n`);
     await expect(page.locator('.task', { hasText: 'Write launch email' })).toBeVisible(); // in the Inbox view
   });
 });
@@ -124,7 +124,7 @@ test.describe('new project', () => {
     await expect.poll(() => listFiles(page, dir)).toContain('projects/kitchen-remodel/tasks/Order cabinets.md');
     const task = await readFile(page, dir, 'projects/kitchen-remodel/tasks/Order cabinets.md');
     expect(task).toBe(
-      `---\ntitle: Order cabinets\nstatus: todo\ndue: 2026-11-28\npriority: A\ncreated: ${TODAY()}\nproject: kitchen-remodel\ntags: [kitchen]\npeople: [dana]\n---\n\n`,
+      `---\ntitle: Order cabinets\nstatus: todo\ntype: task\ndue: 2026-11-28\npriority: A\ncreated: ${TODAY()}\nproject: kitchen-remodel\ntags: [kitchen]\npeople: [dana]\n---\n\n`,
     );
 
     await nav(page, 'Projects').click();
@@ -226,7 +226,7 @@ test.describe('project dashboard', () => {
   const FILES = {
     'projects/site/index.md':
       '---\ntitle: Website relaunch\ntype: project\nactive: true\ncreated: 2026-11-01\n---\n## Goal\nLaunch by Dec 8\n\n- [ ] Pick a host @sam due:2026-01-05\n- [x] Buy domain @dana\n- Ask legal about terms #followup\n',
-    'projects/site/tasks/Write copy.md': '---\ntitle: Write copy\nstatus: todo\ndue: 2999-01-01\ntags: [launch]\n---\n',
+    'projects/site/tasks/Write copy.md': '---\ntitle: Write copy\nstatus: todo\ntype: task\nproject: site\ndue: 2999-01-01\ntags: [launch]\n---\n',
     'meetings/Kickoff.md': '---\ntitle: Kickoff\nproject: Website relaunch\npeople: [dana]\n---\nNotes\n',
     'other.md': '- [ ] Unrelated task',
   };
@@ -350,7 +350,7 @@ test.describe('project hub', () => {
     const out: Record<string, string> = {};
     for (let i = 0; i < n; i++)
       out[`projects/big/tasks/Task ${String(i).padStart(3, '0')}.md`] =
-        `---\ntitle: Task ${String(i).padStart(3, '0')}\nstatus: ${i % 4 === 0 ? 'doing' : 'todo'}\ndue: ${i % 3 === 0 ? '2999-01-01' : ''}\nphase: ${i % 2 ? 'Phase 1' : 'Phase 2'}\npeople: [${i % 5 === 0 ? 'dana' : 'sam'}]\ntags: [${i % 7 === 0 ? 'launch' : 'misc'}]\n---\n`;
+        `---\ntitle: Task ${String(i).padStart(3, '0')}\nstatus: ${i % 4 === 0 ? 'doing' : 'todo'}\ntype: task\nproject: big\ndue: ${i % 3 === 0 ? '2999-01-01' : ''}\nphase: ${i % 2 ? 'Phase 1' : 'Phase 2'}\npeople: [${i % 5 === 0 ? 'dana' : 'sam'}]\ntags: [${i % 7 === 0 ? 'launch' : 'misc'}]\n---\n`;
     return out;
   };
   const BASE = {
@@ -452,7 +452,7 @@ test.describe('project hub', () => {
     const INDEX = '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] Inline job due:2026-12-01\n';
     const dir = await openVault(page, {
       'projects/p/index.md': INDEX,
-      'projects/p/tasks/File job.md': '---\ntitle: File job\nstatus: todo\nproject: P\ncreated: 2026-12-01\n---\n\n',
+      'projects/p/tasks/File job.md': '---\ntitle: File job\nstatus: todo\ntype: task\nproject: P\ncreated: 2026-12-01\n---\n\n',
     });
     await nav(page, 'Projects').click();
     await page.locator('.pcard .pbtn').click();
@@ -477,7 +477,7 @@ test.describe('project hub', () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 40; i++)
       files[`tasks/T${String(i).padStart(2, '0')}.md`] =
-        `---\ntitle: T${i}\nstatus: todo\ndue: 2026-12-${String(1 + (i % 25)).padStart(2, '0')}\ncreated: 2026-11-01\n---\n\n`;
+        `---\ntitle: T${i}\nstatus: todo\ntype: task\ndue: 2026-12-${String(1 + (i % 25)).padStart(2, '0')}\ncreated: 2026-11-01\n---\n\n`;
     for (let i = 0; i < 15; i++) files[`notes/N${i}.md`] = `- [ ] Inline ${i}\n`;
     const dir = await openVault(page, files);
     await nav(page, 'Tasks').click();
@@ -528,11 +528,11 @@ test.describe('project hub', () => {
   test('tick several tasks, preview the exact lines, apply one change to all, and undo it', async ({ page }) => {
     const dir = await openVault(page, {
       'projects/p/index.md': '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] Inline one\n- [ ] Inline two @sam\n',
-      'projects/p/tasks/a.md': '---\ntitle: A task\nstatus: todo\n---\n',
+      'projects/p/tasks/a.md': '---\ntitle: A task\nstatus: todo\ntype: task\nproject: p\n---\n',
     });
     const FILES = {
       index: '---\ntitle: P\ntype: project\nactive: true\n---\n- [ ] Inline one\n- [ ] Inline two @sam\n',
-      a: '---\ntitle: A task\nstatus: todo\n---\n',
+      a: '---\ntitle: A task\nstatus: todo\ntype: task\nproject: p\n---\n',
     };
     await nav(page, 'Projects').click();
     await page.locator('.pcard .pbtn').click();
@@ -556,7 +556,7 @@ test.describe('project hub', () => {
     expect(await readFile(page, dir, 'projects/p/index.md')).toBe(
       FILES.index.replace('Inline one', 'Inline one due:2026-12-24').replace('Inline two @sam', 'Inline two @sam due:2026-12-24'),
     );
-    expect(await readFile(page, dir, 'projects/p/tasks/a.md')).toBe('---\ntitle: A task\nstatus: todo\ndue: 2026-12-24\n---\n');
+    expect(await readFile(page, dir, 'projects/p/tasks/a.md')).toBe('---\ntitle: A task\nstatus: todo\ntype: task\nproject: p\ndue: 2026-12-24\n---\n');
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(() => readFileOrEmpty(page, dir, 'projects/p/index.md')).toBe(FILES.index);
     await expect.poll(() => readFileOrEmpty(page, dir, 'projects/p/tasks/a.md')).toBe(FILES.a);
@@ -643,7 +643,8 @@ test.describe('project hub', () => {
   test('on a phone the controls are folded away: the work is on the first screen, and each drawer opens on demand', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     const files: Record<string, string> = { 'projects/big/index.md': '---\ntitle: Big project\ntype: project\nactive: true\n---\nGoal text\n' };
-    for (let i = 0; i < 30; i++) files[`projects/big/tasks/Task ${i}.md`] = `---\ntitle: Task ${i}\nstatus: todo\nphase: Phase ${i % 2}\n---\n`;
+    for (let i = 0; i < 30; i++)
+      files[`projects/big/tasks/Task ${i}.md`] = `---\ntitle: Task ${i}\nstatus: todo\ntype: task\nproject: big\nphase: Phase ${i % 2}\n---\n`;
     await openVault(page, files);
     await nav(page, 'Projects').click();
     await page.locator('.pcard .pbtn').click();
@@ -676,7 +677,7 @@ test('All tasks shows every task from every project and the notes outside any, g
   await openVault(page, {
     'projects/a/index.md': '---\ntitle: Alpha\ntype: project\nactive: true\n---\n- [ ] Alpha job due:2999-01-01\n',
     'projects/b/index.md': '---\ntitle: Beta\ntype: project\nactive: true\n---\n- [ ] Beta job due:2999-01-01\n',
-    'tasks/Shared.md': '---\ntitle: Shared job\nstatus: todo\nproject: [alpha, beta]\n---\n',
+    'tasks/Shared.md': '---\ntitle: Shared job\nstatus: todo\ntype: task\nproject: [alpha, beta]\n---\n',
     'loose.md': '- [ ] Loose job\n',
   });
   await nav(page, 'Tasks').click();
@@ -744,7 +745,7 @@ test('closing out with the folder move off changes only the project note', async
   const dir = await openVault(page, {
     'projects/weekend/index.md': PROJ,
     'projects/other/index.md': '---\ntitle: Other\ntype: project\nactive: true\n---\n- [ ] Other job\n',
-    'projects/weekend/tasks/Leftover.md': '---\ntitle: Leftover\nstatus: todo\nproject: weekend\n---\n',
+    'projects/weekend/tasks/Leftover.md': '---\ntitle: Leftover\nstatus: todo\ntype: task\nproject: weekend\n---\n',
   });
   await nav(page, 'Projects').click();
   await page.locator('.pcard .pbtn', { hasText: 'Weekend' }).click();
@@ -756,7 +757,7 @@ test('closing out with the folder move off changes only the project note', async
   await expect.poll(() => readFileOrEmpty(page, dir, 'projects/weekend/index.md')).toContain('active: false');
   const closed = await readFile(page, dir, 'projects/weekend/index.md');
   expect(closed).toBe(PROJ.replace('active: true\n', 'active: false\ncompleted: ' + new Date().toLocaleDateString('en-CA') + '\n'));
-  expect(await readFile(page, dir, 'projects/weekend/tasks/Leftover.md')).toBe('---\ntitle: Leftover\nstatus: todo\nproject: weekend\n---\n');
+  expect(await readFile(page, dir, 'projects/weekend/tasks/Leftover.md')).toBe('---\ntitle: Leftover\nstatus: todo\ntype: task\nproject: weekend\n---\n');
   await expect(page.locator('.hub-main .meta')).toContainText('Archived');
   await expect(page.locator('.hub-main .notice', { hasText: 'Archived.' })).toBeVisible();
   // The Archive: open tasks keep showing in the Tasks tab, and the project is under Archived on the Projects screen.
@@ -925,7 +926,7 @@ test('the Board has the same filters as the list: Inbox shows only tasks that ar
   await page.goto('/');
   await openVault(page, {
     'projects/a/index.md': '---\ntitle: Alpha\ntype: project\nactive: true\n---\n- [ ] Alpha job\n',
-    'tasks/Loose.md': '---\ntitle: Loose job\nstatus: todo\n---\n',
+    'tasks/Loose.md': '---\ntitle: Loose job\nstatus: todo\ntype: task\n---\n',
   });
   await nav(page, 'Tasks').click();
   await page.getByRole('tab', { name: 'Board' }).click();
@@ -944,8 +945,8 @@ test('on a phone the Tasks screen puts the list first: one row of search and Vie
   await page.goto('/');
   await page.setViewportSize({ width: 390, height: 800 });
   await openVault(page, {
-    'tasks/Plain.md': '---\ntitle: Plain task\nstatus: todo\ncreated: 2026-11-20\n---\n',
-    'tasks/Waiting.md': '---\ntitle: Waiting task\nstatus: waiting\ncreated: 2026-11-20\n---\n',
+    'tasks/Plain.md': '---\ntitle: Plain task\nstatus: todo\ntype: task\ncreated: 2026-11-20\n---\n',
+    'tasks/Waiting.md': '---\ntitle: Waiting task\nstatus: waiting\ntype: task\ncreated: 2026-11-20\n---\n',
   });
   await nav(page, 'Tasks').click();
   await showView(page, 'All');

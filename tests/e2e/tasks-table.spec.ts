@@ -3,10 +3,10 @@ import { localDate, nav, openViewMenu, openVault } from './helpers';
 
 const FILES: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website relaunch\ntype: project\nactive: true\n---\nx\n',
-  'projects/site/tasks/Write copy.md': `---\ntitle: Write copy that is quite long indeed so that it would need more than one line in a narrow list\nstatus: doing\ndue: ${localDate(-2)}\nproject: site\npeople: [dana]\ntags: [web]\n---\n`,
-  'projects/site/tasks/Ship.md': `---\ntitle: Ship it\nstatus: todo\ndue: ${localDate(4)}\nproject: site\n---\n`,
+  'projects/site/tasks/Write copy.md': `---\ntitle: Write copy that is quite long indeed so that it would need more than one line in a narrow list\nstatus: doing\ntype: task\ndue: ${localDate(-2)}\nproject: site\npeople: [dana]\ntags: [web]\n---\n`,
+  'projects/site/tasks/Ship.md': `---\ntitle: Ship it\nstatus: todo\ntype: task\ndue: ${localDate(4)}\nproject: site\n---\n`,
   'projects/lab/index.md': '---\ntitle: Home Lab\ntype: project\nactive: true\n---\nx\n',
-  'projects/lab/tasks/Rack.md': '---\ntitle: Rack the server\nstatus: todo\nproject: lab\npeople: [sam]\n---\n',
+  'projects/lab/tasks/Rack.md': '---\ntitle: Rack the server\nstatus: todo\ntype: task\nproject: lab\npeople: [sam]\n---\n',
 };
 
 test.beforeEach(async ({ page }) => {

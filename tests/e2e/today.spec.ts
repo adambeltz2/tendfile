@@ -368,7 +368,7 @@ test('on Tasks, a click selects the task: its lines and Reschedule are under Det
 });
 
 test('ticking a task note records when it was finished, and unticking removes it', async ({ page }) => {
-  const NOTE = `---\ntitle: Send invoice\nstatus: todo\ndue: ${localDate(0)}\n---\nBody\n`;
+  const NOTE = `---\ntitle: Send invoice\nstatus: todo\ntype: task\ndue: ${localDate(0)}\n---\nBody\n`;
   const dir = await openVault(page, { 'tasks/Send invoice.md': NOTE });
   await nav(page, 'Today').click();
   await page.getByRole('button', { name: 'Mark done: Send invoice' }).click();

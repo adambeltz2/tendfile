@@ -7,7 +7,7 @@ const TODAY = '2026-11-21';
 const FILES: Record<string, string> = {
   'people/dana.md': '---\ntitle: Dana Ortiz\ntype: person\naliases: [Dana O, dana-ortiz]\ncompany: Northfield\n---\nBrand lead.\n',
   'a.md': '- [ ] Send logos @dana due:2026-11-19\n- [x] Old thing @Dana\n- [ ] Review copy @dana-ortiz #waiting\n- [ ] Call @sam due:2026-11-25\n',
-  'tasks/T.md': '---\ntitle: Task note\nstatus: waiting\npeople: [Dana O]\ncreated: 2026-11-10\n---\n',
+  'tasks/T.md': '---\ntitle: Task note\nstatus: waiting\ntype: task\npeople: [Dana O]\ncreated: 2026-11-10\n---\n',
   'meetings/Kickoff.md': '---\ntitle: Kickoff\ndate: 2026-11-17\nattendees: [dana, pat]\n---\nSam joined? @sam\n',
   'notes/Idea.md': 'Ask @dana about the launch. Email me@example.com',
   'people/lonely.md': '---\ntitle: Lonely Person\ntype: person\n---\n',
@@ -51,7 +51,7 @@ describe('people', () => {
 });
 
 describe('person notes without a type', () => {
-  it('counts a note in a people/ folder as that person, so they are listed with or without mentions', async () => {
+  it('does not count a note in a people/ folder as a person: only type: person does', async () => {
     const { VaultIndex } = await import('../src/index');
     const { MemoryStorage } = await import('../src/memory-storage');
     const index = new VaultIndex(
@@ -64,10 +64,11 @@ describe('person notes without a type', () => {
     );
     await index.scan();
     const people = buildPeople(index, '2026-11-23');
-    expect(people.people.map((p) => p.name).sort()).toEqual(['Dana', 'Ken Moore']);
-    const ken = people.people.find((p) => p.name === 'Ken Moore')!;
-    expect(ken.note?.path).toBe('people/Ken Moore.md');
-    expect(ken.notes).toBe(1); // the 1x1 that names them, not their own note
+    // Dana says she is a person. Ken sits in people/ but his file does not say so; he is still listed because a note names him.
+    expect(people.people.map((p) => p.name).sort()).toEqual(['Dana', 'ken-moore']);
+    const ken = people.people.find((p) => p.key === 'ken-moore')!;
+    expect(ken.note).toBeUndefined(); // no person page: his file in people/ is an untended note
+    expect(ken.notes).toBe(1); // the 1x1 that names them
   });
 });
 
@@ -93,7 +94,7 @@ describe('journal entries are not meetings', () => {
       new MemoryStorage({
         'people/dana.md': '---\ntitle: Dana Ortiz\ntype: person\n---\n',
         'journal/2026-11-25.md': '---\ntitle: 2026-11-25\ntype: journal\ndate: 2026-11-25\n---\nTalked to @dana.\n',
-        'journal/2026-11-24.md': 'Notes: @dana was away.\n',
+        'journal/2026-11-24.md': '---\ntype: journal\n---\nNotes: @dana was away.\n',
         'meetings/Kickoff.md': '---\ntitle: Kickoff\ntype: meeting\ndate: 2026-11-17\nattendees: [dana]\n---\n',
       }),
     );

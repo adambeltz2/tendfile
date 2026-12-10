@@ -39,7 +39,7 @@ const slug = (v: unknown): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-/** What a `project:` search value points at: a note belongs by folder or by its own `project:`, a task also by `+name` on its line. */
+/** What a `project:` search value points at: a note belongs by its own `project:`, a task also by `+name` on its line. */
 export interface ProjectScope {
   note(path: string): boolean;
   task(t: { path: string; projects?: string[] }): boolean;
@@ -47,8 +47,8 @@ export interface ProjectScope {
 
 /**
  * The notes and tasks of the project (or projects) a search value names: the title, folder or file name, case and punctuation
- * aside. It is the same rule as the project page, so a meeting filed in `meetings/` that says `project: Website relaunch` is found
- * with the notes in the project's folder. A value that names no project matches only notes that say `project:` with that name.
+ * aside. It is the same rule as the project page, so a meeting that says `project: Website relaunch` is found wherever it sits.
+ * A value that names no project matches only notes that say `project:` with that name.
  */
 export function projectScope(index: VaultIndex, value: string): ProjectScope {
   const want = slug(value.replace(/"/g, ''));
@@ -82,38 +82,28 @@ function namedProjects(x: Note): string[] {
   return hit;
 }
 
-/** What a project covers by itself: its folder and the notes elsewhere that name it. */
+/** What a project covers by itself: itself and the notes that name it in `project:`. Where a note sits decides nothing. */
 function scopeOwn(index: VaultIndex, n: Note): Map<string, Note> {
-  const dir = n.name.toLowerCase() === 'index' ? dirname(n.path) : '';
   const names = projectNames(n);
   const out = new Map<string, Note>([[n.path, n]]);
-  for (const x of index.notes.values()) {
-    if (dir && x.path.startsWith(`${dir}/`)) out.set(x.path, x);
-    else if (namedProjects(x).some((v) => names.has(v))) out.set(x.path, x);
-  }
+  for (const x of index.notes.values()) if (namedProjects(x).some((v) => names.has(v))) out.set(x.path, x);
   return out;
 }
 
 /**
  * What every project covers by itself, worked out in one pass over the notes (asking `scopeOwn` once per project
- * reads every note once per project, which is slow in a big folder). The same rule: a folder project covers the
- * notes inside its folder, and any project covers the notes elsewhere whose `project:` names it.
+ * reads every note once per project, which is slow in a big folder). The same rule: a project covers the notes whose
+ * `project:` names it, wherever they sit.
  */
 function ownScopes(index: VaultIndex): Map<string, Map<string, Note>> {
   const out = new Map<string, Map<string, Note>>();
-  const byDir = new Map<string, string[]>();
   const byName = new Map<string, string[]>();
   for (const n of index.notes.values()) {
     if (!isProject(n)) continue;
     out.set(n.path, new Map([[n.path, n]]));
-    if (n.name.toLowerCase() === 'index') {
-      const dir = dirname(n.path);
-      byDir.set(dir, [...(byDir.get(dir) ?? []), n.path]);
-    }
     for (const nm of projectNames(n)) byName.set(nm, [...(byName.get(nm) ?? []), n.path]);
   }
   for (const x of index.notes.values()) {
-    for (let d = dirname(x.path); d; d = dirname(d)) for (const pp of byDir.get(d) ?? []) out.get(pp)?.set(x.path, x);
     for (const nm of namedProjects(x)) for (const pp of byName.get(nm) ?? []) out.get(pp)?.set(x.path, x);
   }
   return out;
@@ -131,8 +121,7 @@ function scopes(index: VaultIndex): Map<string, Note[]> {
 }
 
 /**
- * The notes a project covers: itself, or for a folder's index.md, everything in that folder (sub-folders are just folders
- * for notes). Notes elsewhere (a meeting in `meetings/`, say) belong too when their `project:` names the project.
+ * The notes a project covers: itself and every note whose `project:` names it, wherever it sits.
  */
 function scope(index: VaultIndex, n: Note): Note[] {
   const list = scopes(index).get(n.path);
@@ -189,7 +178,7 @@ export function plusProjectTitles(index: VaultIndex, taskId: string): string[] {
 /** Not a real project: the hub opened on this path shows every task from every note, in or out of a project. */
 export const ALL_PROJECTS = '*';
 
-/** The notes a project covers: its folder, and notes elsewhere whose `project:` names it. */
+/** The notes a project covers: itself and the notes whose `project:` names it. */
 export function projectNotes(index: VaultIndex, path: string): Note[] {
   if (path === ALL_PROJECTS) return [...index.notes.values()];
   const me = index.notes.get(path);
@@ -402,11 +391,9 @@ export function projectRef(p: Pick<Project, 'path'>): { name: string; dir: strin
   return { name: file.toLowerCase() === 'index' && dir ? (dir.split('/').pop() as string) : file, dir };
 }
 
-/** The project a note belongs to: the one whose folder holds it (the innermost), else the one its `project:` names. */
+/** The project a note belongs to: the one its `project:` names. */
 export function projectOfNote(index: VaultIndex, n: Note): { name: string; dir: string } | undefined {
   const refs = listProjects(index).map(projectRef);
-  const inside = refs.filter((r) => r.dir && n.path.startsWith(`${r.dir}/`)).sort((a, b) => b.dir.length - a.dir.length)[0];
-  if (inside) return inside;
   for (const v of noteProjects(n)) {
     const hit = refs.find((r) => slug(r.name) === slug(v));
     if (hit) return hit;
