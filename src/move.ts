@@ -52,13 +52,14 @@ export function relativePath(fromDir: string, target: string): string {
   return [...Array<string>(a.length - i).fill('..'), ...b.slice(i)].join('/') || target;
 }
 
-/** Every folder that holds a file, with how many notes it holds directly. Used to offer places to move to. */
+/** Every folder, empty ones included, with how many notes it holds directly. Used to offer places to move to. */
 export function folderList(index: VaultIndex): { folder: string; notes: number }[] {
   const m = new Map<string, number>();
   for (const f of index.files) {
     const d = dirname(f);
     for (let p = d; p; p = dirname(p)) if (!m.has(p)) m.set(p, 0);
   }
+  for (const f of index.allFolders()) if (!m.has(f)) m.set(f, 0); // empty folders are places to move to, too
   for (const n of index.notes.values()) {
     const d = dirname(n.path);
     if (d) m.set(d, (m.get(d) ?? 0) + 1);

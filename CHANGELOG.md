@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.89.0] - 2026-12-10
+
+### Added
+- **Empty folders are real.** The storage contract now has `createFolder` (creates a folder and its parents, does nothing if it is already there, and refuses a name a file has) and a listing of every visible folder, empty ones included, on every adapter: memory, a folder on disk, the browser's folder access and Dropbox (`create_folder_v2`). A folder stays after its last file is removed, as on a real file system, and folders whose names start with a dot stay hidden. The **Move** dialog now offers empty folders (with 0 notes), so a folder made in a file manager is a place to move to. This is the groundwork for the folder tree and New folder.
+
 ## [2.88.0] - 2026-12-10
 
 ### Changed

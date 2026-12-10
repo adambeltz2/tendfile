@@ -125,6 +125,8 @@ export class VaultIndex {
   notes = new Map<string, Note>();
   /** Every visible file, including attachments. */
   files = new Set<string>();
+  /** Folders the storage reported in the latest scan, empty ones included, plus any made since. See `allFolders()`. */
+  folders = new Set<string>();
 
   private byName = new Map<string, string[]>();
   private byTitle = new Map<string, string[]>();
@@ -162,6 +164,18 @@ export class VaultIndex {
     }
     return { files: this.files.size, folders: dirs.size, depth, hidden: this.hiddenCount, types: [...types].sort((a, b) => b[1] - a[1]).slice(0, 6) };
   }
+  /** Every visible folder: the ones the storage listed (empty ones too) and the parents of every file. Sorted. */
+  allFolders(): string[] {
+    const all = new Set(this.folders);
+    for (const f of this.files) for (let d = dirname(f); d; d = dirname(d)) all.add(d);
+    return [...all].filter((f) => !f.split('/').some((s) => s.startsWith('.'))).sort((a, b) => a.localeCompare(b));
+  }
+
+  /** Remember a folder that was just made, so it shows at once. The next scan reads it from the storage. */
+  addFolder(path: string): void {
+    for (let d = path; d; d = dirname(d)) this.folders.add(d);
+    this.version++;
+  }
   private readSkipped = new Map<string, string>();
   /** The pause before the one retry of reads that failed during a scan. Tests set it to 0. */
   retryPauseMs = 1000;
@@ -175,6 +189,7 @@ export class VaultIndex {
       onProgress: (p) => onProgress?.({ phase: 'listing', ...p }),
       onSkip: (path, reason) => listSkipped.push({ path, reason }),
       onHidden: (n) => (this.hiddenCount = n),
+      onFolders: (f) => (this.folders = new Set(f)),
     });
     this.listSkipped = listSkipped;
     throwIfAborted(signal);

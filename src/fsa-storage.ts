@@ -53,7 +53,8 @@ export class FsaStorage implements VaultStorage {
    * with progress reported along the way.
    */
   async list(opts: ListOptions = {}): Promise<FileEntry[]> {
-    const { onProgress, signal, onSkip, onHidden } = opts;
+    const { onProgress, signal, onSkip, onHidden, onFolders } = opts;
+    const folders: string[] = [];
     let hidden = 0;
     const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
     this.seen.clear();
@@ -86,6 +87,7 @@ export class FsaStorage implements VaultStorage {
               const rel = prefix ? `${prefix}/${name}` : name;
               if (handle.kind === 'directory') {
                 this.seenDirs.set(rel, handle as FileSystemDirectoryHandle);
+                folders.push(rel);
                 queue.push({ dir: handle as FileSystemDirectoryHandle, prefix: rel });
               } else {
                 files.push({ rel, handle: handle as FileSystemFileHandle });
@@ -103,6 +105,7 @@ export class FsaStorage implements VaultStorage {
     }
     report(true);
     onHidden?.(hidden);
+    onFolders?.(folders.sort());
 
     const out: FileEntry[] = [];
     await mapPool(
@@ -150,6 +153,20 @@ export class FsaStorage implements VaultStorage {
     // (for example in how an accented letter is written).
     await (await this.parentDir(path)).removeEntry(handle.name);
     this.seen.delete(path);
+  }
+
+  async createFolder(path: string): Promise<void> {
+    const parts = path.split('/').filter(Boolean);
+    if (!parts.length) throw new Error(`Not a folder path: ${path}`);
+    let dir = this.root;
+    try {
+      for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
+    } catch (e) {
+      // A file with that name is in the way.
+      if (e instanceof DOMException && e.name === 'TypeMismatchError') throw new ExistsError(path);
+      throw e;
+    }
+    this.seenDirs.set(parts.join('/'), dir);
   }
 
   async removeEmptyFolders(dir: string): Promise<void> {

@@ -4,6 +4,8 @@ import { ConflictError, ExistsError, type FileEntry, type ListOptions, type Vaul
 export class MemoryStorage implements VaultStorage {
   private files = new Map<string, { text: string; mtime: number; bytes?: Uint8Array }>();
   private clock: number;
+  /** Folders that exist, including empty ones. A folder stays after its last file goes, as on a real file system. */
+  private folders = new Set<string>();
 
   /** `clockStart` sets the first modified time (ms); the demo uses real time so its notes do not look like 1970. */
   constructor(initial: Record<string, string> = {}, opts: { clockStart?: number } = {}) {
@@ -12,6 +14,8 @@ export class MemoryStorage implements VaultStorage {
   }
 
   private put(path: string, text: string, bytes?: Uint8Array): FileEntry {
+    const parts = path.split('/');
+    for (let i = 1; i < parts.length; i++) this.folders.add(parts.slice(0, i).join('/'));
     const mtime = ++this.clock;
     this.files.set(path, { text, mtime, bytes });
     return { path, mtime, size: bytes ? bytes.length : text.length };
@@ -27,7 +31,18 @@ export class MemoryStorage implements VaultStorage {
     this.files.delete(path);
   }
 
-  async list(_opts?: ListOptions): Promise<FileEntry[]> {
+  async createFolder(path: string): Promise<void> {
+    const parts = path.split('/').filter(Boolean);
+    if (!parts.length || parts.includes('..')) throw new Error(`Not a folder path: ${path}`);
+    for (let i = 1; i <= parts.length; i++) {
+      const p = parts.slice(0, i).join('/');
+      if (this.files.has(p)) throw new ExistsError(p);
+    }
+    for (let i = 1; i <= parts.length; i++) this.folders.add(parts.slice(0, i).join('/'));
+  }
+
+  async list(opts?: ListOptions): Promise<FileEntry[]> {
+    opts?.onFolders?.([...this.folders].filter((f) => !f.split('/').some((seg) => seg.startsWith('.'))).sort());
     return [...this.files]
       .filter(([path]) => !path.split('/').some((seg) => seg.startsWith('.')))
       .map(([path, f]) => ({ path, mtime: f.mtime, size: f.bytes ? f.bytes.length : f.text.length }));

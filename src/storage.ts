@@ -25,6 +25,12 @@ export interface ListOptions {
   /** How many files and folders were left out because their names start with a dot (such as `.git`), for explaining an empty result. */
   onHidden?: (count: number) => void;
   onProgress?: (p: ListProgress) => void;
+  /**
+   * Called once, when the listing is done, with every visible folder (vault-relative, forward slashes, no trailing slash),
+   * empty ones included. Folders whose names start with a dot are left out, as they are from the files. A folder stays
+   * listed after its last file is removed, as it does on a real file system.
+   */
+  onFolders?: (folders: string[]) => void;
   signal?: AbortSignal;
 }
 
@@ -51,6 +57,11 @@ export interface VaultStorage {
    * mtime differs from `expectedMtime`, so an edit made elsewhere is never overwritten.
    */
   write(path: string, content: string, expectedMtime: number): Promise<FileEntry>;
+  /**
+   * Create a folder and any missing parents. Does nothing if the folder is already there. Throws ExistsError if a file
+   * has that name. An empty folder is real: it is listed (`onFolders`) and survives until someone removes it.
+   */
+  createFolder(path: string): Promise<void>;
   /**
    * Optional. Remove a folder and any folders under it, but only the ones that are completely empty, so nothing is
    * ever deleted. Used after a folder's files have moved elsewhere. Adapters whose folders are implicit leave it out.

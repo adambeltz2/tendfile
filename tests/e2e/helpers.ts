@@ -86,6 +86,17 @@ export async function addFileExternally(page: Page, dir: string, path: string, t
   );
 }
 
+/** Makes an empty folder in the test folder from outside the app, as a file manager would. */
+export async function addFolderExternally(page: Page, dir: string, path: string): Promise<void> {
+  await page.evaluate(
+    async ({ dir, path }) => {
+      let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir);
+      for (const p of path.split('/')) d = await d.getDirectoryHandle(p, { create: true });
+    },
+    { dir, path },
+  );
+}
+
 export async function removeFileExternally(page: Page, dir: string, path: string): Promise<void> {
   await page.evaluate(
     async ({ dir, path }) => {
