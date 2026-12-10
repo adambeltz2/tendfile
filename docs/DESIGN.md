@@ -13,6 +13,64 @@ Back to the [README](../README.md).
 - **Safe writes.** A write is refused if the file changed on disk since it was read.
 - **Structure is opt-in.** Plain notes work. Frontmatter, types and templates
   unlock more, but nothing is required.
+- **Metadata decides, not location.** A markdown file is just a file. What it is
+  (`type`), its state (`status`), what it belongs to (`project`) and how it relates
+  (tags, people, links) are in the file, so moving it changes nothing about it. See
+  [Metadata over folders](#metadata-over-folders-and-tending).
+- **Tend what arrives.** A file that does not say what it is or how it relates is
+  shown as untended, and the app offers one-click ways to say so. It never guesses.
+
+## Metadata over folders, and tending
+
+The ethos: **a note is a file, and metadata drives behaviour.** The folder a file sits
+in is for the person (and their sync tool), not for the app.
+
+### Where the code still reads a path
+
+These are the places that give a folder meaning today. Each is to be replaced by metadata.
+Do not add another.
+
+| Folder | What it decides now | Replace with | Code |
+|---|---|---|---|
+| `people/` | the note is a person | `type: person` | `src/note-kind.ts` |
+| `meetings/` | the note is a meeting | `type: meeting` | `src/note-kind.ts` |
+| `journal/`, `daily/` | the note is a journal entry (so it is on the Calendar) | `type: journal` | `src/note-kind.ts` |
+| `topics/` | the note is a topic | `type: topic` | `src/meetings.ts` |
+| `tasks/` | a note with `status:` is a task file | `type: task` | `src/parse.ts`, `src/fields.ts` |
+| `inbox/` | the note is waiting in the Inbox | untended state (below) | `src/home.ts`, `src/inbox.ts` |
+| `projects/` | an open task there stays out of the Inbox | `project:` | `src/home.ts` |
+| a folder with `index.md` | every note inside belongs to that project | `project:` on each note | `src/projects.ts` |
+| same folder | counts as "related" in Explore | links, tags, people, `project:` | `src/related.ts` |
+
+Writing is the other half: **Keep as a note** moves a file to `notes/` to take it out of
+the Inbox, and templates choose a folder, then reading infers a type from it. Both end
+up storing a decision as a location.
+
+### Tending
+
+An external file (any editor, another vault, a sync tool) arrives with whatever
+metadata it has. The app must not guess from where it landed. A note is **untended**
+when it does not say what it is (no `type`) or how it relates (no `project`, tags,
+people or links in or out). Untended notes are listed as such (this is the Inbox's job),
+and tending one writes only the metadata the user chose: a `type`, a `project`, tags.
+
+A folder is still useful as a **selector**: "these 40 notes in `people/` are
+untended; make them all `type: person`" is one preview and one click. After that the
+metadata carries the meaning, and the files can move anywhere.
+
+### Acceptance test
+
+Bring untyped `.md` files into a vault from outside, in any folder, with and without
+frontmatter, including ones in `people/`, `meetings/`, `tasks/` and `inbox/`. Then:
+
+1. They open, search and link as plain notes (tolerant reading).
+2. No note is shown as a person, meeting, topic, journal or task because of its folder.
+3. They are listed as untended, with how many, and nothing is moved or written.
+4. Tending one (or many) writes only the chosen metadata and shows the exact lines.
+5. Moving a tended note to another folder changes nothing about what it is, and the
+   links to it are fixed.
+
+This is a browser test as well as a unit test, run against a real folder.
 
 ## What is kept in the browser, and how to forget it
 
