@@ -13,6 +13,8 @@ interface F {
 
 export class FakeDropbox {
   files = new Map<string, F>(); // lower-case path -> file
+  /** Folders made on purpose (and kept after their files go, as Dropbox does): lower-case path -> display path. */
+  folders = new Map<string, string>();
   calls: string[] = [];
   pageSize = 3;
   tokens = new Set<string>(['good']);
@@ -51,7 +53,33 @@ export class FakeDropbox {
     return this.json({ error_summary: summary, error: {} }, status);
   }
 
+  /** Every folder that exists: the ones made on purpose and the parents of every file. */
+  private allFolders(): Map<string, string> {
+    const out = new Map(this.folders);
+    for (const f of this.files.values()) {
+      const parts = f.display.split('/').filter(Boolean);
+      for (let i = 1; i < parts.length; i++) {
+        const display = '/' + parts.slice(0, i).join('/');
+        out.set(display.toLowerCase(), display);
+      }
+    }
+    return out;
+  }
+
+  private folderMeta(display: string): Meta {
+    return { '.tag': 'folder', name: display.split('/').pop() as string, path_lower: display.toLowerCase(), path_display: display };
+  }
+
   private put(path: string, content: string, bytes?: Uint8Array): F {
+    // A file makes its parent folders, which then stay.
+    const parts = path.split('/').filter(Boolean);
+    for (let i = 1; i < parts.length; i++) {
+      const display = '/' + parts.slice(0, i).join('/');
+      if (!this.folders.has(display.toLowerCase())) {
+        this.folders.set(display.toLowerCase(), display);
+        this.log.push({ seq: this.seq++, lower: display.toLowerCase(), display, meta: this.folderMeta(display) });
+      }
+    }
     const f: F = { display: path.replace(/^\//, ''), content, bytes, rev: this.seq++, modified: this.clock };
     f.display = '/' + f.display;
     this.files.set(path.toLowerCase(), f);
@@ -88,10 +116,11 @@ export class FakeDropbox {
     if (path === '/files/list_folder') {
       const root = (body.path as string).toLowerCase();
       const base = root === '' ? '/' : root + '/';
-      const all = [...this.files.values()]
-        .filter((f) => f.display.toLowerCase().startsWith(base))
-        .filter((f) => body.recursive || !f.display.slice(base.length).includes('/'))
-        .map((f) => this.meta(f));
+      const inside = (display: string): boolean => display.toLowerCase().startsWith(base) && (body.recursive || !display.slice(base.length).includes('/'));
+      const all = [
+        ...[...this.folders.values()].filter((d) => inside(d) && d.toLowerCase() !== root).map((d) => this.folderMeta(d)),
+        ...[...this.files.values()].filter((f) => inside(f.display)).map((f) => this.meta(f)),
+      ];
       if (!all.length && !body.recursive && ![...this.files.keys()].some((k) => k.startsWith(base))) return this.err('path/not_found/');
       return this.page(all, this.seq);
     }
@@ -131,6 +160,21 @@ export class FakeDropbox {
       } else if (!cur || this.meta(cur).rev !== arg.mode.update) return this.err('path/conflict/file/..');
       return this.json(this.meta(this.put(arg.path, content, isBytes ? new Uint8Array(init.body as Uint8Array) : undefined)));
     }
+    if (path === '/files/create_folder_v2') {
+      const display = '/' + String(body.path).split('/').filter(Boolean).join('/');
+      const lower = display.toLowerCase();
+      const parts = display.split('/').filter(Boolean);
+      for (let i = 1; i <= parts.length; i++) if (this.files.has('/' + parts.slice(0, i).join('/').toLowerCase())) return this.err('path/conflict/file/..');
+      if (this.allFolders().has(lower)) return this.err('path/conflict/folder/..');
+      for (let i = 1; i <= parts.length; i++) {
+        const d = '/' + parts.slice(0, i).join('/');
+        if (!this.folders.has(d.toLowerCase())) {
+          this.folders.set(d.toLowerCase(), d);
+          this.log.push({ seq: this.seq++, lower: d.toLowerCase(), display: d, meta: this.folderMeta(d) });
+        }
+      }
+      return this.json({ metadata: this.folderMeta(display) });
+    }
     if (path === '/files/delete_v2') {
       const key = (body.path as string).toLowerCase();
       const cur = this.files.get(key);
@@ -149,8 +193,7 @@ export class FakeDropbox {
     const last = rest.length === 0;
     const cursor = last ? `L:${snap}` : `c${this.seq++}`;
     if (!last) this.cursors.set(cursor, { rest, snap });
-    // Folders are listed too, as the real service does.
-    return this.json({ entries: [...first, { '.tag': 'folder', name: 'x', path_lower: '/x', path_display: '/x' }], cursor, has_more: !last });
+    return this.json({ entries: first, cursor, has_more: !last });
   }
 }
 

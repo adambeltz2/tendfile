@@ -166,6 +166,8 @@ export class DropboxStorage implements VaultStorage {
 
   /** What the last listing saw and where it stopped, so the next one can ask only for what changed. */
   private known = new Map<string, { entry: FileEntry; lower: string }>();
+  /** Every visible folder the listing has seen (empty ones too), by its path in the vault. */
+  private knownFolders = new Map<string, string>();
   private cursor: string | undefined;
   private hiddenSeen = 0;
 
@@ -174,6 +176,12 @@ export class DropboxStorage implements VaultStorage {
     if (m['.tag'] === 'deleted') {
       // A deleted folder takes everything inside it with it.
       for (const [rel, v] of [...this.known]) if (v.lower === lower || v.lower.startsWith(`${lower}/`)) this.known.delete(rel);
+      for (const [rel, l] of [...this.knownFolders]) if (l === lower || l.startsWith(`${lower}/`)) this.knownFolders.delete(rel);
+      return;
+    }
+    if (m['.tag'] === 'folder') {
+      const rel = this.rel(m);
+      if (rel && !rel.split('/').some(HIDDEN)) this.knownFolders.set(rel, lower);
       return;
     }
     if (m['.tag'] !== 'file') return;
@@ -192,7 +200,7 @@ export class DropboxStorage implements VaultStorage {
    * cursor, the whole folder is listed again.
    */
   async list(opts: ListOptions = {}): Promise<FileEntry[]> {
-    const { onProgress, signal, onHidden } = opts;
+    const { onProgress, signal, onHidden, onFolders } = opts;
     let page: { entries: Meta[]; cursor: string; has_more: boolean } | undefined;
     if (this.cursor) {
       try {
@@ -204,6 +212,7 @@ export class DropboxStorage implements VaultStorage {
     }
     if (!page) {
       this.known.clear();
+      this.knownFolders.clear();
       this.hiddenSeen = 0;
       page = await this.rpc('/files/list_folder', { path: this.root, recursive: true, include_deleted: false, limit: 2000 }, signal);
     }
@@ -217,6 +226,7 @@ export class DropboxStorage implements VaultStorage {
       cur = await this.rpc('/files/list_folder/continue', { cursor: cur.cursor }, signal);
     }
     onHidden?.(this.hiddenSeen);
+    onFolders?.([...this.knownFolders.keys()].sort());
     return [...this.known.values()].map((v) => v.entry);
   }
 
@@ -282,6 +292,19 @@ export class DropboxStorage implements VaultStorage {
     try {
       return await this.upload(path, content, 'add');
     } catch (e) {
+      if (e instanceof DropboxError && e.summary.startsWith('path/conflict')) throw new ExistsError(path);
+      throw e;
+    }
+  }
+
+  async createFolder(path: string): Promise<void> {
+    const clean = path.split('/').filter(Boolean).join('/');
+    if (!clean) throw new Error(`Not a folder path: ${path}`);
+    try {
+      await this.rpc('/files/create_folder_v2', { path: this.full(clean), autorename: false }, undefined, false);
+    } catch (e) {
+      // A folder that is already there is fine; a file with that name is not.
+      if (e instanceof DropboxError && e.summary.startsWith('path/conflict/folder')) return;
       if (e instanceof DropboxError && e.summary.startsWith('path/conflict')) throw new ExistsError(path);
       throw e;
     }

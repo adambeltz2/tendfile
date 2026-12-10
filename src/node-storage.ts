@@ -16,20 +16,37 @@ export class NodeStorage implements VaultStorage {
     return full;
   }
 
-  async list(_opts?: ListOptions): Promise<FileEntry[]> {
+  async createFolder(path: string): Promise<void> {
+    const parts = path.split('/').filter(Boolean);
+    if (!parts.length) throw new Error(`Not a folder path: ${path}`);
+    const target = this.abs(parts.join('/'));
+    try {
+      await fs.mkdir(target, { recursive: true });
+    } catch (e) {
+      // A file with that name (or one of its parents) is in the way.
+      if ((e as NodeJS.ErrnoException).code === 'EEXIST' || (e as NodeJS.ErrnoException).code === 'ENOTDIR') throw new ExistsError(path);
+      throw e;
+    }
+  }
+
+  async list(opts?: ListOptions): Promise<FileEntry[]> {
     const out: FileEntry[] = [];
+    const folders: string[] = [];
     const walk = async (dir: string, prefix: string): Promise<void> => {
       for (const e of await fs.readdir(dir, { withFileTypes: true })) {
         if (e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue;
         const rel = prefix ? `${prefix}/${e.name}` : e.name;
-        if (e.isDirectory()) await walk(join(dir, e.name), rel);
-        else if (e.isFile()) {
+        if (e.isDirectory()) {
+          folders.push(rel);
+          await walk(join(dir, e.name), rel);
+        } else if (e.isFile()) {
           const s = await fs.stat(join(dir, e.name));
           out.push({ path: rel, mtime: s.mtimeMs, size: s.size });
         }
       }
     };
     await walk(this.root, '');
+    opts?.onFolders?.(folders.map((f) => f.split(sep).join('/')).sort());
     return out.map((f) => ({ ...f, path: f.path.split(sep).join('/') }));
   }
 

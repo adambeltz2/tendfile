@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listFiles, noteMenu, openVault, readFile, readFileOrEmpty, nav, noteItem, quiet } from './helpers';
+import { addFolderExternally, listFiles, rescanApp, noteMenu, openVault, readFile, readFileOrEmpty, nav, noteItem, quiet } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -113,6 +113,22 @@ test.describe('move', () => {
     await page.getByRole('button', { name: 'Move to meetings/', exact: true }).click();
     await expect(page.locator('.snack')).toContainText('meetings/2026.11.23 - Ken - Adam 1x1.md');
     expect(await readFile(page, dir, 'meetings/2026.11.23 - Ken - Adam 1x1.md')).toBe('# 1x1\n');
+  });
+
+  test('an empty folder made outside the app is a place to move to, and moving into it fills it', async ({ page }) => {
+    const dir = await openVault(page, { 'inbox/Idea.md': '# Idea\n' });
+    await addFolderExternally(page, dir, 'later/someday');
+    await rescanApp(page);
+    await nav(page, 'Notes').click();
+    await page.locator('.note-item', { hasText: /Idea/ }).first().click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await page.keyboard.press('Control+Shift+M');
+    const empty = page.locator('.mvlist').getByRole('button', { name: /^later\/someday/ });
+    await expect(empty).toContainText('0 notes');
+    await empty.click();
+    await page.getByRole('button', { name: 'Move to later/someday/', exact: true }).click();
+    await expect(page.locator('.snack')).toContainText('later/someday/Idea.md');
+    expect(await readFile(page, dir, 'later/someday/Idea.md')).toBe('# Idea\n');
   });
 
   test('refuses the folder it is already in and a name that is taken', async ({ page }) => {

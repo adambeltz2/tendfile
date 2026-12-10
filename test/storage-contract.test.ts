@@ -21,6 +21,12 @@ import { makeTaskNote, syncTaskLinks } from '../src/tasklink';
 import { setTaskDone, setTaskStatus } from '../src/writeback';
 import { FakeDropbox } from './helpers/fake-dropbox';
 
+async function folders(s: VaultStorage): Promise<string[]> {
+  let got: string[] = [];
+  await s.list({ onFolders: (f) => (got = f) });
+  return [...got].sort();
+}
+
 /**
  * The storage contract. Every adapter (in memory, a folder on disk, the browser's folder access, and
  * any future cloud adapter, such as Google Drive) must pass these same tests, so the parser, index
@@ -141,6 +147,37 @@ for (const { name, make } of ADAPTERS) {
       const s = await make({ '.plainfile/trash/a.md': 'x', '.plainfile/trash/b.md': 'y', '.plainfile/other.md': 'z' });
       expect((await s.listDir('.plainfile/trash')).map((f) => f.path).sort()).toEqual(['.plainfile/trash/a.md', '.plainfile/trash/b.md']);
       expect(await s.listDir('nope/nothing')).toEqual([]);
+    });
+
+    it('createFolder makes an empty folder that is listed, makes parents, and is fine to repeat', async () => {
+      const s = await make({ 'a/n.md': 'x' });
+      await s.createFolder('b/c/d');
+      await s.createFolder('b/c/d');
+      expect(await folders(s)).toEqual(['a', 'b', 'b/c', 'b/c/d']);
+      expect((await s.list()).map((f) => f.path)).toEqual(['a/n.md']); // no file was made
+    });
+
+    it('createFolder refuses a name a file already has, and leaves the file alone', async () => {
+      const s = await make({ 'a.md': 'x', 'f/n.md': 'y' });
+      await expect(s.createFolder('a.md')).rejects.toBeInstanceOf(ExistsError);
+      await expect(s.createFolder('f/n.md/inside')).rejects.toBeInstanceOf(ExistsError);
+      expect(await s.read('a.md')).toBe('x');
+    });
+
+    it('lists folders without hidden ones, and a folder stays after its last file is removed', async () => {
+      const s = await make({ 'keep/one.md': 'a', '.plainfile/h.md': 'hidden', '.git/x': 'hidden' });
+      await s.createFolder('.hidden-empty');
+      await s.createFolder('empty');
+      expect(await folders(s)).toEqual(['empty', 'keep']);
+      await s.remove('keep/one.md', (await s.stat('keep/one.md')).mtime);
+      expect(await folders(s)).toEqual(['empty', 'keep']);
+    });
+
+    it('a file made inside a new folder keeps the folder, and a folder made by create is listed', async () => {
+      const s = await make({});
+      await s.createFolder('x');
+      await s.create('x/y/z.md', 'n');
+      expect(await folders(s)).toEqual(['x', 'x/y']);
     });
 
     it('list stays accurate after changes made through the interface', async () => {
@@ -286,6 +323,9 @@ for (const { name, make } of ADAPTERS) {
 
       // Moving a note changes its path and the links to it, and nothing about what it is.
       const kindBefore = index.notes.get('inbox/Kickoff.md')!.type;
+      // An empty folder is real: it is made, listed, and still there after everything else has happened.
+      await s.createFolder('archive/2026');
+
       const mv = planMove(index, 'inbox/Kickoff.md', 'projects/site');
       await applyMove(s, index, mv, new Set(mv.inbound.map((e) => e.id)));
       expect(await s.read('ref/Other.md')).toBe('# Other\nback to [[projects/site/Kickoff]]\n');
@@ -300,6 +340,7 @@ for (const { name, make } of ADAPTERS) {
       await deleteNote(s, index, del, { trash: true });
       expect(Object.keys(await tree(s)).sort()).toEqual(['projects/site/Kickoff.md', 'ref/Renamed.md', 'tasks/Contract task.md']);
       expect((await s.listDir('.plainfile/trash')).length).toBe(1);
+      expect(await folders(s)).toEqual(expect.arrayContaining(['archive', 'archive/2026', 'projects/site']));
     });
   });
 }

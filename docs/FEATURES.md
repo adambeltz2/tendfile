@@ -71,7 +71,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   and delete to a trash you can restore from. The save status (Saved, Unsaved changes) sits under the title beside the word count, so the buttons never wrap and move the note while you type. Coming back to a note left open in another tab checks it at once and picks up changes made elsewhere; a file that was only touched (same text) never blocks a save, and one that really changed is never overwritten.
 - **Move, duplicate, pin:** move a note to another folder with a preview of the links it fixes and an
   Undo, duplicate it, or pin it to the top. They live in a **⋯ More** menu on the note and in a
-  right-click or long-press menu in the list.
+  right-click or long-press menu in the list. The folder list in the Move dialog includes empty folders (a folder made in a file manager, or by tendfile), shown with 0 notes.
 - **Comments:** `<!-- a note to yourself -->` shows quietly in the editor and is left out of copies and exports.
 - **Copy file path:** beside a note's path (and in ⋯ More), copies its full path on your computer (you tell the app where the folder is once; browsers cannot know), its Dropbox path, or the path inside the folder.
 - **Quick note:** one click (on the Notes page or in **+ New**) or Alt+N (Option+N on a Mac) makes a note titled with the date and time, ready to type; tag it later. The list on the left of the editor is only for finding notes, so it has no create button.
