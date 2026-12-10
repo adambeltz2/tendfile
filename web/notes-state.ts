@@ -25,7 +25,7 @@ function loadPanes(): { list: boolean; details: boolean } {
 
 function loadSort(): NoteSort {
   try {
-    const v = localStorage.getItem('plainfile.notesort');
+    const v = localStorage.getItem('plainfile.notesort2');
     return v === 'az' || v === 'changed' || v === 'type' ? v : 'folders';
   } catch {
     return 'folders';

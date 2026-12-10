@@ -487,6 +487,8 @@ function render(): void {
   const selStart = 'selectionStart' in (active ?? {}) ? (active as HTMLInputElement).selectionStart : null;
   const selEnd = 'selectionEnd' in (active ?? {}) ? (active as HTMLInputElement).selectionEnd : null;
   const editorFocus = (state.screen === 'notes' || taskEditor.hubState.editing) && notes.hadFocus();
+  // Opening a note redraws the page; the notes list stays where it was scrolled to, so you can go on down the tree.
+  const listScroll = document.getElementById('note-list')?.scrollTop ?? 0;
 
   app.innerHTML =
     (state.index && !state.busy ? shell() : standalone && !state.busy ? standalonePage() : landing()) +
@@ -498,6 +500,8 @@ function render(): void {
   paintProgress();
   foldSidePanels();
   updateTabTitle();
+  const list = document.getElementById('note-list');
+  if (list && listScroll) list.scrollTop = listScroll;
   if (state.index && state.screen === 'notes') notes.afterRender(editorFocus);
   else if (state.index) notes.mountInPane(editorFocus);
   if (focusId && !editorFocus) {

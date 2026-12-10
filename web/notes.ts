@@ -843,7 +843,7 @@ function setNoteSort(v: NoteSort): void {
   notes.sort = v;
   notes.listPages = 1;
   try {
-    localStorage.setItem('plainfile.notesort', v);
+    localStorage.setItem('plainfile.notesort2', v);
   } catch {
     /* the choice just is not remembered */
   }

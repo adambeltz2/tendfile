@@ -47,13 +47,34 @@ function choose(folder: string): void {
   render();
 }
 
-function folders(): { folder: string; notes: number }[] {
+/** Most rows the picker draws; typing narrows it. */
+const PICK_MAX = 400;
+
+/** Every folder that matches what was typed, the top level first, with how many notes each holds. */
+function allFolders(): { folder: string; notes: number }[] {
   const idx = state.index;
   if (!idx || !mv.path) return [];
   const q = mv.query.trim().toLowerCase();
-  const here = dirname(mv.path);
   const list = [{ folder: '', notes: [...idx.notes.values()].filter((n) => !dirname(n.path)).length }, ...folderList(idx)];
-  return list.filter((f) => f.folder !== here && (!q || f.folder.toLowerCase().includes(q))).slice(0, 10);
+  return list.filter((f) => !q || f.folder.toLowerCase().includes(q));
+}
+
+/** The folders a note can move to: all of them except the one it is in. */
+function folders(): { folder: string; notes: number }[] {
+  const here = mv.path ? dirname(mv.path) : '';
+  return allFolders().filter((f) => f.folder !== here);
+}
+
+/** One picker row: indented by depth and named by its last part when nothing is typed (a tree), the whole path when narrowed. */
+function pickRow(f: { folder: string; notes: number }, here: string, flat: boolean): string {
+  const depth = f.folder ? f.folder.split('/').length - 1 : 0;
+  const name = !f.folder ? '(top level)' : flat ? f.folder : (f.folder.split('/').pop() ?? f.folder);
+  const count = `${f.notes} note${f.notes === 1 ? '' : 's'}`;
+  const cur = f.folder === here;
+  return (
+    `<li><button class="mv-row${cur ? ' cur' : ''}" ${cur ? 'disabled aria-disabled="true"' : `data-mv-pick="${esc(f.folder)}"`} style="--d:${flat ? 0 : depth}" aria-label="${esc(f.folder || 'Top level')}, ${count}${cur ? ', where it is now' : ''}" title="${esc(f.folder || 'The top level of the folder')}">` +
+    `<span class="mv-name">${esc(name)}</span><span class="mv-n">${cur ? 'it is here' : count}</span></button></li>`
+  );
 }
 
 export function html(): string {
@@ -74,13 +95,19 @@ export function html(): string {
         clean = '';
       }
       const list = folders();
+      const shown = allFolders().slice(0, PICK_MAX);
       body +=
         `<div class="fld"><label for="mv-dest">Move to folder</label><input id="mv-dest" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(mv.query)}"></div>` +
-        `<ul class="plain mvlist">${list.map((f) => `<li><button class="menu-item" data-mv-pick="${esc(f.folder)}"><b>${esc(f.folder || '(top level)')}</b><span>${f.notes} note${f.notes === 1 ? '' : 's'}</span></button></li>`).join('')}` +
+        `<ul class="plain mvlist">` +
         (clean && !list.some((f) => f.folder === clean) && clean !== dirname(mv.path)
-          ? `<li><button class="menu-item" data-mv-pick="${esc(clean)}"><b>+ New folder “${esc(clean)}”</b><span>Created when you move</span></button></li>`
+          ? `<li><button class="mv-row mv-new" data-mv-pick="${esc(clean)}"><span class="mv-name">+ New folder “${esc(clean)}”</span><span class="mv-n">Created when you move</span></button></li>`
           : '') +
-        '</ul>';
+        shown.map((f) => pickRow(f, here, !!mv.query.trim())).join('') +
+        '</ul>' +
+        (allFolders().length > PICK_MAX
+          ? `<p class="muted small" style="margin:0 0 8px">Showing the first ${PICK_MAX} folders. Type to narrow the list.</p>`
+          : '') +
+        (shown.length ? '' : '<p class="muted small" style="margin:0 0 8px">No folder matches. Press Enter to make it.</p>');
     } else {
       const p = mv.plan;
       const edits = [...p.outbound, ...p.inbound];
