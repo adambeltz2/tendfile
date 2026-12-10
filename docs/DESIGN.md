@@ -72,6 +72,13 @@ frontmatter, including ones in `people/`, `meetings/`, `tasks/` and `inbox/`. Th
 
 This is a browser test as well as a unit test, run against a real folder.
 
+### Folder navigation
+
+A planning mockup of the folder tree on the left of Notes (drag a note to a folder, New folder,
+Tend a folder, Move to… and the phone version) is [mockups-folders.html](mockups-folders.html).
+It is a working page with made-up notes; open it in a browser. It is built after the step above,
+so a move never changes what a note is.
+
 ## What is kept in the browser, and how to forget it
 
 Nothing goes to any server of ours. The browser holds, per device:

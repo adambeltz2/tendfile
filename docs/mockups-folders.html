@@ -1,0 +1,710 @@
+<meta charset="utf-8">
+<title>tendfile Folder Navigation Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="An interactive planning mockup of a folder tree on the left of a markdown notes app. Drag a note onto a folder to preview a move, make a new folder, and tend untended notes in bulk. Black, white and grey, with a phone version.">
+<style>
+/* Layout: one working app frame (tree on the left, the open note on the right), then the phone sheets, then the decisions.
+   Black, white and grey only, the same tokens as web/app.css. State is weight, borders, dashes and inversion, never hue. */
+:root{
+  --bg:#ffffff; --fg:#000000; --mute:#666666; --line:#d4d4d4; --soft:#f2f2f2; --sel:#e6e6e6;
+  --shadow:0 6px 18px rgba(0,0,0,.25); --scrim:rgba(0,0,0,.5);
+  --r-xs:4px; --r:6px; --r-lg:8px; --r-xl:10px;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#161616; --fg:#ededed; --mute:#9d9d9d; --line:#333333; --soft:#202020; --sel:#2c2c2c;
+  --shadow:0 6px 18px rgba(0,0,0,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161616; --fg:#ededed; --mute:#9d9d9d; --line:#333333; --soft:#202020; --sel:#2c2c2c;
+  --shadow:0 6px 18px rgba(0,0,0,.55); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);margin:0;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-size:21px;margin:0;font-weight:650}
+h2{font-size:16px;margin:0 0 4px;font-weight:650}
+h3{font-size:12px;margin:0 0 6px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.sub{color:var(--mute);margin:4px 0 0;max-width:72ch}
+.mono,code{font-family:var(--mono);font-size:.92em}
+.muted{color:var(--mute)}
+.btn{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:4px 12px;cursor:pointer}
+.btn:hover{border-color:var(--fg)}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
+.btn.small{padding:2px 9px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.try{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.try b{color:var(--fg);font-weight:600}
+.kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-xs);padding:0 5px;background:var(--soft);color:var(--fg)}
+
+/* the app frame */
+.app{position:relative;display:grid;grid-template-columns:310px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;min-height:600px;background:var(--bg)}
+.tree-wrap{background:var(--soft);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:0}
+.tree-bar{display:flex;gap:6px;align-items:center;padding:10px 10px 8px;border-bottom:1px solid var(--line)}
+.tree-bar .grow{flex:1;min-width:0;font-weight:600}
+.pill{display:flex;align-items:center;gap:8px;margin:8px 10px 0;padding:5px 10px;border:1px dashed var(--fg);border-radius:var(--r);background:var(--bg);cursor:pointer;text-align:left;width:calc(100% - 20px)}
+.pill[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-style:solid;font-weight:600}
+.pill .n{margin-left:auto;font-variant-numeric:tabular-nums}
+.tree{padding:8px 6px 10px;overflow:auto;flex:1;min-height:0}
+.row{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 6px 2px 4px;border-radius:var(--r-xs);cursor:pointer;border:1px solid transparent;position:relative;user-select:none}
+.row:hover{background:var(--sel)}
+.row[aria-selected="true"]{background:var(--sel);box-shadow:inset 3px 0 0 var(--fg);font-weight:600}
+.row .chev{width:16px;height:16px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;flex:none;color:var(--mute)}
+.row .chev svg{width:10px;height:10px;transition:transform .12s}
+.row[aria-expanded="true"] .chev svg{transform:rotate(90deg)}
+.row .spacer{width:16px;flex:none}
+.row svg.ico{width:16px;height:16px;flex:none}
+.row .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .cnt{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.row .more{border:1px solid transparent;background:none;border-radius:var(--r-xs);padding:0 6px;cursor:pointer;opacity:0;line-height:1.4}
+.row:hover .more,.row:focus-within .more,.row:focus .more{opacity:1}
+.row .more:hover{border-color:var(--fg);background:var(--bg)}
+.row.untended .lbl{font-style:italic}
+.row.untended svg.ico{color:var(--mute)}
+.row.drag{opacity:.45}
+.row.drop{border-color:var(--fg);background:var(--bg);box-shadow:0 0 0 2px var(--fg)}
+.row.drop::after{content:"Move here…";position:absolute;right:6px;top:50%;transform:translateY(-50%);background:var(--fg);color:var(--bg);font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;z-index:2}
+.row.nodrop{opacity:.5;cursor:no-drop}
+.row.nodrop::after{content:"Already here";position:absolute;right:6px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:11px;padding:0 8px;border-radius:999px}
+.row.empty .lbl{color:var(--mute)}
+.row .tip{font-size:11px;color:var(--mute);border:1px dashed var(--line);border-radius:999px;padding:0 7px}
+.newrow{display:flex;flex-direction:column;gap:3px;padding:3px 6px}
+.newrow input{font:inherit;border:1px solid var(--fg);border-radius:var(--r-xs);padding:3px 8px;background:var(--bg);color:var(--fg);width:100%}
+.newrow .err{font-size:12px;color:var(--fg);font-weight:600}
+.dragnote{display:none;margin:0;padding:7px 12px;border-top:1px solid var(--line);font-size:12.5px;background:var(--bg)}
+.tree-wrap[data-drag="1"] .dragnote{display:block}
+
+/* the note pane */
+.main{padding:20px 24px;min-width:0;overflow:auto}
+.crumbs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:12.5px;color:var(--mute);margin-bottom:8px}
+.crumbs span.sep{color:var(--line)}
+.crumbs .leaf{color:var(--fg)}
+.title{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 6px}
+.title h2{font-size:22px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:1px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.chip svg{width:13px;height:13px}
+.chip.un{border:1px dashed var(--fg);font-weight:600}
+.chip.proj{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.truth{margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--fg);background:var(--soft);font-size:13.5px;border-radius:0 var(--r) var(--r) 0}
+pre.fm{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--soft);font:12.5px/1.6 var(--mono);white-space:pre-wrap}
+.body p{margin:0 0 8px}
+.body h3.sec{margin-top:18px}
+.lnk{font-family:var(--mono);font-size:12.5px;color:inherit;text-decoration:none;border-bottom:1px solid var(--fg)}
+a:visited{color:inherit}
+.back{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.back li{display:flex;gap:8px;align-items:baseline;font-size:13.5px}
+.back li .p{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+
+/* dialogs, menus, toast (inside the frame) */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{background:var(--bg);border:1px solid var(--fg);border-radius:var(--r-xl);box-shadow:var(--shadow);width:min(640px,100%);max-height:calc(100% - 8px);overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.dlg>*{flex-shrink:0}
+.dlg h2{margin:0;font-size:17px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.dlg .foot .grow{flex:1;min-width:0}
+.mv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
+.mv .arrow{font-family:var(--sans)}
+.mv .box{border:1px solid var(--line);border-radius:var(--r-xs);padding:1px 7px;background:var(--soft);overflow-wrap:anywhere}
+.mv .box.to{border-color:var(--fg);font-weight:600}
+.note{border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;font-size:13.5px;background:var(--soft)}
+.note.warn{border-color:var(--fg);border-width:2px;background:var(--bg);font-weight:600}
+.diff{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.diff .f{padding:5px 10px;font-size:12.5px;font-weight:600;background:var(--soft);border-bottom:1px solid var(--line);display:flex;gap:8px;justify-content:space-between}
+.diff .f span{font-weight:400;color:var(--mute)}
+.diff .ln{font:12.5px/1.5 var(--mono);padding:2px 10px 2px 28px;position:relative;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff .ln.del{background:var(--soft);color:var(--mute);text-decoration:line-through}
+.diff .ln.add{background:var(--sel);font-weight:600}
+.diff .ln::before{position:absolute;left:10px}
+.diff .ln.del::before{content:"−"}
+.diff .ln.add::before{content:"+"}
+.diff + .diff{margin-top:6px}
+.pick{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r);max-height:260px;overflow:auto}
+.pick li{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.pick li:last-child{border-bottom:0}
+.pick li[aria-checked="true"]{background:var(--sel);box-shadow:inset 3px 0 0 var(--fg);font-weight:600}
+.pick li[aria-disabled="true"]{color:var(--mute);cursor:not-allowed}
+.pick li .here{margin-left:auto;font-size:12px;color:var(--mute)}
+.pick svg{width:15px;height:15px;flex:none}
+.inl{display:flex;gap:6px;align-items:center}
+.inl input,.dlg select,.dlg input[type=text]{font:inherit;border:1px solid var(--line);border-radius:var(--r-xs);padding:4px 8px;background:var(--bg);color:var(--fg);min-width:0}
+.inl input{flex:1}
+.menu{position:absolute;z-index:30;background:var(--bg);border:1px solid var(--fg);border-radius:var(--r);box-shadow:var(--shadow);padding:4px;min-width:230px;display:flex;flex-direction:column}
+.menu button{text-align:left;background:none;border:0;padding:6px 10px;border-radius:var(--r-xs);cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.menu button:hover,.menu button:focus-visible{background:var(--sel)}
+.menu button[disabled]{color:var(--mute);cursor:not-allowed}
+.menu button[disabled]:hover{background:none}
+.menu small{color:var(--mute)}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;display:flex;gap:12px;align-items:center;font-size:13.5px;box-shadow:var(--shadow);max-width:calc(100% - 24px)}
+.toast button{background:none;border:1px solid currentColor;border-radius:999px;color:inherit;padding:0 10px;cursor:pointer}
+
+/* phones */
+.phones{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:300px;max-width:100%;border:1px solid var(--fg);border-radius:26px;padding:12px 0 0;background:var(--bg);overflow:hidden;position:relative;height:560px;display:flex;flex-direction:column}
+.phone .top{padding:6px 14px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.phone .top b{flex:1}
+.phone .list{padding:6px 8px;flex:1;overflow:hidden}
+.phone .tabbar{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:8px 0 12px;font-size:12px;color:var(--mute)}
+.phone .tabbar .on{color:var(--fg);font-weight:700}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--fg);border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:10px 14px 16px;display:flex;flex-direction:column;gap:8px}
+.sheet .grab{width:40px;height:4px;background:var(--line);border-radius:4px;margin:0 auto 4px}
+.dim{position:absolute;inset:0;background:var(--scrim)}
+.cap{font-size:13px;color:var(--mute);margin:8px 0 0;max-width:34ch}
+
+/* decisions */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.cols ul,.cols ol{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:7px}
+.cols li{max-width:62ch}
+table.t{border-collapse:collapse;width:100%;font-size:13.5px}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+table.t th{background:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .tree-wrap{border-right:0;border-bottom:1px solid var(--line);max-height:340px}
+  .main{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Folders on the left</h1>
+    <p class="sub">A planning mockup, with the same black, white and grey rules as the app. The sample notes are made up. It is a working mock: drag a note onto a folder, make a folder, open <b>⋯</b> on any row, or press <span class="kbd">m</span> on a note. Nothing here touches a real file. A folder is only where a file sits: moving a note changes its path and the links to it, and nothing about what it is.</p>
+  </header>
+
+  <section aria-label="Working mockup">
+    <div class="try" style="margin-bottom:8px">
+      <span><b>Try:</b></span>
+      <span>drag <i>Priya Raman</i> onto <i>reference</i> (it stays untended)</span><span>·</span>
+      <span>drag <i>Dana Whitfield</i> onto <i>meetings</i> (still a Person)</span><span>·</span>
+      <span>drag <i>Website sync 2026-12-08</i> onto <i>people</i> (links are fixed in the preview)</span><span>·</span>
+      <span><b>New folder</b></span><span>·</span><span>the <b>Untended</b> filter</span>
+    </div>
+    <div class="app" id="app">
+      <div class="tree-wrap" id="treeWrap">
+        <div class="tree-bar">
+          <span class="grow">Notes</span>
+          <button class="btn small" id="newFolder" title="Make a folder inside the selected folder">+ New folder</button>
+        </div>
+        <button class="pill" id="untendedPill" aria-pressed="false" title="Show only notes that do not say what they are or how they relate"></button>
+        <div class="tree" id="tree" role="tree" aria-label="Folders and notes"></div>
+        <p class="dragnote"><b>Drop on a folder</b> to see what the move would change. Nothing is written until you confirm.</p>
+      </div>
+      <div class="main" id="main"></div>
+    </div>
+    <p class="hint" style="margin-top:8px">Keys in the tree: <span class="kbd">↑</span> <span class="kbd">↓</span> move, <span class="kbd">→</span> <span class="kbd">←</span> open and close a folder, <span class="kbd">Enter</span> open, <span class="kbd">m</span> Move to…, <span class="kbd">Esc</span> closes a dialog. On a phone there is no drag; Move to… is the way.</p>
+  </section>
+
+  <section aria-label="Phone">
+    <h2>On a phone</h2>
+    <p class="sub">No drag on touch, no tree beside the note. Folders open as a sheet from the Notes list, and <b>Move to…</b> is a folder picker that shows the same preview.</p>
+    <div class="phones" style="margin-top:12px">
+      <div>
+        <div class="phone" aria-label="Phone: folders sheet">
+          <div class="top"><b>Notes</b><button class="btn small">Folders</button></div>
+          <div class="list">
+            <div class="row"><span class="spacer"></span><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 1.5h7l3 3v10H3z"/></svg><span class="lbl">Website sync 2026-12-08</span></div>
+            <div class="row"><span class="spacer"></span><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"><path d="M3 1.5h7l3 3v10H3z"/></svg><span class="lbl"><i>Call notes 2026-12-09</i></span></div>
+            <div class="row"><span class="spacer"></span><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 1.5h7l3 3v10H3z"/></svg><span class="lbl">Dana Whitfield</span></div>
+          </div>
+          <div class="tabbar"><span>Home</span><span>Inbox</span><span>Tasks</span><span>Projects</span><span class="on">Notes</span></div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <b>Folders</b>
+            <button class="pill" style="margin:0;width:100%" aria-pressed="false"><span>Untended</span><span class="n">5</span></button>
+            <div class="row" aria-selected="true"><button class="chev" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg></button><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg><span class="lbl">All notes</span><span class="cnt">13</span></div>
+            <div class="row"><span class="spacer"></span><button class="chev" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg></button><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg><span class="lbl">inbox</span><span class="cnt">2</span></div>
+            <div class="row"><span class="spacer"></span><button class="chev" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg></button><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg><span class="lbl">people</span><span class="cnt">3</span></div>
+            <div class="row"><span class="spacer"></span><button class="chev" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg></button><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg><span class="lbl">projects</span><span class="cnt">4</span></div>
+            <div style="display:flex;gap:8px;margin-top:4px"><button class="btn small">+ New folder</button></div>
+          </div>
+        </div>
+        <p class="cap">Folders sheet from the Notes list. Tap a folder to filter the list; the ⋯ on a row has New folder inside and Tend.</p>
+      </div>
+      <div>
+        <div class="phone" aria-label="Phone: Move to sheet">
+          <div class="top"><b>Dana Whitfield</b><button class="btn small">⋯</button></div>
+          <div class="list">
+            <p class="muted" style="margin:8px 8px">people/dana-whitfield.md</p>
+            <p style="margin:8px 8px"><b>Person</b></p>
+          </div>
+          <div class="tabbar"><span>Home</span><span>Inbox</span><span>Tasks</span><span>Projects</span><span class="on">Notes</span></div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <b>Move “Dana Whitfield” to…</b>
+            <ul class="pick" style="max-height:none">
+              <li aria-disabled="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg>people<span class="here">here</span></li>
+              <li aria-checked="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg>meetings</li>
+              <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg>reference</li>
+              <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg>projects / website-relaunch</li>
+            </ul>
+            <div class="inl"><input placeholder="New folder name" aria-label="New folder name"><button class="btn small">Make</button></div>
+            <div class="note" style="font-size:12.5px">Next: a preview of the 2 links that change. It stays a Person.</div>
+            <button class="btn primary">Preview the move</button>
+          </div>
+        </div>
+        <p class="cap">Move to… as a bottom sheet. The same folder list, a New folder field, then the same preview as the desktop.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Decisions">
+    <div class="cols">
+      <div>
+        <h3>What this mock decides</h3>
+        <ol>
+          <li><b>The tree is a view of where files sit.</b> Folder rows have one plain icon and no meaning. A note's icon comes from its own <code>type</code>, so moving it never changes the icon.</li>
+          <li><b>Untended is visible.</b> A dashed icon and italic title mean the note does not say what it is. The Untended filter lists only those. Dropping one into <code>people/</code> does not tend it.</li>
+          <li><b>A drag opens the preview; it never moves.</b> The preview says what changes (the path, and each link that points at it or out of it) and what does not (type, project, tags).</li>
+          <li><b>Move to… is the primary way.</b> Drag is a shortcut for the same dialog, because touch and keyboard users need a way that does not drag.</li>
+          <li><b>Tending can use a folder as a selector.</b> The folder ⋯ menu offers “Tend 3 untended notes here…” with one preview and one confirm. After that the folder is irrelevant.</li>
+          <li><b>New folder is a plain name.</b> No template, no kind. An empty folder shows as empty and is kept only while it holds a file (see the first question).</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Questions for you</h3>
+        <ol>
+          <li><b>Tree with notes, or folders only?</b> This mock is explorer-style (folders and notes in one tree). The alternative is folders only in the left column, with the note list in the middle and the note on the right (three columns). I would pick explorer-style on desktop and keep the existing Notes list and its sorts for flat views and phones.</li>
+          <li><b>Empty folders.</b> A folder exists on disk only while it holds a file, and Dropbox folders are implicit. Options: (a) add <code>mkdir</code> to the storage contract so an empty folder persists (recommended); (b) keep new empty folders only in this browser until a note is dropped in. (b) is cheaper and confusing across devices.</li>
+          <li><b>Hidden and special folders.</b> <code>.plainfile/</code> and dot folders stay hidden. <code>_attachments/</code> I would hide by default, with a switch.</li>
+          <li><b>Hover to open.</b> A folder that is hovered for about 0.7 s while dragging opens, so deep folders are reachable. Not in this mock.</li>
+          <li><b>Folder rename and move.</b> Left out here on purpose (greyed in the menu). It rewrites many links at once and belongs to a later step, with the same preview and a progress bar.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="What stays the same">
+    <h3>The rule behind it</h3>
+    <div class="scroll">
+    <table class="t">
+      <tr><th>You do</th><th>Written to files</th><th>Never changes</th></tr>
+      <tr><td>Drag or Move to… a note</td><td>Its path; the links to it; its own relative links</td><td>Type, project, tags, status, text</td></tr>
+      <tr><td>New folder</td><td>Nothing, until a file is in it (or a <code>mkdir</code>, per question 2)</td><td>Every note</td></tr>
+      <tr><td>Tend one or many</td><td>Only the chosen metadata (<code>type</code>, <code>project</code>)</td><td>Path, text</td></tr>
+      <tr><td>Look at the tree</td><td>Nothing</td><td>Everything</td></tr>
+    </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  /* ---------- sample vault (made up) ---------- */
+  var KIND = {person:'Person', meeting:'Meeting', task:'Task', project:'Project', journal:'Journal', topic:'Topic', note:'Note'};
+  var notes = [
+    {id:'dana', path:'people/dana-whitfield.md', title:'Dana Whitfield', kind:'person', project:null, out:[
+      {to:'ken', style:'path', pre:'Reports to ', text:'Ken Moore', post:'.'}]},
+    {id:'ken', path:'people/ken-moore.md', title:'Ken Moore', kind:'person', project:null, out:[]},
+    {id:'priya', path:'people/priya-raman.md', title:'Priya Raman', kind:null, project:null, out:[
+      {to:'dana', style:'path', pre:'Intro from ', text:'Dana', post:'. Wants to help with the site copy.'}]},
+    {id:'m1', path:'meetings/website-sync-2026-12-08.md', title:'Website sync 2026-12-08', kind:'meeting', project:'Website relaunch', out:[
+      {to:'dana', style:'path', pre:'Met with ', text:'Dana', post:' about the launch date.'},
+      {to:'ken', style:'wiki', pre:'', text:'', post:' will review the copy.'},
+      {to:'check', style:'path', pre:'The list is in ', text:'Launch checklist', post:'.'}]},
+    {id:'m0', path:'meetings/website-sync-2026-12-01.md', title:'Website sync 2026-12-01', kind:'meeting', project:'Website relaunch', out:[
+      {to:'dana', style:'path', pre:'Kick-off with ', text:'Dana', post:'.'}]},
+    {id:'idx', path:'projects/website-relaunch/index.md', title:'Website relaunch', kind:'project', project:null, out:[
+      {to:'check', style:'path', pre:'Start with the ', text:'checklist', post:'.'},
+      {to:'dana', style:'wiki', pre:'Owner: ', text:'', post:'.'},
+      {to:'jd', style:'path', pre:'Open task: ', text:'Draft the JD', post:'.'}]},
+    {id:'check', path:'projects/website-relaunch/launch-checklist.md', title:'Launch checklist', kind:'note', project:'Website relaunch', out:[]},
+    {id:'jd', path:'projects/website-relaunch/tasks/draft-the-jd.md', title:'Draft the JD', kind:'task', project:'Website relaunch', out:[
+      {to:'dana', style:'wiki', pre:'Review with ', text:'', post:'.'}]},
+    {id:'call', path:'inbox/call-notes-2026-12-09.md', title:'Call notes 2026-12-09', kind:null, project:null, out:[
+      {to:'priya', style:'path', pre:'Spoke with ', text:'Priya', post:'. Follow up about copy.'}]},
+    {id:'idea', path:'inbox/idea-weekly-digest.md', title:'Idea: weekly digest', kind:null, project:null, out:[]},
+    {id:'tax', path:'reference/tax-notes.md', title:'Tax notes', kind:'note', project:null, out:[]},
+    {id:'j', path:'journal/2026-12-10.md', title:'2026-12-10', kind:'journal', project:null, out:[
+      {to:'dana', style:'path', pre:'Lunch with ', text:'Dana', post:'.'},
+      {to:'call', style:'path', pre:'See ', text:'call notes', post:'.'}]}
+  ];
+  var userFolders = ['archive'];
+  var open = {'':1, 'inbox':1, 'people':1, 'projects':1, 'projects/website-relaunch':1};
+  var sel = {type:'note', id:'dana'};      // type: 'note' | 'folder'
+  var untendedOnly = false;
+  var dlg = null, menu = null, toast = null, lastMove = null, newIn = null, newErr = '';
+
+  /* ---------- helpers ---------- */
+  var $ = function(s){return document.querySelector(s)};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function get(id){for(var i=0;i<notes.length;i++)if(notes[i].id===id)return notes[i]}
+  function dirOf(p){var i=p.lastIndexOf('/');return i<0?'':p.slice(0,i)}
+  function nameOf(p){return p.slice(p.lastIndexOf('/')+1)}
+  function rel(fromDir,to){
+    var a=fromDir?fromDir.split('/'):[], b=to.split('/'), i=0;
+    while(i<a.length&&i<b.length-1&&a[i]===b[i])i++;
+    var up=''; for(var k=i;k<a.length;k++)up+='../';
+    return up+b.slice(i).join('/');
+  }
+  function lineFor(n,l,over){
+    var t=get(l.to), np=(over&&over[n.id])||n.path, tp=(over&&over[t.id])||t.path;
+    if(l.style==='path') return l.pre+'['+l.text+']('+rel(dirOf(np),tp)+')'+l.post;
+    return l.pre+'[['+t.title+']]'+l.post;
+  }
+  function isUntended(n){return n.kind===null}
+  function allFolders(){
+    var set={};
+    function add(p){while(p){set[p]=1;p=dirOf(p)}}
+    notes.forEach(function(n){add(dirOf(n.path))});
+    userFolders.forEach(add);
+    return Object.keys(set).sort();
+  }
+  function notesIn(folder,recursive){
+    return notes.filter(function(n){var d=dirOf(n.path);return recursive?(folder===''||d===folder||d.indexOf(folder+'/')===0):d===folder});
+  }
+  function inboundOf(id){
+    var out=[]; notes.forEach(function(n){n.out.forEach(function(l){if(l.to===id&&n.id!==id)out.push({n:n,l:l})})}); return out;
+  }
+
+  /* ---------- icons ---------- */
+  var S='<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" ';
+  var ICON = {
+    folder:S+'aria-hidden="true"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg>',
+    folderOpen:S+'aria-hidden="true"><path d="M1.5 13.5v-9h4.5l1.5 1.5h6v2M1.5 13.5l2-5.5h11.5l-2 5.5z"/></svg>',
+    folderEmpty:S+'stroke-dasharray="2 1.6" aria-hidden="true"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/></svg>',
+    note:S+'aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z"/><path d="M5.5 8h5M5.5 10.5h5"/></svg>',
+    untended:S+'stroke-dasharray="2 1.6" aria-hidden="true"><path d="M3 1.5h7l3 3v10H3z"/></svg>',
+    person:S+'aria-hidden="true"><circle cx="8" cy="5.5" r="2.6"/><path d="M2.5 14c.6-3 2.8-4.4 5.5-4.4s4.9 1.4 5.5 4.4z"/></svg>',
+    meeting:S+'aria-hidden="true"><path d="M2 2.5h12v8H7l-3 3v-3H2z"/></svg>',
+    task:S+'aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8l2 2 3.5-4"/></svg>',
+    project:S+'aria-hidden="true"><path d="M1.5 4h4.5l1.5 1.5h7v8h-13z"/><path d="M8 8l.8 1.6 1.7.2-1.2 1.2.3 1.7L8 11.9l-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/></svg>',
+    journal:S+'aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg>',
+    topic:S+'aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>',
+    chev:'<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg>'
+  };
+  function noteIcon(n){return n.kind===null?ICON.untended:(ICON[n.kind]||ICON.note)}
+  var CHIP_SMALL=function(svg){return svg.replace('class="ico"','')};
+
+  /* ---------- tree ---------- */
+  function folderRow(path,level,label){
+    var kids=notesIn(path,true), isOpen=untendedOnly||!!open[path], direct=notesIn(path,false);
+    var subs=allFolders().filter(function(f){return dirOf(f)===path&&f!==''});
+    var emptyF=(path!==''&&kids.length===0);
+    var cnt=untendedOnly?kids.filter(isUntended).length:kids.length;
+    var h='<div class="row'+(emptyF?' empty':'')+'" role="treeitem" aria-level="'+level+'" aria-expanded="'+(isOpen?'true':'false')+'" aria-selected="'+(sel.type==='folder'&&sel.id===path?'true':'false')+'" data-kind="folder" data-path="'+esc(path)+'" tabindex="-1" style="padding-left:'+(4+level*14)+'px">'
+      +'<button class="chev" tabindex="-1" aria-label="'+(isOpen?'Close':'Open')+' folder" data-chev="1">'+ICON.chev+'</button>'
+      +(emptyF?ICON.folderEmpty:(isOpen?ICON.folderOpen:ICON.folder))
+      +'<span class="lbl">'+esc(label)+'</span>'
+      +(emptyF?'<span class="tip" title="A folder is kept on disk only while it holds a file">empty</span>':'<span class="cnt">'+cnt+'</span>')
+      +'<button class="more" tabindex="-1" aria-label="Folder actions for '+esc(label)+'" data-more="1">⋯</button></div>';
+    if(!isOpen) return h;
+    if(newIn===path) h+='<div class="newrow" style="padding-left:'+(4+(level+1)*14+22)+'px"><input id="newName" aria-label="New folder name" placeholder="Folder name" autocomplete="off">'+(newErr?'<span class="err">'+esc(newErr)+'</span>':'<span class="hint">Enter to make it, Esc to cancel</span>')+'</div>';
+    subs.forEach(function(f){
+      if(untendedOnly&&!notesIn(f,true).some(isUntended))return;
+      h+=folderRow(f,level+1,f.slice(f.lastIndexOf('/')+1));
+    });
+    direct.slice().sort(function(a,b){return a.title.localeCompare(b.title)}).forEach(function(n){
+      if(untendedOnly&&!isUntended(n))return;
+      h+=noteRow(n,level+1);
+    });
+    return h;
+  }
+  function noteRow(n,level){
+    return '<div class="row'+(isUntended(n)?' untended':'')+'" role="treeitem" aria-level="'+level+'" aria-selected="'+(sel.type==='note'&&sel.id===n.id?'true':'false')+'" data-kind="note" data-id="'+n.id+'" draggable="true" tabindex="-1" style="padding-left:'+(4+level*14)+'px" title="'+esc(n.path)+(isUntended(n)?' (untended: does not say what it is)':'')+'">'
+      +'<span class="spacer"></span>'+noteIcon(n)+'<span class="lbl">'+esc(n.title)+'</span>'
+      +'<button class="more" tabindex="-1" aria-label="Note actions for '+esc(n.title)+'" data-more="1">⋯</button></div>';
+  }
+  function renderTree(){
+    var tree=$('#tree'), keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.row');
+    var keepKey=keep?(keep.dataset.kind+':'+(keep.dataset.id||keep.dataset.path)):null;
+    tree.innerHTML=folderRow('',1,'All notes');
+    var un=notes.filter(isUntended).length, pill=$('#untendedPill');
+    pill.innerHTML='<span>Untended</span><span class="n">'+un+'</span>';
+    pill.setAttribute('aria-pressed',untendedOnly?'true':'false');
+    var rows=tree.querySelectorAll('.row'), focus=null;
+    rows.forEach(function(r){var k=r.dataset.kind+':'+(r.dataset.id||r.dataset.path);if(keepKey===k)focus=r});
+    if(!focus)focus=tree.querySelector('.row[aria-selected="true"]')||rows[0];
+    if(focus){focus.tabIndex=0; if(keepKey&&document.activeElement===document.body)focus.focus()}
+    var ni=$('#newName'); if(ni){ni.focus()}
+  }
+
+  /* ---------- note pane ---------- */
+  function renderMain(){
+    var m=$('#main');
+    if(sel.type==='folder'){
+      var p=sel.id, inF=notesIn(p,true), un=inF.filter(isUntended);
+      m.innerHTML='<div class="crumbs">'+crumbs(p||'(top level)',false)+'</div><div class="title"><h2>'+esc(p?nameOf(p):'All notes')+'</h2><span class="chip">'+inF.length+' notes</span>'+(un.length?'<span class="chip un">'+un.length+' untended</span>':'')+'</div>'
+        +'<p class="truth">This folder is only a place. Nothing about the notes in it depends on its name.</p>'
+        +(un.length?'<div class="actions"><button class="btn" data-act="tend-folder" data-path="'+esc(p)+'">Tend '+un.length+' untended here…</button></div>':'')
+        +'<ul class="back">'+inF.map(function(n){return '<li>'+(n.kind===null?'<span class="chip un">untended</span>':'<span class="chip">'+KIND[n.kind]+'</span>')+'<a class="lnk" href="#" data-open="'+n.id+'">'+esc(n.title)+'</a><span class="p">'+esc(n.path)+'</span></li>'}).join('')+'</ul>';
+      return;
+    }
+    var n=get(sel.id); if(!n){m.innerHTML='';return}
+    var fm=n.kind||n.project?'---\n'+(n.kind?'type: '+n.kind+'\n':'')+(n.project?'project: '+n.project+'\n':'')+'---\n':'(no frontmatter)';
+    var body='# '+n.title+'\n\n'+n.out.map(function(l){return lineFor(n,l)}).join('\n');
+    var inb=inboundOf(n.id);
+    m.innerHTML='<div class="crumbs">'+crumbs(n.path,true)+'</div>'
+      +'<div class="title"><h2>'+esc(n.title)+'</h2>'
+      +(n.kind===null?'<span class="chip un">'+ICON.untended.replace('class="ico"','')+'Untended</span>':'<span class="chip">'+noteIcon(n).replace('class="ico"','')+KIND[n.kind]+'</span>')
+      +(n.project?'<span class="chip proj">project: '+esc(n.project)+'</span>':'')+'</div>'
+      +'<p class="truth">'+(n.kind===null
+        ? 'It sits in <code>'+esc(dirOf(n.path)||'top level')+'/</code>, and that tells the app nothing. It does not say what it is or how it relates, so it waits to be tended.'
+        : 'It is a <b>'+KIND[n.kind]+'</b> because the file says so (<code>type: '+n.kind+'</code>). The folder <code>'+esc(dirOf(n.path)||'top level')+'/</code> is only where it sits.')+'</p>'
+      +'<div class="actions"><button class="btn primary" data-act="move" data-id="'+n.id+'">Move to…</button>'+(n.kind===null?'<button class="btn" data-act="tend" data-id="'+n.id+'">Tend…</button>':'')+'</div>'
+      +'<h3>Frontmatter</h3><pre class="fm">'+esc(fm)+'</pre>'
+      +'<h3>Text</h3><pre class="fm" style="background:var(--bg)">'+esc(body)+'</pre>'
+      +'<h3>Linked from</h3>'+(inb.length?'<ul class="back">'+inb.map(function(x){return '<li><a class="lnk" href="#" data-open="'+x.n.id+'">'+esc(x.n.title)+'</a><span class="p">'+esc(x.n.path)+'</span></li>'}).join('')+'</ul>':'<p class="hint">Nothing links here yet.</p>');
+  }
+  function crumbs(p,leafIsFile){
+    var parts=p.split('/');
+    return parts.map(function(s,i){return '<span class="'+(i===parts.length-1?'leaf':'')+'">'+esc(s)+'</span>'}).join('<span class="sep">/</span>');
+  }
+
+  /* ---------- plan a move ---------- */
+  function planMove(id,destDir){
+    var n=get(id), newPath=(destDir?destDir+'/':'')+nameOf(n.path), over={}; over[id]=newPath;
+    var plan={n:n,destDir:destDir,newPath:newPath,err:null,files:[],wiki:[],self:[]};
+    if(dirOf(n.path)===destDir){plan.err='It is already in that folder.';return plan}
+    if(notes.some(function(x){return x.path===newPath})) plan.err='A file named '+nameOf(n.path)+' is already in '+(destDir||'the top level')+'. Rename one of them first.';
+    notes.forEach(function(x){
+      var edits=[];
+      x.out.forEach(function(l){
+        if(l.to!==id&&x.id!==id)return;
+        var before=lineFor(x,l), after=lineFor(x,l,over);
+        if(l.to===id&&x.id!==id&&l.style==='wiki'){plan.wiki.push(x);return}
+        if(before!==after)edits.push({before:before,after:after});
+      });
+      if(edits.length){ if(x.id===id) plan.self=edits; else plan.files.push({n:x,edits:edits}); }
+    });
+    return plan;
+  }
+  function applyMove(plan){
+    lastMove={id:plan.n.id,from:plan.n.path,to:plan.newPath};
+    plan.n.path=plan.newPath;
+    var d=dirOf(plan.newPath); while(d){open[d]=1;d=dirOf(d)} open['']=1;
+    sel={type:'note',id:plan.n.id};
+  }
+
+  /* ---------- dialogs ---------- */
+  function foldersWithRoot(){return ['' ].concat(allFolders())}
+  function folderRowsPick(excl,chosen){
+    return foldersWithRoot().map(function(f){
+      var depth=f?f.split('/').length:0, here=(f===excl);
+      return '<li role="radio" tabindex="0" data-dest="'+esc(f)+'" aria-checked="'+(chosen===f?'true':'false')+'"'+(here?' aria-disabled="true"':'')+' style="padding-left:'+(10+depth*16)+'px">'+ICON.folder.replace('class="ico"','')+esc(f?f.slice(f.lastIndexOf('/')+1):'All notes (top level)')+(here?'<span class="here">here</span>':'')+'</li>';
+    }).join('');
+  }
+  function renderDialog(){
+    var host=$('#app'), old=host.querySelector('.scrim'); if(old)old.remove();
+    if(!dlg)return;
+    var h='';
+    if(dlg.stage==='pick'){
+      var n=get(dlg.id);
+      h='<h2>Move “'+esc(n.title)+'” to…</h2>'
+       +'<div class="mv"><span class="box">'+esc(n.path)+'</span></div>'
+       +'<ul class="pick" role="radiogroup" aria-label="Destination folder">'+folderRowsPick(dirOf(n.path),dlg.dest)+'</ul>'
+       +'<div class="inl"><input id="pickNew" placeholder="Or a new folder, such as archive/2026" aria-label="New destination folder" value="'+esc(dlg.newName||'')+'"><button class="btn small" data-act="pick-new">Use this</button></div>'
+       +(dlg.err?'<div class="note warn">'+esc(dlg.err)+'</div>':'')
+       +'<div class="foot"><span class="grow hint">Next you see exactly what would change. Nothing is written yet.</span><button class="btn" data-act="cancel">Cancel</button><button class="btn primary" data-act="to-preview"'+(dlg.dest===undefined?' disabled':'')+'>Preview the move</button></div>';
+    } else if(dlg.stage==='preview'){
+      var p=planMove(dlg.id,dlg.dest), nn=p.n, nlinks=p.files.reduce(function(a,f){return a+f.edits.length},0)+p.self.length;
+      h='<h2>Move “'+esc(nn.title)+'”</h2>'
+       +'<div class="mv"><span class="box">'+esc(nn.path)+'</span><span class="arrow">→</span><span class="box to">'+esc(p.newPath)+'</span></div>'
+       +(p.err?'<div class="note warn">'+esc(p.err)+'</div>':'')
+       +'<div class="note"><b>Only the path changes.</b> '+(nn.kind===null?'It stays untended: ':'It stays a '+KIND[nn.kind]+': ')+'its type, project, tags and text are not touched.'+(dlg.dest&&nn.kind===null?' Being in <code>'+esc(dlg.dest)+'/</code> does not tend it.':'')+'</div>'
+       +(nlinks?'<h3>'+nlinks+' link'+(nlinks===1?'':'s')+' to fix in '+(p.files.length+(p.self.length?1:0))+' note'+((p.files.length+(p.self.length?1:0))===1?'':'s')+'</h3>':'<h3>No links to fix</h3>')
+       +p.files.map(function(f){return '<div class="diff"><div class="f">'+esc(f.n.path)+'<span>links to it</span></div>'+f.edits.map(function(e){return '<div class="ln del">'+esc(e.before)+'</div><div class="ln add">'+esc(e.after)+'</div>'}).join('')+'</div>'}).join('')
+       +(p.self.length?'<div class="diff"><div class="f">'+esc(nn.path)+'<span>its own relative links</span></div>'+p.self.map(function(e){return '<div class="ln del">'+esc(e.before)+'</div><div class="ln add">'+esc(e.after)+'</div>'}).join('')+'</div>':'')
+       +(p.wiki.length?'<p class="hint"><b>'+p.wiki.length+' <code>[[wiki]]</code> link'+(p.wiki.length===1?'':'s')+' need no change</b> (they match by name): '+p.wiki.map(function(x){return esc(x.title)}).join(', ')+'.</p>':'')
+       +'<p class="hint">Order of writes: the new file, then the links, then the old file is removed. Undo puts it all back.</p>'
+       +'<div class="foot"><span class="grow"></span><button class="btn" data-act="back-pick">Back</button><button class="btn" data-act="cancel">Cancel</button><button class="btn primary" data-act="do-move"'+(p.err?' disabled':'')+'>Move'+(nlinks?' and fix '+nlinks+' link'+(nlinks===1?'':'s'):'')+'</button></div>';
+    } else if(dlg.stage==='tend'){
+      var list=dlg.ids.map(get), first=list[0];
+      h='<h2>Tend '+list.length+' note'+(list.length===1?'':'s')+'</h2>'
+       +'<p class="hint" style="margin:0">Say what '+(list.length===1?'it is':'they are')+'. Only metadata is written. '+(list.length===1?'It stays':'They stay')+' where '+(list.length===1?'it is':'they are')+'.</p>'
+       +'<ul class="back">'+list.map(function(x){return '<li><span class="chip un">untended</span><b>'+esc(x.title)+'</b><span class="p">'+esc(x.path)+'</span></li>'}).join('')+'</ul>'
+       +'<div class="inl"><label for="tendType">It is a</label><select id="tendType"><option value="person">Person</option><option value="meeting">Meeting</option><option value="topic">Topic</option><option value="task">Task</option><option value="note" selected>Plain note (just a note)</option></select>'
+       +'<label for="tendProj">in project</label><input type="text" id="tendProj" list="projs" placeholder="optional"><datalist id="projs"><option value="Website relaunch"><option value="Tax 2026"></datalist></div>'
+       +'<h3>What is written</h3><div class="diff"><div class="f">'+esc(first.path)+'<span>'+(list.length>1?'and '+(list.length-1)+' more, the same':'adds a frontmatter block')+'</span></div><div class="ln add" id="tendPreview"></div></div>'
+       +'<div class="foot"><span class="grow hint">Choosing Plain note writes <code>type: note</code>, so it stops asking.</span><button class="btn" data-act="cancel">Cancel</button><button class="btn primary" data-act="do-tend">Write to '+list.length+' note'+(list.length===1?'':'s')+'</button></div>';
+    }
+    var s=document.createElement('div'); s.className='scrim'; s.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="Dialog">'+h+'</div>';
+    host.appendChild(s);
+    if(dlg.stage==='tend')updateTendPreview();
+    var f=s.querySelector('.pick li[aria-checked="true"]')||s.querySelector('select,input,button.primary'); if(f&&f.focus)f.focus();
+  }
+  function updateTendPreview(){
+    var t=$('#tendType'), p=$('#tendProj'); if(!t)return;
+    $('#tendPreview').textContent='---\ntype: '+t.value+(p.value.trim()?'\nproject: '+p.value.trim():'')+'\n---';
+  }
+
+  /* ---------- menus and toast ---------- */
+  function showMenu(btn){
+    closeMenu();
+    var row=btn.closest('.row'), app=$('#app').getBoundingClientRect(), r=btn.getBoundingClientRect();
+    var m=document.createElement('div'); m.className='menu'; m.setAttribute('role','menu'); m.id='menu';
+    var items=[];
+    if(row.dataset.kind==='note'){
+      var n=get(row.dataset.id);
+      items.push(['move','Move to…','m',n.id]);
+      if(isUntended(n))items.push(['tend','Tend…','',n.id]);
+      items.push(['open','Open','Enter',n.id]);
+    } else {
+      var p=row.dataset.path, un=notesIn(p,true).filter(isUntended).length;
+      items.push(['newin','New folder inside','',p]);
+      if(un)items.push(['tend-folder','Tend '+un+' untended here…','',p]);
+      items.push(['x','Rename folder…','later']); items.push(['x','Move folder…','later']);
+    }
+    m.innerHTML=items.map(function(i){return '<button role="menuitem" data-m="'+i[0]+'" data-arg="'+esc(i[3]===undefined?'':i[3])+'"'+(i[0]==='x'?' disabled':'')+'>'+i[1]+(i[2]?'<small>'+i[2]+'</small>':'')+'</button>'}).join('');
+    $('#app').appendChild(m);
+    m.style.left=Math.max(8,Math.min(r.left-app.left-190,app.width-250))+'px';
+    m.style.top=(r.bottom-app.top+4)+'px';
+    menu=m; var b=m.querySelector('button:not([disabled])'); if(b)b.focus();
+  }
+  function closeMenu(){if(menu){menu.remove();menu=null}}
+  function say(msg,undo){
+    if(toast)toast.remove();
+    var t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status');
+    t.innerHTML='<span>'+msg+'</span>'+(undo?'<button data-act="undo">Undo</button>':'');
+    $('#app').appendChild(t); toast=t;
+    setTimeout(function(){if(toast===t){t.remove();toast=null}},7000);
+  }
+
+  /* ---------- actions ---------- */
+  function startMove(id,dest){dlg={stage:dest===undefined?'pick':'preview',id:id,dest:dest,fromDrag:dest!==undefined};renderDialog()}
+  function render(){renderTree();renderMain();renderDialog()}
+  function makeFolder(name){
+    name=name.trim().replace(/^\/+|\/+$/g,'');
+    if(!name)return 'Give the folder a name.';
+    if(/[\\:*?"<>|]/.test(name))return 'A folder name cannot contain \\ : * ? " < > |';
+    var full=(newIn?newIn+'/':'')+name;
+    if(allFolders().indexOf(full)>=0)return 'A folder named '+full+' is already there.';
+    userFolders.push(full); var d=full; while(d){open[d]=1;d=dirOf(d)}
+    sel={type:'folder',id:full}; return '';
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(menu&&!t.closest('#menu'))closeMenu();
+    var mi=t.closest('[data-m]');
+    if(mi&&!mi.disabled){
+      var a=mi.dataset.m, arg=mi.dataset.arg; closeMenu();
+      if(a==='move')startMove(arg); else if(a==='tend'){dlg={stage:'tend',ids:[arg]};renderDialog()}
+      else if(a==='open'){sel={type:'note',id:arg};render()}
+      else if(a==='newin'){newIn=arg;open[arg]=1;newErr='';render()}
+      else if(a==='tend-folder'){dlg={stage:'tend',ids:notesIn(arg,true).filter(isUntended).map(function(n){return n.id})};renderDialog()}
+      return;
+    }
+    var more=t.closest('[data-more]'); if(more){e.stopPropagation();showMenu(more);return}
+    var o=t.closest('[data-open]'); if(o){e.preventDefault();sel={type:'note',id:o.dataset.open};render();return}
+    var act=t.closest('[data-act]');
+    if(act){
+      var k=act.dataset.act;
+      if(k==='move'){startMove(act.dataset.id)}
+      else if(k==='tend'){dlg={stage:'tend',ids:[act.dataset.id]};renderDialog()}
+      else if(k==='tend-folder'){dlg={stage:'tend',ids:notesIn(act.dataset.path,true).filter(isUntended).map(function(n){return n.id})};renderDialog()}
+      else if(k==='cancel'){dlg=null;renderDialog()}
+      else if(k==='back-pick'){dlg.stage='pick';renderDialog()}
+      else if(k==='to-preview'){if(dlg.dest!==undefined){dlg.stage='preview';renderDialog()}}
+      else if(k==='pick-new'){
+        var v=($('#pickNew').value||'').trim().replace(/^\/+|\/+$/g,'');
+        if(!v){dlg.err='Type a folder name first.';renderDialog();return}
+        if(/[\\:*?"<>|]/.test(v)){dlg.err='A folder name cannot contain \\ : * ? " < > |';renderDialog();return}
+        if(allFolders().indexOf(v)<0)userFolders.push(v);
+        dlg.dest=v;dlg.err='';dlg.stage='preview';renderDialog();
+      }
+      else if(k==='do-move'){
+        var plan=planMove(dlg.id,dlg.dest); if(plan.err)return;
+        var nl=plan.files.reduce(function(a,f){return a+f.edits.length},0)+plan.self.length;
+        applyMove(plan); dlg=null; render();
+        say('Moved “'+esc(plan.n.title)+'” to '+esc(dirOf(plan.newPath)||'the top level')+(nl?'. '+nl+' link'+(nl===1?'':'s')+' fixed.':'.'),true);
+      }
+      else if(k==='do-tend'){
+        var ty=$('#tendType').value, pj=$('#tendProj').value.trim();
+        dlg.ids.forEach(function(id){var n=get(id);n.kind=ty;if(pj)n.project=pj});
+        var c=dlg.ids.length; dlg=null; render();
+        say('Wrote '+(ty==='note'?'type: note':'type: '+ty)+' to '+c+' note'+(c===1?'':'s')+'. Nothing moved.');
+      }
+      else if(k==='undo'&&lastMove){get(lastMove.id).path=lastMove.from;sel={type:'note',id:lastMove.id};lastMove=null;if(toast){toast.remove();toast=null}render()}
+      return;
+    }
+    var pk=t.closest('.pick li');
+    if(pk&&dlg&&dlg.stage==='pick'&&pk.getAttribute('aria-disabled')!=='true'){dlg.dest=pk.dataset.dest;dlg.err='';renderDialog();return}
+    var row=t.closest('#tree .row');
+    if(row){
+      if(row.dataset.kind==='folder'){
+        var p=row.dataset.path;
+        if(t.closest('[data-chev]')){open[p]=!open[p]}
+        else{sel={type:'folder',id:p};open[p]=true}
+        render();
+      } else {sel={type:'note',id:row.dataset.id};render()}
+      var r2=document.querySelector('#tree .row[aria-selected="true"]'); if(r2){r2.tabIndex=0;r2.focus()}
+      return;
+    }
+    if(t.closest('#newFolder')){newIn=sel.type==='folder'?sel.id:(sel.type==='note'?dirOf(get(sel.id).path):'');open[newIn]=true;newErr='';render();return}
+    if(t.closest('#untendedPill')){untendedOnly=!untendedOnly;render();return}
+  });
+  document.addEventListener('change',function(e){if(e.target.id==='tendType')updateTendPreview()});
+  document.addEventListener('input',function(e){if(e.target.id==='tendProj')updateTendPreview()});
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if(e.key==='Escape'){
+      if(menu){closeMenu();return}
+      if(dlg){dlg=null;renderDialog();return}
+      if(newIn!==null){newIn=null;newErr='';render();return}
+    }
+    if(t.id==='newName'&&e.key==='Enter'){
+      var err=makeFolder(t.value); if(err){newErr=err;renderTree();return}
+      var p=sel.id; newIn=null;newErr='';render(); say('Made folder <b>'+esc(p)+'</b>. It is empty, so it is kept only while it holds a file.'); return;
+    }
+    if(t.id==='pickNew'&&e.key==='Enter'){e.preventDefault();var b=document.querySelector('[data-act="pick-new"]');if(b)b.click();return}
+    if(menu){
+      var bs=[].slice.call(menu.querySelectorAll('button:not([disabled])')), i=bs.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length].focus()}
+      if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}
+      return;
+    }
+    if(t.matches&&t.matches('.pick li')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();return}
+    var row=t.closest&&t.closest('#tree .row'); if(!row||t.id==='newName')return;
+    var rows=[].slice.call(document.querySelectorAll('#tree .row')), i2=rows.indexOf(row);
+    function go(j){if(rows[j]){rows.forEach(function(r){r.tabIndex=-1});rows[j].tabIndex=0;rows[j].focus()}}
+    if(e.key==='ArrowDown'){e.preventDefault();go(i2+1)}
+    else if(e.key==='ArrowUp'){e.preventDefault();go(i2-1)}
+    else if(e.key==='ArrowRight'&&row.dataset.kind==='folder'){e.preventDefault();if(!open[row.dataset.path]){open[row.dataset.path]=true;render()}else go(i2+1)}
+    else if(e.key==='ArrowLeft'&&row.dataset.kind==='folder'){e.preventDefault();if(open[row.dataset.path]){open[row.dataset.path]=false;render()}}
+    else if(e.key==='Enter'){e.preventDefault();row.click()}
+    else if((e.key==='m'||e.key==='M')&&row.dataset.kind==='note'){e.preventDefault();startMove(row.dataset.id)}
+  });
+
+  /* drag and drop: a drop only opens the preview */
+  var dragId=null;
+  var treeEl=$('#tree'), wrapEl=$('#treeWrap');
+  function folderOfTarget(el){var r=el.closest&&el.closest('#tree .row[data-kind="folder"]');return r}
+  treeEl.addEventListener('dragstart',function(e){
+    var r=e.target.closest('.row[data-kind="note"]'); if(!r){e.preventDefault();return}
+    dragId=r.dataset.id; e.dataTransfer.setData('text/plain',dragId); e.dataTransfer.effectAllowed='move';
+    r.classList.add('drag'); wrapEl.dataset.drag='1';
+  });
+  treeEl.addEventListener('dragend',function(){
+    dragId=null; wrapEl.dataset.drag='0';
+    treeEl.querySelectorAll('.drag,.drop,.nodrop').forEach(function(x){x.classList.remove('drag','drop','nodrop')});
+  });
+  treeEl.addEventListener('dragover',function(e){
+    var r=folderOfTarget(e.target); if(!r||!dragId)return;
+    var here=dirOf(get(dragId).path)===r.dataset.path;
+    treeEl.querySelectorAll('.drop,.nodrop').forEach(function(x){if(x!==r)x.classList.remove('drop','nodrop')});
+    r.classList.add(here?'nodrop':'drop'); r.classList.remove(here?'drop':'nodrop');
+    if(!here){e.preventDefault();e.dataTransfer.dropEffect='move'}
+  });
+  treeEl.addEventListener('dragleave',function(e){
+    var r=folderOfTarget(e.target); if(r&&!r.contains(e.relatedTarget))r.classList.remove('drop','nodrop');
+  });
+  treeEl.addEventListener('drop',function(e){
+    var r=folderOfTarget(e.target); if(!r||!dragId)return; e.preventDefault();
+    var id=dragId, dest=r.dataset.path; treeEl.querySelectorAll('.drop,.nodrop,.drag').forEach(function(x){x.classList.remove('drop','nodrop','drag')});
+    wrapEl.dataset.drag='0'; dragId=null;
+    if(dirOf(get(id).path)===dest)return;
+    startMove(id,dest);
+  });
+
+  render();
+})();
+</script>
