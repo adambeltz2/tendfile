@@ -350,10 +350,13 @@ test('a very large folder shows a capped note list with a Show more button, and 
   for (let i = 0; i < 650; i++) files[`bulk/note-${String(i).padStart(4, '0')}.md`] = `Note number ${i}\n`;
   await openVault(page, files);
   await nav(page, 'Notes').click();
-  await expect(page.locator('.note-item')).toHaveCount(300);
-  await expect(page.locator('#note-list')).toContainText('Showing 300 of 650 notes');
+  // A big folder starts with its folders closed; opening the one folder lists its notes, 300 rows at a time.
+  await expect(page.locator('.note-item')).toHaveCount(0);
+  await page.locator('[data-tree-folder="bulk"]').click();
+  await expect(page.locator('.note-item')).toHaveCount(299);
+  await expect(page.locator('#note-list')).toContainText('Showing 300 of 651 rows');
   await page.getByRole('button', { name: 'Show 300 more' }).click();
-  await expect(page.locator('.note-item')).toHaveCount(600);
+  await expect(page.locator('.note-item')).toHaveCount(599);
   await page.locator('#note-filter').fill('0649');
   await expect(page.locator('.note-item')).toHaveCount(1);
   // The open note stays in the list even when it sorts beyond the limit.

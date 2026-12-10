@@ -1176,3 +1176,22 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .more-foot { display: flex; flex-direction: column; gap: 6px; padding: 6px 2px 2px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12.5px; }
 .more-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .more-links a, .more-links .link { color: var(--mute); display: inline-block; padding: 7px 0; }
+
+/* The folder tree in the Notes list: one row per folder or note, indented by level. */
+.tree-tools { margin: 0 0 6px; }
+.tree-untended[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tree-untended .n { font-weight: 600; margin-left: 2px; }
+.tree { display: flex; flex-direction: column; gap: 1px; }
+.nrow { display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px calc(6px + (var(--lv, 1) - 1) * 14px); border-radius: var(--r-xs); cursor: pointer; min-width: 0; }
+.nrow:hover { background: var(--soft); }
+.nrow:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.tfolder { font-weight: 600; }
+.tfolder .tname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tfolder .tcount { color: var(--mute); font-size: 12px; font-weight: 400; }
+.tfolder.tbare { color: var(--mute); font-weight: 400; }
+.tchev { flex: none; transition: transform 0.12s; }
+.tfolder[aria-expanded='true'] .tchev { transform: rotate(90deg); }
+.tfold { flex: none; color: var(--mute); }
+.tnote { padding-left: calc(6px + 18px + (var(--lv, 1) - 1) * 14px); }
+.tnote.untended .note-title { font-style: italic; }
+.tnote.untended .kind { stroke-dasharray: 2 1.6; }

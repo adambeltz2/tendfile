@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.90.0] - 2026-12-10
+
+### Added
+- **The Notes list is a folder tree.** The Folders arrangement now shows folders as a tree, as in a file explorer, with the number of notes in each folder (empty folders too, as 0). Click a folder, or press Left and Right, to close and open it; which folders are open is remembered, a small vault starts fully open and a large one closed, and the folders above the open note open themselves. Up, Down, Home and End move through the rows and Enter opens a note. An **Untended** button shows only the notes that do not say what they are (no `type:`), with the folders that hold them; those notes are in italics with a dashed icon. The tree only reads where files sit and writes nothing. Searching, a `project:` term and the other sorts still give the flat list.
+
 ## [2.89.0] - 2026-12-10
 
 ### Added

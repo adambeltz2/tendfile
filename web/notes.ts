@@ -8,6 +8,7 @@ import { freePath } from '../src/templates';
 import { bestLinkTarget } from '../src/fixes';
 import { addFrontmatterListItem, setFrontmatterField, setProjects, titleFrontmatter } from '../src/frontmatter';
 import { kindIcon } from './kind-icon';
+import { hooks as treeHooks, treeHtml } from './folder-tree';
 import { pinnedNotes as pinned } from '../src/pins';
 import { dropboxPath, fullPath } from '../src/filepath';
 import { localDateOf } from '../src/dates';
@@ -586,14 +587,18 @@ export function listHtml(): string {
   const groups = groupNotes(all, notes.sort, today());
   let h = '';
   const sorter = `<label class="sr" for="note-sort">Arrange the list</label><select id="note-sort" class="inp note-sort" title="Arrange the list">${NOTE_SORTS.map(([id, label]) => `<option value="${id}"${notes.sort === id ? ' selected' : ''}>${label}</option>`).join('')}</select>`;
-  if (!q && notes.sort === 'folders') {
+  const asTree = !q && !scopes.length && notes.sort === 'folders';
+  if (asTree) {
     const pins = pinnedNotes();
     const recent = [...idxNotes()]
       .sort((a, b) => b.mtime - a.mtime)
       .slice(0, 5)
       .filter((n) => !pins.includes(n));
     if (pins.length) h += `<div class="folder mono">Pinned</div>${pins.map((n) => noteBtn(n.path, n.title, 'item note-quick')).join('')}`;
+    // The folders are a tree you open and close; a filter, a project: term or another sort gives a flat list instead.
+    h += `<div class="folder mono">Folders</div>${treeHtml()}`;
     if (recent.length) h += `<div class="folder mono">Recent</div>${recent.map((n) => noteBtn(n.path, n.title, 'item note-quick')).join('')}`;
+    return `<div class="note-sortbar">${sorter}<span class="small muted note-total">${all.length} note${all.length === 1 ? '' : 's'}</span></div>${h}`;
   }
   let count = 0;
   let sawOpen = false;
@@ -620,6 +625,8 @@ export function listHtml(): string {
   h = `<div class="note-sortbar">${sorter}<span class="small muted note-total">${all.length} note${all.length === 1 ? '' : 's'}${q ? ' match' : ''}</span></div>${h}`;
   return h;
 }
+
+treeHooks.list = listHtml;
 
 /** "320 words · 1 min read" for the open note, from what is in the editor. */
 function statsText(): string {

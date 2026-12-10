@@ -148,3 +148,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 Folders, `status` and `active` can be changed at any time in any editor. The app reads them as they are and never assumes a location or an archive means a task is finished: an open task shows wherever it lives. Apply this to every new view and filter: decide by the task's own state, not by where its file sits.
 - [FEATURE] An "Untended" chip in a note's header (with one-click type choices) so a note opened from anywhere shows it still needs tending. Affected: `web/notes.ts`, `src/note-kind.ts`.
 - [DEBT] Link by folder path (`[[projects/site]]`) does not resolve to that folder's `index.md`; only `[[site]]` (its folder name as title) does. Affected: `src/index.ts` link resolution.
+- [FEATURE] A folder's ⋯ menu in the Notes tree, with "Tend N untended here…" (from `docs/mockups-folders.html`). Affected: `web/folder-tree.ts`, `src/tend.ts`.
+- [FEATURE] A phone sheet for folders (jump to a folder, then back to the list). Today the full-screen phone list is the tree, so this is only needed if the tree gets long. Affected: `web/folder-tree.ts`, `web/app.css`.
+- [DEBT] The folder icon in the tree and the project icon look alike at 14px. Compare them on a phone and make one clearly different (shape, not colour). Affected: `web/folder-tree.ts`, `web/kind-icon.ts`.

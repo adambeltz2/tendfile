@@ -103,9 +103,9 @@ Decisions (from the mockup):
 4. Metadata decides: kind, task files, topics, journal and project membership read metadata only;
    the Inbox lists untended notes; Keep as a note writes `type: note`; Tend one or many notes;
    the acceptance test above as a browser spec.
-5. `createFolder` in the storage contract and adapters, and empty folders in the index.
-6. The read-only folder tree on the left of Notes (counts, Untended filter, remembered open
-   folders, keyboard, phone sheet).
+5. **Done in 2.89.0:** `createFolder` in the storage contract and adapters, and empty folders in the index.
+6. **Done in 2.90.0:** the read-only folder tree in the Notes list (counts, Untended filter,
+   remembered open folders, keyboard; on a phone the full-screen list is the tree).
 7. Move and New folder from the tree (drag preview, Move to… picker, Undo).
 8. Later: rename and move folder (`src/folder-move.ts`).
 

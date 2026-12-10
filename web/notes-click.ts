@@ -30,9 +30,11 @@ import {
   restoreVersion,
   save,
 } from './notes';
+import { treeClick } from './folder-tree';
 
 /** Everything pressed in the Notes screen (the editor's header, the panels, the list): one switch on what was clicked. Returns true when it handled the click. */
 export async function click(target: HTMLElement): Promise<boolean> {
+  if (treeClick(target)) return true;
   const item = target.closest<HTMLElement>('[data-note]')?.dataset.note;
   if (item) {
     await openNote(item);
