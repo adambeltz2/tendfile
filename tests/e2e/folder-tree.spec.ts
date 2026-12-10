@@ -155,4 +155,69 @@ test.describe('the folder tree in Notes', () => {
     await expect(page.locator('#note-list .tree')).toHaveCount(0);
     await expect(page.locator('#note-list [data-note="people/Ken Moore.md"]')).toBeVisible();
   });
+
+  test('New folder makes a real folder, opens it in the tree, and writes no file', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    const before = (await listFiles(page, dir)).sort();
+    await openNotes(page);
+    await page.getByRole('button', { name: 'New folder' }).click();
+    await expect(page.locator('#tree-new-name')).toBeFocused();
+    await page.locator('#tree-new-name').fill('archive/2026');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#note-list .tree-said')).toContainText('Made the folder archive/2026/. Nothing was written inside it.');
+    await expect(folder(page, 'archive')).toBeVisible();
+    await expect(folder(page, 'archive/2026').locator('.tcount')).toHaveText('0');
+    expect((await listFiles(page, dir)).sort()).toEqual(before);
+    // It is a real folder, so a fresh scan of the folder still shows it.
+    await rescanApp(page);
+    await openNotes(page);
+    await expect(folder(page, 'archive/2026')).toBeVisible();
+  });
+
+  test('New folder starts with the folder the cursor is on, and says so when a file has the name', async ({ page }) => {
+    await openVault(page, FILES);
+    await openNotes(page);
+    await folder(page, 'projects').click(); // the cursor is now on projects
+    await page.getByRole('button', { name: 'New folder' }).click();
+    await expect(page.locator('#tree-new-name')).toHaveValue('projects/');
+    await page.locator('#tree-new-name').fill('loose.md');
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.locator('#note-list [role=alert]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tree-new-name')).toHaveCount(0);
+  });
+
+  test('dragging a note onto a folder opens the Move preview and moves nothing until it is confirmed; Undo moves it back', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    const before = (await listFiles(page, dir)).sort();
+    await openNotes(page);
+    await tree(page).locator('[data-note="people/Ken Moore.md"]').dragTo(folder(page, 'projects/site'));
+    const dialog = page.getByRole('dialog', { name: 'Move note' });
+    await expect(dialog).toContainText('Ken Moore');
+    await expect(dialog).toContainText('projects/site/');
+    expect((await listFiles(page, dir)).sort()).toEqual(before); // the preview writes nothing
+    await dialog.getByRole('button', { name: /^Move to/ }).click();
+    await expect(page.locator('.snack')).toContainText('Moved');
+    expect((await listFiles(page, dir)).sort()).toContain('projects/site/Ken Moore.md');
+    expect(await readFile(page, dir, 'projects/site/Ken Moore.md')).toBe(FILES['people/Ken Moore.md']);
+    await page.locator('.snack').getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(async () => (await listFiles(page, dir)).sort()).toEqual(before);
+    expect(await readFile(page, dir, 'people/Ken Moore.md')).toBe(FILES['people/Ken Moore.md']);
+  });
+
+  test('dropping a note on the folder it is already in does nothing', async ({ page }) => {
+    await openVault(page, FILES);
+    await openNotes(page);
+    await tree(page).locator('[data-note="people/Ken Moore.md"]').dragTo(folder(page, 'people'));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('the m key on a note in the tree opens Move to…', async ({ page }) => {
+    await openVault(page, FILES);
+    await openNotes(page);
+    await tree(page).locator('[data-note="loose.md"]').focus();
+    await page.keyboard.press('m');
+    await expect(page.locator('#mv-dest')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Move note' })).toContainText('Loose');
+  });
 });

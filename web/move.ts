@@ -19,11 +19,13 @@ export const mv = {
   timer: 0,
 };
 
-export async function openMove(path: string): Promise<void> {
+/** Open the Move dialog for a note. With a folder (a note dropped on a folder in the tree) it goes straight to the preview. */
+export async function openMove(path: string, folder?: string): Promise<void> {
   await flush();
   Object.assign(mv, { path, query: '', plan: undefined, error: '', busy: false });
   render();
-  document.getElementById('mv-dest')?.focus();
+  if (folder !== undefined) choose(folder);
+  else document.getElementById('mv-dest')?.focus();
 }
 
 function close(): void {

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.91.0] - 2026-12-10
+
+### Added
+- **Move and make folders from the folder tree.** Drag a note onto a folder in the Notes tree, or press **M** on a note in it, and the Move preview opens with that folder chosen (the new path, and every link that will be updated); nothing moves until you confirm, and Undo moves it back. A note dropped on the folder it is already in is ignored. **New folder** in the tree makes a real empty folder (it starts with the folder the cursor is on, and `archive/2026` makes both) and writes no file.
+
 ## [2.90.0] - 2026-12-10
 
 ### Added

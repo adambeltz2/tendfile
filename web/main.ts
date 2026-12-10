@@ -13,7 +13,7 @@ import * as menu from './menu';
 import * as move from './move';
 import * as notes from './notes';
 import * as notesClick from './notes-click';
-import { treeKeydown } from './folder-tree';
+import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown } from './folder-tree';
 import * as palette from './palette';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
@@ -669,6 +669,9 @@ app.addEventListener('submit', (e) => {
   } else if (form.matches('[data-cal-add]')) {
     e.preventDefault();
     void screens.calendar?.submitAdd();
+  } else if (form.matches('[data-tree-new-form]')) {
+    e.preventDefault();
+    void createTreeFolder();
   } else if (form.matches('[data-person-add]')) {
     e.preventDefault();
     notes.addPerson();
@@ -704,10 +707,23 @@ app.addEventListener('change', (e) => {
   notes.change(e);
 });
 
-app.addEventListener('dragstart', (e) => screens.calendar?.dragStart(e));
-app.addEventListener('dragover', (e) => screens.calendar?.dragOver(e));
-app.addEventListener('drop', (e) => screens.calendar?.drop(e));
-app.addEventListener('dragend', () => screens.calendar?.dragEnd());
+treeHooks.move = (path, folder) => void move.openMove(path, folder);
+app.addEventListener('dragstart', (e) => {
+  treeDragStart(e);
+  screens.calendar?.dragStart(e);
+});
+app.addEventListener('dragover', (e) => {
+  treeDragOver(e);
+  screens.calendar?.dragOver(e);
+});
+app.addEventListener('drop', (e) => {
+  treeDrop(e);
+  screens.calendar?.drop(e);
+});
+app.addEventListener('dragend', () => {
+  treeDragEnd();
+  screens.calendar?.dragEnd();
+});
 
 // CodeMirror closes its suggestion list while handling Escape, before this page-level handler runs,
 // so note whether one was open at the start of the key press.

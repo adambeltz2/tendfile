@@ -169,6 +169,7 @@ const SHORTCUTS: [string, string][] = [
   ['J and K, then X or E (on Tasks)', 'Move down and up the task list, tick the chosen task (X), or open its note (E)'],
   ['F2', 'Rename the open note'],
   ['Ctrl/Cmd + Shift + M', 'Move the open note to another folder'],
+  ['M (on a note in the folder tree)', 'Move that note to another folder. Dragging a note onto a folder opens the same preview'],
   ['Ctrl/Cmd + Shift + X', 'Toggle X-ray'],
   ['Ctrl/Cmd + Shift + E', 'Explore notes related to the open note'],
   ['Right-click or long-press a note', 'Its actions: open, move, rename, duplicate, pin, copy link, delete'],

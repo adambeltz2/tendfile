@@ -1,8 +1,10 @@
 import { allFolderPaths, ancestorsOf, buildTree, visibleRows, type TreeFolder, type TreeRow } from '../src/folder-tree';
+import { makeFolder } from '../src/folders';
+import { dirname } from '../src/index';
 import { isUntended } from '../src/note-kind';
 import { kindIcon } from './kind-icon';
 import { notes } from './notes-state';
-import { state } from './store';
+import { errorMessage, state } from './store';
 import { esc } from './util';
 
 /**
@@ -17,7 +19,11 @@ const OPEN_ALL_UP_TO = 300;
 export const TREE_PAGE = 300;
 
 /** Set by the Notes screen: draws the whole list again (the tree is part of it). */
-export const hooks = { list: (): string => '' };
+export const hooks = {
+  list: (): string => '',
+  /** Set by the app: opens the Move dialog for a note, straight to the preview when a folder is given. */
+  move: (_path: string, _folder?: string): void => {},
+};
 
 export const treeState = {
   /** The open folders, or undefined while the person has not opened or closed one yet (then the default applies). */
@@ -29,6 +35,13 @@ export const treeState = {
   /** The row that takes the Tab key, and the one to put focus back on after a redraw. */
   focus: '',
   refocus: false,
+  /** The New folder box is open, with what it says about the last try. */
+  creating: false,
+  newError: '',
+  /** What the last New folder did, shown until the next action. */
+  said: '',
+  /** The note being dragged, so a folder can tell a drop is for it. */
+  dragging: '',
 };
 
 function load(): Set<string> | undefined {
@@ -61,6 +74,9 @@ const SVG =
 const CHEVRON = `<svg class="tchev" ${SVG.replace('width="14" height="14"', 'width="12" height="12"')}><path d="M6 4l4 4-4 4"/></svg>`;
 const FOLDER = `<svg class="tfold" ${SVG}><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>`;
 
+/** What the New folder box starts with: the folder the cursor is on, so a folder made there is inside it. */
+let newDraft = '';
+
 const rowKey = (r: TreeRow): string => (r.kind === 'folder' ? `f:${r.folder.path}` : `n:${r.note.path}`);
 
 function rowHtml(r: TreeRow, tab: string): string {
@@ -75,7 +91,7 @@ function rowHtml(r: TreeRow, tab: string): string {
   const n = r.note;
   const un = isUntended(n);
   return (
-    `<div class="item note-item nrow tnote${un ? ' untended' : ''}" role="treeitem" aria-level="${r.level}" data-note="${esc(n.path)}" data-tree-row="${esc(rowKey(r))}" aria-current="${n.path === notes.path}" tabindex="${tab === rowKey(r) ? 0 : -1}" title="${esc(n.title)}"${un ? ' aria-description="Untended: it does not say what it is"' : ''} ${lv}>` +
+    `<div class="item note-item nrow tnote${un ? ' untended' : ''}" draggable="true" role="treeitem" aria-level="${r.level}" data-note="${esc(n.path)}" data-tree-row="${esc(rowKey(r))}" aria-current="${n.path === notes.path}" tabindex="${tab === rowKey(r) ? 0 : -1}" title="${esc(n.title)}"${un ? ' aria-description="Untended: it does not say what it is"' : ''} ${lv}>` +
     `<span class="note-title">${kindIcon(n)}${esc(n.title)}</span></div>`
   );
 }
@@ -102,7 +118,13 @@ export function treeHtml(): string {
     root.untended || treeState.untendedOnly
       ? `<button class="btn small tree-untended" data-tree-untended aria-pressed="${treeState.untendedOnly}" title="Show only the notes that do not say what they are (no type). Open the Inbox to tend them.">Untended <span class="n">${root.untended}</span></button>`
       : '';
-  let h = pill ? `<div class="tree-tools">${pill}</div>` : '';
+  const newBtn = `<button class="btn small" data-tree-new title="Make a folder. Nothing is written inside it.">New folder</button>`;
+  const form = treeState.creating
+    ? `<form class="tree-new row-gap" data-tree-new-form><label class="sr" for="tree-new-name">New folder name</label><input id="tree-new-name" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(newDraft)}"><button type="submit" class="btn small primary">Create</button><button type="button" class="btn small" data-tree-new-cancel>Cancel</button></form>`
+    : '';
+  let h = `<div class="tree-tools">${newBtn}${pill}</div>${form}`;
+  if (treeState.newError) h += `<div class="notice err small" role="alert">${esc(treeState.newError)}</div>`;
+  if (treeState.said) h += `<p class="muted small tree-said" role="status">${esc(treeState.said)}</p>`;
   h += shown.length
     ? `<div class="tree" role="tree" aria-label="Folders and notes">${shown.map((r) => rowHtml(r, tab)).join('')}</div>`
     : `<p class="muted small">${treeState.untendedOnly ? 'Every note says what it is.' : 'No notes yet.'}</p>`;
@@ -146,6 +168,23 @@ export function toggleUntended(): void {
 
 /** A click on a folder row or the Untended pill. Returns true when it handled it. */
 export function treeClick(target: HTMLElement): boolean {
+  if (target.closest('[data-tree-new]')) {
+    treeState.creating = true;
+    treeState.newError = '';
+    treeState.said = '';
+    newDraft = treeState.focus.startsWith('f:') ? `${treeState.focus.slice(2)}/` : '';
+    redraw();
+    const box = document.getElementById('tree-new-name') as HTMLInputElement | null;
+    box?.focus();
+    box?.setSelectionRange(box.value.length, box.value.length);
+    return true;
+  }
+  if (target.closest('[data-tree-new-cancel]')) {
+    treeState.creating = false;
+    treeState.newError = '';
+    redraw();
+    return true;
+  }
   if (target.closest('[data-tree-untended]')) {
     toggleUntended();
     return true;
@@ -163,6 +202,16 @@ export function treeClick(target: HTMLElement): boolean {
  * Home and End go to the ends, Enter or Space opens a note or toggles a folder. Returns true when the key was used.
  */
 export function treeKeydown(e: KeyboardEvent): boolean {
+  if ((e.target as HTMLElement).id === 'tree-new-name') {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      treeState.creating = false;
+      treeState.newError = '';
+      redraw();
+      return true;
+    }
+    return false; // Enter submits the form
+  }
   const row = (e.target as HTMLElement).closest<HTMLElement>('#note-list [role="treeitem"]');
   if (!row || e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...document.querySelectorAll<HTMLElement>('#note-list [role="treeitem"]')];
@@ -205,6 +254,11 @@ export function treeKeydown(e: KeyboardEvent): boolean {
       for (let k = i - 1; k >= 0; k--) if (Number(rows[k]!.getAttribute('aria-level')) < level) return go(rows[k]);
       return true;
     }
+    case 'm':
+      if (folder !== undefined || e.shiftKey || !row.dataset.note) return false;
+      e.preventDefault();
+      hooks.move(row.dataset.note);
+      return true;
     case 'Enter':
     case ' ':
       e.preventDefault();
@@ -214,4 +268,63 @@ export function treeKeydown(e: KeyboardEvent): boolean {
     default:
       return false;
   }
+}
+
+/** Make the folder named in the New folder box, open it in the tree, and say what was (and was not) written. */
+export async function createFolder(): Promise<void> {
+  const { storage, index } = state;
+  const box = document.getElementById('tree-new-name') as HTMLInputElement | null;
+  if (!storage || !index || !box) return;
+  newDraft = box.value;
+  try {
+    const r = await makeFolder(storage, index, box.value);
+    if (!treeState.open) treeState.open = new Set(allFolderPaths(buildTree(index)));
+    for (const a of ancestorsOf(`${r.path}/x`)) treeState.open.add(a);
+    save();
+    treeState.creating = false;
+    treeState.newError = '';
+    treeState.said = r.created ? `Made the folder ${r.path}/. Nothing was written inside it.` : `${r.path}/ is already there.`;
+    treeState.focus = `f:${r.path}`;
+    treeState.refocus = true;
+  } catch (e) {
+    treeState.newError = errorMessage(e);
+  }
+  redraw();
+  if (treeState.newError) document.getElementById('tree-new-name')?.focus();
+}
+
+/* ---------- dragging a note onto a folder ---------- */
+
+export function treeDragStart(e: DragEvent): void {
+  const path = (e.target as HTMLElement).closest<HTMLElement>('#note-list .tnote')?.dataset.note;
+  if (!path || !e.dataTransfer) return;
+  treeState.dragging = path;
+  e.dataTransfer.setData('text/plain', `tree:${path}`);
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+const clearOver = (): void => document.querySelectorAll('#note-list .tfolder.over').forEach((c) => c.classList.remove('over'));
+
+export function treeDragOver(e: DragEvent): void {
+  if (!treeState.dragging) return;
+  const f = (e.target as HTMLElement).closest<HTMLElement>('#note-list [data-tree-folder]');
+  if (!f || f.dataset.treeFolder === dirname(treeState.dragging)) return;
+  e.preventDefault();
+  clearOver();
+  f.classList.add('over');
+}
+
+export function treeDragEnd(): void {
+  treeState.dragging = '';
+  clearOver();
+}
+
+/** A drop only opens the Move preview. Nothing moves until it is confirmed there. */
+export function treeDrop(e: DragEvent): void {
+  const path = treeState.dragging;
+  const f = (e.target as HTMLElement).closest<HTMLElement>('#note-list [data-tree-folder]')?.dataset.treeFolder;
+  treeDragEnd();
+  if (!path || f === undefined || f === dirname(path)) return;
+  e.preventDefault();
+  hooks.move(path, f);
 }

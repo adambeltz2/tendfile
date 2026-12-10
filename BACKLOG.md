@@ -151,3 +151,5 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 - [FEATURE] A folder's ⋯ menu in the Notes tree, with "Tend N untended here…" (from `docs/mockups-folders.html`). Affected: `web/folder-tree.ts`, `src/tend.ts`.
 - [FEATURE] A phone sheet for folders (jump to a folder, then back to the list). Today the full-screen phone list is the tree, so this is only needed if the tree gets long. Affected: `web/folder-tree.ts`, `web/app.css`.
 - [DEBT] The folder icon in the tree and the project icon look alike at 14px. Compare them on a phone and make one clearly different (shape, not colour). Affected: `web/folder-tree.ts`, `web/kind-icon.ts`.
+- [FEATURE] Folder tree: drop a note on a "Top level" target to move it out of every folder (today use Move to… and pick the top level); remove or rename an empty folder; Undo for New folder (the storage contract has no delete-folder yet). Affected: `web/folder-tree.ts`, `src/storage.ts`, `src/folder-move.ts`.
+- [FEATURE] Folder tree: drag a whole folder onto another (needs `src/folder-move.ts` wired to a preview). Affected: `web/folder-tree.ts`, `src/folder-move.ts`.
