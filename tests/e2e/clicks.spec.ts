@@ -92,6 +92,12 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
     expect: '',
   },
   {
+    name: 'Notes, a note in the folder tree',
+    go: async (p) => nav(p, 'Notes').click(),
+    click: '#note-list .tree .note-item',
+    expect: '',
+  },
+  {
     name: 'Search result',
     go: async (p) => {
       await nav(p, 'Search').click();

@@ -13,6 +13,7 @@ import * as menu from './menu';
 import * as move from './move';
 import * as notes from './notes';
 import * as notesClick from './notes-click';
+import { treeKeydown } from './folder-tree';
 import * as palette from './palette';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
@@ -728,6 +729,7 @@ app.addEventListener('dblclick', (e) => void paneResize.dblclick(e));
 app.addEventListener('keydown', (e) => {
   if (state.screen === 'notes' && paneResize.keydown(e)) return;
   if (state.screen === 'notes' && notes.titleKey(e)) return;
+  if (state.screen === 'notes' && treeKeydown(e)) return;
   if (suggest.onKeydown(e)) return;
   if (e.key === 'Escape' && state.modal) {
     newmenu.closeModal();
