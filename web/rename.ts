@@ -140,7 +140,7 @@ export function html(): string {
       h += '<div class="empty">Open a note in Notes and press Rename. Renaming here rewrites every link to it, with a preview first.</div>';
     } else {
       h +=
-        `<div class="fld" style="max-width:26rem"><label for="rn-name">New name</label><div style="display:flex;gap:6px;align-items:center"><input id="rn-name" class="inp" autocomplete="off" spellcheck="false" value="${esc(rn.name)}"${rn.result ? ' disabled' : ''}><span class="mono muted">.md</span></div>` +
+        `<div class="fld" style="max-width:26rem"><label for="rn-name">New name</label><div style="display:flex;gap:6px;align-items:center"><input id="rn-name" class="inp" autocomplete="off" spellcheck="true" value="${esc(rn.name)}"${rn.result ? ' disabled' : ''}><span class="mono muted">.md</span></div>` +
         `<span class="muted small mono">${esc(dirname(rn.path) ? `${dirname(rn.path)}/` : '')}</span></div>` +
         `<label class="check"><input type="checkbox" id="rn-alias"${rn.alias ? ' checked' : ''}${rn.result ? ' disabled' : ''}> Keep the old name as an alias, so old links still resolve</label>` +
         `<div id="rn-preview">${previewHtml()}</div>`;

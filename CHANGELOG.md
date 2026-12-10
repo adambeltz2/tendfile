@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.94.0] - 2026-12-10
+
+### Changed
+- **A misspelled note name is underlined.** The browser's spell check is now on in the note title box and the Rename name box, so a typo in a name is marked and the browser offers the fix (right-click the word). tendfile still has no spell checker of its own; the note text already used the browser's. Search, Go to, folder and path boxes stay off, since they take paths and search terms.
+
 ## [2.93.0] - 2026-12-10
 
 ### Fixed
