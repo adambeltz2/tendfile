@@ -1195,3 +1195,9 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .tnote { padding-left: calc(6px + 18px + (var(--lv, 1) - 1) * 14px); }
 .tnote.untended .note-title { font-style: italic; }
 .tnote.untended .kind { stroke-dasharray: 2 1.6; }
+.tree-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tree-new { margin: 0 0 6px; flex-wrap: nowrap; }
+.tree-new .inp { min-width: 0; flex: 1; }
+.tree-said { margin: 0 0 6px; }
+.tnote[draggable='true'] { -webkit-user-drag: element; }
+.tfolder.over { background: var(--sel); outline: 1px dashed var(--fg); outline-offset: -1px; }
