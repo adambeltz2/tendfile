@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.93.0] - 2026-12-10
+
+### Fixed
+- **Clicking a note in the folder tree no longer jumps the list back to the top.** Opening a note redraws the page, which reset the list's scroll; it now stays where you had scrolled it.
+- **An open empty folder looks empty.** It shows a muted "Empty" line, and each level is indented a little more, so the notes below an empty folder are not taken for its contents.
+
+### Changed
+- **The Move dialog lists every folder, as a tree.** It showed only the first 10 folders as large blocks, so a folder such as `topics/misc` could not be picked without typing. It is now a compact scrolling list of all folders (up to 400, then type to narrow), indented by depth and named by their last part, with the note count on each row and the folder the note is in greyed out. Typing narrows it to whole paths, and a name that does not exist still offers New folder.
+- **The folder tree is where the Notes list starts for everyone.** An arrangement saved by an earlier version (Changed, A to Z or Type) is not read any more, so the tree shows once; pick another arrangement from the menu and it is remembered again.
+
 ## [2.92.0] - 2026-12-10
 
 ### Added

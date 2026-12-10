@@ -83,9 +83,11 @@ function rowHtml(r: TreeRow, tab: string): string {
   const lv = `style="--lv:${r.level}"`;
   if (r.kind === 'folder') {
     const f = r.folder;
+    // An open folder with nothing in it says so, so the notes below it are not taken for its contents.
+    const hint = r.open && !f.folders.length && !f.notes.length ? `<div class="trow-empty" aria-hidden="true" style="--lv:${r.level + 1}">Empty</div>` : '';
     return (
       `<div class="nrow tfolder${f.count ? '' : ' tbare'}" role="treeitem" aria-level="${r.level}" aria-expanded="${r.open}" data-tree-folder="${esc(f.path)}" data-tree-row="${esc(rowKey(r))}" tabindex="${tab === rowKey(r) ? 0 : -1}" ${lv}>` +
-      `${CHEVRON}${FOLDER}<span class="tname">${esc(f.name)}</span><span class="tcount">${f.count}</span></div>`
+      `${CHEVRON}${FOLDER}<span class="tname">${esc(f.name)}</span><span class="tcount">${f.count}</span></div>${hint}`
     );
   }
   const n = r.note;

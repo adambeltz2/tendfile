@@ -115,6 +115,48 @@ test.describe('move', () => {
     expect(await readFile(page, dir, 'meetings/2026.11.23 - Ken - Adam 1x1.md')).toBe('# 1x1\n');
   });
 
+  test('the folder picker lists every folder as a tree, so a nested folder is there to click without typing', async ({ page }) => {
+    const files: Record<string, string> = { 'topics/THINGS.md': '# THINGS\n' };
+    for (let i = 0; i < 14; i++) files[`area-${String(i).padStart(2, '0')}/n.md`] = `# N${i}\n`;
+    const dir = await openVault(page, files);
+    await addFolderExternally(page, dir, 'topics/misc');
+    await rescanApp(page);
+    await nav(page, 'Notes').click();
+    await page
+      .locator('.note-item', { hasText: /THINGS/ })
+      .first()
+      .click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await page.keyboard.press('Control+Shift+M');
+    const list = page.locator('.mvlist');
+    await expect(list.getByRole('button')).toHaveCount(17); // top level, 14 areas, topics and topics/misc: more than the old limit of 10
+    const misc = list.getByRole('button', { name: /^topics\/misc/ });
+    await expect(misc.locator('.mv-name')).toHaveText('misc'); // named by its last part, indented under topics
+    const topics = list.getByRole('button', { name: /^topics,/ });
+    await expect(topics).toBeDisabled(); // where the note is now
+    await expect(topics).toContainText('it is here');
+    const pad = (l: import('@playwright/test').Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+    expect(await pad(misc)).toBeGreaterThan(await pad(topics));
+    await misc.click();
+    await expect(page.locator('.modal h2')).toContainText('to topics/misc/');
+  });
+
+  test('typing in the folder box narrows the picker to whole paths', async ({ page }) => {
+    const dir = await openVault(page, { 'topics/THINGS.md': '# THINGS\n', 'people/Ken.md': '# Ken\n' });
+    await addFolderExternally(page, dir, 'topics/misc');
+    await rescanApp(page);
+    await nav(page, 'Notes').click();
+    await page
+      .locator('.note-item', { hasText: /THINGS/ })
+      .first()
+      .click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await page.keyboard.press('Control+Shift+M');
+    await page.locator('#mv-dest').fill('misc');
+    await expect(page.locator('.mvlist .mv-name', { hasText: 'topics/misc' })).toBeVisible();
+    await expect(page.locator('.mvlist').getByRole('button', { name: /^people/ })).toHaveCount(0);
+  });
+
   test('an empty folder made outside the app is a place to move to, and moving into it fills it', async ({ page }) => {
     const dir = await openVault(page, { 'inbox/Idea.md': '# Idea\n' });
     await addFolderExternally(page, dir, 'later/someday');
@@ -812,7 +854,7 @@ test('the Notes list can be one flat list: A to Z, by when it changed, or by typ
   await page.locator('#note-filter').fill('cara');
   await expect(page.locator('#note-list .note-item')).toHaveCount(1);
   await expect(page.locator('.note-total')).toContainText('1 note match');
-  expect(await page.evaluate(() => localStorage.getItem('plainfile.notesort'))).toBe('type'); // the choice is remembered
+  expect(await page.evaluate(() => localStorage.getItem('plainfile.notesort2'))).toBe('type'); // the choice is remembered
 });
 
 test('on a phone, with All notes open the list fills the screen and the page does not repeat it; the hint fits a phone', async ({ page }) => {

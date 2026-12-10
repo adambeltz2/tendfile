@@ -220,4 +220,41 @@ test.describe('the folder tree in Notes', () => {
     await expect(page.locator('#mv-dest')).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Move note' })).toContainText('Loose');
   });
+
+  test('an open empty folder says it is empty, so the notes below it are not taken for its contents', async ({ page }) => {
+    const dir = await openVault(page, FILES, true, 'home');
+    await addFolderExternally(page, dir, 'later');
+    await rescanApp(page);
+    await openNotes(page);
+    await expect(folder(page, 'later')).toHaveAttribute('aria-expanded', 'true');
+    await expect(folder(page, 'later').locator('+ .trow-empty')).toHaveText('Empty');
+    await folder(page, 'later').click();
+    await expect(page.locator('#note-list .trow-empty')).toHaveCount(0);
+    await expect(folder(page, 'people').locator('+ .trow-empty')).toHaveCount(0); // a folder with notes has no hint
+  });
+
+  test('opening a note keeps the list where it was scrolled', async ({ page }) => {
+    const files: Record<string, string> = {};
+    for (let i = 0; i < 80; i++) files[`bulk/note-${String(i).padStart(3, '0')}.md`] = `---\ntype: note\n---\n# Note ${i}\n`;
+    await openVault(page, files);
+    await openNotes(page);
+    const list = page.locator('#note-list');
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(300);
+    await list.evaluate((el) => (el.scrollTop = 400));
+    const before = await list.evaluate((el) => el.scrollTop);
+    const row = tree(page).locator('[data-note="bulk/note-040.md"]');
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    await expect(page.locator('.cm-content')).toContainText('Note 40');
+    expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(Math.min(before, 300));
+  });
+
+  test('Folders is where the list starts, even when an older version saved another arrangement', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('plainfile.notesort', 'changed'));
+    await page.reload();
+    await openVault(page, FILES);
+    await goTo(page, 'Notes');
+    await expect(page.locator('#note-sort')).toHaveValue('folders');
+    await expect(tree(page)).toBeVisible();
+  });
 });
