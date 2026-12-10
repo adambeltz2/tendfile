@@ -102,6 +102,32 @@ describe('moving a folder', () => {
     expect(plan.warnings.join(' ')).toMatch(/kickoff.*misc\/Kickoff\.md/i);
   });
 
+  it('renames a folder that has nothing in it, and carries its empty subfolders', async () => {
+    const store = await seed();
+    await store.createFolder('topics/misc/later/deeper');
+    const index = await vault(store);
+    const plan = planFolderMove(index, 'topics/misc', 'topics/extras');
+    expect(plan.files).toEqual([]);
+    expect(plan.folders.map((f) => f.to)).toEqual(['topics/extras', 'topics/extras/later', 'topics/extras/later/deeper']);
+    await applyFolderMove(store, index, plan);
+    const after = await vault(store);
+    expect(after.allFolders()).toEqual(expect.arrayContaining(['topics', 'topics/extras', 'topics/extras/later', 'topics/extras/later/deeper']));
+    expect(after.allFolders()).not.toContain('topics/misc');
+    expect(after.allFolders()).not.toContain('topics/misc/later');
+    // Every real file is where it was.
+    for (const [p, text] of Object.entries(FILES)) expect(await store.read(p), p).toBe(text);
+  });
+
+  it('a renamed folder keeps its empty subfolders next to its notes, and the old name is gone', async () => {
+    const store = await seed();
+    await store.createFolder('projects/site/empty');
+    const index = await vault(store);
+    await applyFolderMove(store, index, planFolderMove(index, 'projects/site', 'projects/web'));
+    const after = await vault(store);
+    expect(after.allFolders()).toEqual(expect.arrayContaining(['projects/web', 'projects/web/empty', 'projects/web/notes']));
+    expect(after.allFolders().some((f) => f === 'projects/site' || f.startsWith('projects/site/'))).toBe(false);
+  });
+
   it('changes nothing when a file changed since the plan was made', async () => {
     const store = await seed();
     const index = await vault(store);
@@ -128,5 +154,17 @@ describe('on a real folder', () => {
     expect(existsSync(join(root, 'projects/site'))).toBe(false);
     expect(existsSync(join(root, 'projects'))).toBe(true); // other files stay
     expect(readFileSync(join(root, 'archive/site/notes/b.md'), 'utf8')).toBe('B\n');
+  });
+
+  it('renames an empty folder on disk, and its empty subfolders', async () => {
+    root = mkdtempSync(join(tmpdir(), 'plainfile-fm-'));
+    mkdirSync(join(root, 'topics/misc/later'), { recursive: true });
+    writeFileSync(join(root, 'topics/keep.md'), 'keep me\n');
+    const store = new NodeStorage(root);
+    const index = await vault(store);
+    await applyFolderMove(store, index, planFolderMove(index, 'topics/misc', 'topics/extras'));
+    expect(existsSync(join(root, 'topics/misc'))).toBe(false);
+    expect(existsSync(join(root, 'topics/extras/later'))).toBe(true);
+    expect(readFileSync(join(root, 'topics/keep.md'), 'utf8')).toBe('keep me\n');
   });
 });

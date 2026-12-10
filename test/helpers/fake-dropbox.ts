@@ -178,6 +178,15 @@ export class FakeDropbox {
     if (path === '/files/delete_v2') {
       const key = (body.path as string).toLowerCase();
       const cur = this.files.get(key);
+      if (!cur && this.allFolders().has(key)) {
+        // A folder goes with everything in it, as in Dropbox.
+        const display = this.allFolders().get(key) as string;
+        const under = (p: string): boolean => p === key || p.startsWith(`${key}/`);
+        for (const k of [...this.files.keys()]) if (under(k)) this.files.delete(k);
+        for (const k of [...this.folders.keys()]) if (under(k)) this.folders.delete(k);
+        this.log.push({ seq: this.seq++, lower: key, display });
+        return this.json({ metadata: this.folderMeta(display) });
+      }
       if (!cur) return this.err('path_lookup/not_found/..');
       if (body.parent_rev && this.meta(cur).rev !== body.parent_rev) return this.err('path_write/conflict/rev');
       this.files.delete(key);

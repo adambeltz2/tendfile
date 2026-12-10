@@ -168,6 +168,7 @@ const SHORTCUTS: [string, string][] = [
   ['Alt + N', 'Quick note: titled with the date and time, ready to type'],
   ['J and K, then X or E (on Tasks)', 'Move down and up the task list, tick the chosen task (X), or open its note (E)'],
   ['F2', 'Rename the open note'],
+  ['F2 (on a folder in the tree)', 'Rename that folder. Right-click a folder and choose Rename… for the same'],
   ['Ctrl/Cmd + Shift + M', 'Move the open note to another folder'],
   ['M (on a note in the folder tree)', 'Move that note to another folder. Dragging a note onto a folder opens the same preview'],
   ['Ctrl/Cmd + Shift + X', 'Toggle X-ray'],

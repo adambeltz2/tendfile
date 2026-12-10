@@ -107,7 +107,8 @@ Decisions (from the mockup):
 6. **Done in 2.90.0:** the read-only folder tree in the Notes list (counts, Untended filter,
    remembered open folders, keyboard; on a phone the full-screen list is the tree).
 7. **Done in 2.91.0:** Move and New folder from the tree (drag preview, `m` key, Move to… picker, Undo).
-8. Later: rename and move folder (`src/folder-move.ts`).
+8. **Done in 2.95.0:** rename a folder from the tree (right-click or F2; preview, Undo; empty folders
+   rename too). Later: move a folder by dragging it (`src/folder-move.ts` already does the work).
 
 ## What is kept in the browser, and how to forget it
 

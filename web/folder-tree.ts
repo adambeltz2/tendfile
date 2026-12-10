@@ -23,6 +23,8 @@ export const hooks = {
   list: (): string => '',
   /** Set by the app: opens the Move dialog for a note, straight to the preview when a folder is given. */
   move: (_path: string, _folder?: string): void => {},
+  /** Set by the app: opens the Rename folder dialog for a folder. */
+  rename: (_folder: string): void => {},
 };
 
 export const treeState = {
@@ -162,6 +164,18 @@ export function toggleFolder(path: string, want?: boolean): void {
   redraw();
 }
 
+/** A folder was renamed: its open folders (and the one the keyboard is on) carry the new name, so the tree looks the same. */
+export function renamedFolder(from: string, to: string): void {
+  const remap = (p: string): string => (p === from ? to : p.startsWith(`${from}/`) ? `${to}${p.slice(from.length)}` : p);
+  if (treeState.open) {
+    treeState.open = new Set([...treeState.open].map(remap));
+    save();
+  }
+  if (treeState.focus.startsWith('f:')) treeState.focus = `f:${remap(treeState.focus.slice(2))}`;
+  else if (treeState.focus.startsWith('n:')) treeState.focus = `n:${remap(treeState.focus.slice(2))}`;
+  treeState.revealed = remap(treeState.revealed);
+}
+
 export function toggleUntended(): void {
   treeState.untendedOnly = !treeState.untendedOnly;
   treeState.focus = '';
@@ -256,6 +270,11 @@ export function treeKeydown(e: KeyboardEvent): boolean {
       for (let k = i - 1; k >= 0; k--) if (Number(rows[k]!.getAttribute('aria-level')) < level) return go(rows[k]);
       return true;
     }
+    case 'F2':
+      if (folder === undefined) return false;
+      e.preventDefault();
+      hooks.rename(folder);
+      return true;
     case 'm':
       if (folder !== undefined || e.shiftKey || !row.dataset.note) return false;
       e.preventDefault();

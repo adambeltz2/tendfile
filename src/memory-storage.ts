@@ -41,6 +41,13 @@ export class MemoryStorage implements VaultStorage {
     for (let i = 1; i <= parts.length; i++) this.folders.add(parts.slice(0, i).join('/'));
   }
 
+  /** Drops the folder and the folders under it, but only if no file is anywhere beneath it. */
+  async removeEmptyFolders(dir: string): Promise<void> {
+    const inside = (p: string): boolean => p === dir || p.startsWith(`${dir}/`);
+    if ([...this.files.keys()].some(inside)) return;
+    for (const f of [...this.folders]) if (inside(f)) this.folders.delete(f);
+  }
+
   async list(opts?: ListOptions): Promise<FileEntry[]> {
     opts?.onFolders?.([...this.folders].filter((f) => !f.split('/').some((seg) => seg.startsWith('.'))).sort());
     return [...this.files]

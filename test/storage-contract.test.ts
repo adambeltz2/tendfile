@@ -14,6 +14,7 @@ import { tendNote } from '../src/tend';
 import { isUntended } from '../src/note-kind';
 import { NodeStorage } from '../src/node-storage';
 import { planDelete, deleteNote } from '../src/delete';
+import { applyFolderMove, planFolderMove } from '../src/folder-move';
 import { applyRename, planRename } from '../src/rename';
 import { ConflictError, ExistsError, type VaultStorage } from '../src/storage';
 import { makeNextMeeting, meetingTemplate } from '../src/meetings';
@@ -341,6 +342,17 @@ for (const { name, make } of ADAPTERS) {
       expect(Object.keys(await tree(s)).sort()).toEqual(['projects/site/Kickoff.md', 'ref/Renamed.md', 'tasks/Contract task.md']);
       expect((await s.listDir('.plainfile/trash')).length).toBe(1);
       expect(await folders(s)).toEqual(expect.arrayContaining(['archive', 'archive/2026', 'projects/site']));
+
+      // Renaming a folder moves its files and its empty folders, rewrites the links to it, and leaves no old folder behind.
+      await s.createFolder('projects/site/later');
+      await index.scan();
+      await applyFolderMove(s, index, planFolderMove(index, 'projects/site', 'projects/web'));
+      expect(Object.keys(await tree(s)).sort()).toEqual(['projects/web/Kickoff.md', 'ref/Renamed.md', 'tasks/Contract task.md']);
+      expect(await s.read('ref/Renamed.md')).toBe('# Other\nback to [[projects/web/Kickoff]]\n');
+      const after = await folders(s);
+      expect(after).toEqual(expect.arrayContaining(['archive', 'archive/2026', 'projects/web', 'projects/web/later']));
+      expect(after).not.toContain('projects/site');
+      expect(after).not.toContain('projects/site/later');
     });
   });
 }
