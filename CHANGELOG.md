@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.92.0] - 2026-12-10
+
+### Added
+- **Palettes.** Black, white and grey is still the default, and there are now four named palettes to choose from beside Light | Dark | Auto (on the first screen and in the ⋯ menu): **Ocean**, **Forest**, **Clay** and **Plum**, each with a light and a dark set. A palette sets the accent (the marker on a selected row, focus rings, primary buttons, active filters, ticks and progress), an overdue colour and an untended colour, and tints the surfaces. State is still also shown with weight, borders and icons, so nothing depends on hue alone. The choice is remembered on this device and applied before the first paint.
+- **Contrast is checked.** `test/tokens.test.ts` now reads every palette and fails if any text, accent or state pair falls below WCAG AA contrast, and the accessibility spec runs axe on the main screens in all eight palette and mode combinations.
+
+### Changed
+- The colours that were the text colour used as a fill (selection, active filters, primary buttons, badges, progress, overdue chips) now come from `--accent`, `--on-accent`, `--late`, `--on-late` and `--new`; in the default theme they are the same black, white and grey as before. Group headers on the Tasks screen use the soft surface instead of the browser's button colour.
+
 ## [2.91.0] - 2026-12-10
 
 ### Added

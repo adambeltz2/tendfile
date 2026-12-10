@@ -64,3 +64,32 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+/** The named palettes change the accent, the state colours and the surfaces, so every one is checked on the busiest screens. */
+const PALETTE_SCREENS = ['Home', 'Tasks', 'Projects', 'Notes with a note open'];
+for (const palette of ['ocean', 'forest', 'clay', 'plum']) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test.describe(`accessibility (${palette}, ${scheme})`, () => {
+      test.use({ colorScheme: scheme });
+      for (const s of screens.filter((x) => PALETTE_SCREENS.includes(x.name))) {
+        test(s.name, async ({ page }) => {
+          await page.goto('/');
+          await page.evaluate((p) => document.documentElement.setAttribute('data-palette', p), palette);
+          await openVault(page, VAULT, true, 'home');
+          await s.go(page);
+          await settled(page);
+          await page.waitForFunction(() => document.getAnimations().length === 0);
+          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.cm-editor').analyze();
+          const summary = results.violations.map(
+            (v) =>
+              `${v.id} (${v.impact}): ${v.nodes.length} × ${v.help}\n   ${v.nodes
+                .slice(0, 3)
+                .map((n) => n.target.join(' '))
+                .join('\n   ')}`,
+          );
+          expect(summary, summary.join('\n')).toEqual([]);
+        });
+      }
+    });
+  }
+}

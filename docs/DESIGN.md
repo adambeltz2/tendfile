@@ -125,7 +125,7 @@ Folders opened from this computer are forgotten from the first screen and keep n
 
 ## Interface design
 
-- Black and white only. A Light, Dark or Auto control on every screen; Auto follows your device.
+- Black, white and grey by default, with four named palettes (Ocean, Forest, Clay, Plum) that add an accent, an overdue and an untended colour. State is never shown by hue alone. A Light, Dark or Auto control and the palette choice are on every screen; Auto follows your device.
 - Typing `- [ ] ` converts to a checkbox as you type, and a typed `*` is saved as `-`.
   Inline formatting renders when you leave the line.
 - X-ray shows any note as raw markdown.

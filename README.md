@@ -43,7 +43,7 @@ It also borrows from <a href="https://obsidian.md/" target="_blank" rel="noopene
 - **A deliberately small software stack.** TypeScript compiled into plain static files, served from a web page. There is no server, database, account or plugin system, and nothing to install or run. You can also install it as an app, and it works offline.
 - **It reads other people's conventions without rewriting them.** `due:`, `📅`, Dataview `[due:: …]`, `#tags` and `[[links]]` all work, and writes touch the smallest piece of text possible.
 - **It shows its work.** After every write you see the exact before and after lines; deleting goes to a trash; every save keeps history.
-- **Black and white, on purpose.** State is shown with weight, borders and inversion, not color.
+- **Black and white by default, colour if you want it.** State is shown with weight, borders and inversion, and four optional palettes (Ocean, Forest, Clay, Plum) add an accent and an overdue colour, each checked for contrast in light and dark.
 
 ## What it looks like
 
@@ -70,6 +70,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 | **Search**: operators, plus `modified:today` and other date chips | ![Search](docs/screenshots/search.png) |
 | **Explore** (a switch inside Search): related notes and a neighbourhood graph | ![Explore](docs/screenshots/explore.png) |
 | **Dark mode**: Light, Dark or Auto on every screen | ![Dark mode](docs/screenshots/today-dark.png) |
+| **Palettes**: Greyscale, Ocean, Forest, Clay or Plum, each with a light and a dark set, chosen next to Light, Dark and Auto | ![Palettes](docs/screenshots/palettes.png) |
 
 **On a phone** (installable, works offline): Home, then Tasks with its filters flyout, then a task's sheet.
 

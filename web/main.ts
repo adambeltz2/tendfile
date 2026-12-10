@@ -77,6 +77,34 @@ function setTheme(next: ThemeSetting): void {
   requestRender();
 }
 
+/** The named palettes. Greyscale is the default and sets no attribute. */
+const PALETTES = [
+  ['grey', 'Greyscale'],
+  ['ocean', 'Ocean'],
+  ['forest', 'Forest'],
+  ['clay', 'Clay'],
+  ['plum', 'Plum'],
+] as const;
+type Palette = (typeof PALETTES)[number][0];
+
+function paletteSetting(): Palette {
+  const set = document.documentElement.getAttribute('data-palette');
+  return PALETTES.some(([v]) => v === set) ? (set as Palette) : 'grey';
+}
+
+/** Pick a palette (accent, state colours and tinted surfaces). The choice is remembered on this device. */
+function setPalette(next: Palette): void {
+  if (next === 'grey') document.documentElement.removeAttribute('data-palette');
+  else document.documentElement.setAttribute('data-palette', next);
+  try {
+    if (next === 'grey') localStorage.removeItem('plainfile-palette');
+    else localStorage.setItem('plainfile-palette', next);
+  } catch {
+    /* private window: the choice just lasts for this visit */
+  }
+  requestRender();
+}
+
 /** A magnifying glass, drawn with currentColor. */
 const SEARCH_ICON =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
@@ -94,6 +122,12 @@ function themeControl(): string {
     btn('light', 'Light', 'Always light') +
     btn('dark', 'Dark', 'Always dark') +
     btn('system', 'Auto', 'Follow your device setting') +
+    '</div>' +
+    '<div class="palette-seg" role="group" aria-label="Palette">' +
+    PALETTES.map(
+      ([v, label]) =>
+        `<button data-palette-set="${v}" aria-pressed="${paletteSetting() === v}" title="${label} palette"><span class="pal-dot" data-p="${v}" aria-hidden="true"></span>${label}</button>`,
+    ).join('') +
     '</div>'
   );
 }
@@ -521,6 +555,8 @@ app.addEventListener('click', (e) => {
 
     const theme = target.closest<HTMLElement>('[data-theme-set]')?.dataset.themeSet as ThemeSetting | undefined;
     if (theme) return setTheme(theme);
+    const look = target.closest<HTMLElement>('[data-palette-set]')?.dataset.paletteSet as Palette | undefined;
+    if (look) return setPalette(look);
 
     if (target.closest('.more-sheet') && target.closest('[data-more-item]')) moreOpen = false;
     if (target.closest('[data-note]')) sideOpen.delete('notes'); // choosing a note folds the list again
