@@ -69,6 +69,8 @@ frontmatter, including ones in `people/`, `meetings/`, `tasks/` and `inbox/`. Th
 4. Tending one (or many) writes only the chosen metadata and shows the exact lines.
 5. Moving a tended note to another folder changes nothing about what it is, and the
    links to it are fixed.
+6. After a move, only the path and the links to and from the note differ: the rest of
+   every file is byte-identical, and pins and version history follow the note.
 
 This is a browser test as well as a unit test, run against a real folder.
 
@@ -78,6 +80,33 @@ A planning mockup of the folder tree on the left of Notes (drag a note to a fold
 Tend a folder, Move to… and the phone version) is [mockups-folders.html](mockups-folders.html).
 It is a working page with made-up notes; open it in a browser. It is built after the step above,
 so a move never changes what a note is.
+
+Decisions (from the mockup):
+
+- **One tree with folders and notes**, so people see everything. The Notes list and its sorts
+  stay for flat views and phones.
+- **Empty folders are real.** A new folder is made on disk (`createFolder` in the storage
+  contract and every adapter, including Dropbox) so it persists and shows on every device.
+- **Hidden follows the file system.** Dot folders (`.plainfile/`, `.git/`) are hidden. Anything
+  the file system shows, including `_attachments/`, is shown.
+- **A drag only opens the move preview.** It never moves a note by itself; Move to… and the `m`
+  key do the same thing without dragging.
+
+### Order of work
+
+1. Docs (this).
+2. Migration tools, with no change to how notes read: a Vault health group "Notes that rely on
+   their folder" with a previewed bulk fix that writes `type:` and `project:`; everything the app
+   creates writes its own metadata.
+3. The owner runs the fix on their own vault. The next step waits for that.
+4. Metadata decides: kind, task files, topics, journal and project membership read metadata only;
+   the Inbox lists untended notes; Keep as a note writes `type: note`; Tend one or many notes;
+   the acceptance test above as a browser spec.
+5. `createFolder` in the storage contract and adapters, and empty folders in the index.
+6. The read-only folder tree on the left of Notes (counts, Untended filter, remembered open
+   folders, keyboard, phone sheet).
+7. Move and New folder from the tree (drag preview, Move to… picker, Undo).
+8. Later: rename and move folder (`src/folder-move.ts`).
 
 ## What is kept in the browser, and how to forget it
 
