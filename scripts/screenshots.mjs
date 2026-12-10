@@ -103,6 +103,14 @@ await nav(page, 'Tasks');
 await shot(page, 'today-dark');
 await page.context().close();
 
+// The palette choice sits under Light | Dark | Auto in the ⋯ menu.
+page = await session({ width: 1280, height: 800 }, 'light');
+await nav(page, 'Tasks');
+await page.locator('.hdr-menu-wrap > button').click();
+await page.getByRole('group', { name: 'Palette' }).getByRole('button', { name: /Ocean/ }).click();
+await shot(page, 'palettes');
+await page.context().close();
+
 page = await session({ width: 390, height: 800 }, 'light', 2);
 await shot(page, 'phone-today');
 await page
