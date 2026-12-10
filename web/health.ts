@@ -1,13 +1,15 @@
 import { applyFieldFix, fieldIssues, type FieldIssue } from '../src/fields';
 import { applyLinkFixes, bestLinkTarget, planLinkFixes, retargetMarkdownLink, retargetWikiLink } from '../src/fixes';
 import { ignoreInHealth } from '../src/health';
+import { inProjectFolderOnly } from '../src/legacy-folders';
+import { tendMany, tendNote } from '../src/tend';
 import { newNoteForLink } from '../src/linknote';
 import { createTopicForTag, topicHealth } from '../src/meetings';
 import { ExistsError } from '../src/storage';
 import { errorMessage, getHealth, rescan, render, state, today, writeFailure, type Log } from './store';
 import { esc } from './util';
 
-type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'fields' | 'topics';
+type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'fields' | 'topics' | 'folders';
 
 /** `cat` is the check you chose; until you choose one, the first check that has something in it is shown. */
 export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: false };
@@ -43,6 +45,7 @@ function sections(): Section[] {
   if (!r || !idx) return [];
   const tidy = tidyIssues();
   const th = topicHealth(idx, today());
+  const folderOnly = inProjectFolderOnly(idx);
   const item = (main: string, sub: string, acts: string): string =>
     `<li class="res"><div class="row"><div style="min-width:0"><div class="rt mono small">${main}</div><div class="sn small">${sub}</div></div><div class="acts">${acts}</div></div></li>`;
 
@@ -144,6 +147,22 @@ function sections(): Section[] {
           .join('') + (tidy.length > 60 ? `<li class="muted small">and ${tidy.length - 60} more</li>` : ''),
     },
     {
+      id: 'folders',
+      name: 'In a project folder only',
+      help: "Notes that sit in a project's folder but do not name the project. A folder no longer makes a note belong to a project; only project: does. Each fix adds one project: line to one note, and nothing moves.",
+      count: folderOnly.length,
+      items: folderOnly
+        .map((f) =>
+          item(
+            esc(f.note.path),
+            `Add <span class="mono">project: ${esc(f.project)}</span>`,
+            `<button class="btn small primary" data-pf-path="${esc(f.note.path)}" data-pf-project="${esc(f.project)}">Add project</button>` +
+              openBtn(f.note.path),
+          ),
+        )
+        .join(''),
+    },
+    {
       id: 'topics',
       name: 'Topics',
       help: 'Tags used in several meetings that no topic collects, and topics with open actions that no meeting has discussed for a month. Advice only: a topic claims a tag in its own tags: line.',
@@ -203,6 +222,8 @@ export function html(): string {
   if (cur.id === 'links') h += fixAllHtml();
   if (cur.id === 'fields' && tidyIssues().filter((i) => i.fix).length > 1)
     h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-tidy-fixall>Fix all ${tidyIssues().filter((i) => i.fix).length}</button></div>`;
+  if (cur.id === 'folders' && cur.count > 1)
+    h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-pf-all>Add project to all ${cur.count}</button></div>`;
   h += cur.count ? `<ul class="plain">${cur.items}</ul>` : '<div class="empty">Nothing to fix here.</div>';
   const log = healthState.log;
   if (log) {
@@ -214,7 +235,7 @@ export function html(): string {
         `<div class="add"><span class="sg">+</span><span>${esc(log.after)}</span></div></div>`;
     }
   }
-  h += `<p class="note">Nothing here blocks you from working. Every fix edits the smallest piece of text and shows what it changed. ${r.untyped.length} note${r.untyped.length === 1 ? ' has' : 's have'} no type, which is fine.</p></section></div>`;
+  h += `<p class="note">Nothing here blocks you from working. Every fix edits the smallest piece of text and shows what it changed. ${r.untyped.length} note${r.untyped.length === 1 ? ' is' : 's are'} untended (no type); the Inbox lists them.</p></section></div>`;
   return h;
 }
 
@@ -241,6 +262,34 @@ export async function click(target: HTMLElement): Promise<boolean> {
       const last = changes[changes.length - 1];
       healthState.log = last ?? { message: 'Nothing was changed.' };
       if (skipped) healthState.log = { message: `Fixed ${changes.length}; ${skipped} had changed since and were left alone.` };
+    } catch (e) {
+      const friendly = writeFailure(e);
+      if (friendly) await rescan();
+      healthState.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
+    }
+    await rescan();
+    render();
+    return true;
+  }
+  const pf = target.closest<HTMLElement>('[data-pf-path]');
+  if (pf || target.closest('[data-pf-all]')) {
+    const { storage, index } = state;
+    if (!storage || !index) return true;
+    try {
+      if (pf) healthState.log = await tendNote(storage, index, pf.dataset.pfPath ?? '', { project: pf.dataset.pfProject ?? '' });
+      else {
+        // One guarded write per note; each is worked out from the current index, and a note that changed on disk is left alone.
+        let last: Log | undefined;
+        let skipped = 0;
+        for (const f of inProjectFolderOnly(index)) {
+          const done = await tendMany(storage, index, [f.note.path], { project: f.project });
+          skipped += done.skipped.length;
+          if (done.done.length) last = done.done[done.done.length - 1];
+        }
+        healthState.log = skipped
+          ? { message: `Fixed what could be; ${skipped} had changed since and were left alone.` }
+          : (last ?? { message: 'Nothing was changed.' });
+      }
     } catch (e) {
       const friendly = writeFailure(e);
       if (friendly) await rescan();

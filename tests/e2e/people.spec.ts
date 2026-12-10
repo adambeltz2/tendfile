@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 const FILES: Record<string, string> = {
   'people/dana.md': '---\ntitle: Dana Ortiz\ntype: person\naliases: [Dana O]\ncompany: Northfield\n---\nBrand lead.\n',
   'a.md': `- [ ] Send logos @dana due:2020-01-01\n- [x] Old thing @dana\n- [ ] Call @sam due:${localDate(3)}\n`,
-  'tasks/Wait.md': '---\ntitle: Review copy\nstatus: waiting\npeople: [Dana O]\ncreated: 2026-11-10\n---\n',
+  'tasks/Wait.md': '---\ntitle: Review copy\nstatus: waiting\ntype: task\npeople: [Dana O]\ncreated: 2026-11-10\n---\n',
   'meetings/Kickoff.md': `---\ntitle: Kickoff\ndate: ${localDate(-4)}\nattendees: [dana, pat]\n---\nNotes\n`,
 };
 
@@ -97,8 +97,12 @@ test.describe('People', () => {
   });
 });
 
-test('a note in a people/ folder is a person even without type: person, so they are listed before anyone mentions them', async ({ page }) => {
-  await openVault(page, { 'people/Ken Moore.md': '---\ntitle: Ken Moore\ntags: [people]\n---\nRuns data.\n', 'a.md': '# A\n' });
+test('a note with type: person is a person, listed before anyone mentions them, and a note in people/ without it is not', async ({ page }) => {
+  await openVault(page, {
+    'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\ntags: [people]\n---\nRuns data.\n',
+    'people/Just a note.md': '---\ntitle: Just a note\n---\nSits in people/ but says nothing about being a person.\n',
+    'a.md': '# A\n',
+  });
   await nav(page, 'People').click();
   const rows = page.locator('.portfolio tbody tr');
   await expect(rows).toHaveCount(1);

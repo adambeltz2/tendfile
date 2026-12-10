@@ -3,8 +3,8 @@ import { localDate, nav, openViewMenu, openVault, readFile } from './helpers';
 
 const FILES: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website relaunch\ntype: project\nactive: true\n---\nx\n',
-  'projects/site/tasks/Write copy.md': `---\ntitle: Write copy\nstatus: doing\ndue: ${localDate(-2)}\nproject: site\npeople: [dana]\ntags: [web]\n---\n`,
-  'projects/site/tasks/Ship.md': `---\ntitle: Ship it\nstatus: todo\ndue: ${localDate(4)}\ncreated: ${localDate(-15)}\nproject: site\n---\n`,
+  'projects/site/tasks/Write copy.md': `---\ntitle: Write copy\nstatus: doing\ntype: task\ndue: ${localDate(-2)}\nproject: site\npeople: [dana]\ntags: [web]\n---\n`,
+  'projects/site/tasks/Ship.md': `---\ntitle: Ship it\nstatus: todo\ntype: task\ndue: ${localDate(4)}\ncreated: ${localDate(-15)}\nproject: site\n---\n`,
   'a.md': `- [ ] Buy bulbs due:${localDate(0)} #home\n- [ ] Undated thing\n- [x] Finished thing due:${localDate(-5)}\n`,
 };
 

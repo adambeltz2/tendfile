@@ -19,12 +19,12 @@ describe('follow-ups and preview (first Notebook app format)', () => {
     expect(n.tasks).toHaveLength(2); // the follow-up tag does not take a task out of the task list
   });
   it('a task note tagged followup is a follow-up until it is finished (what the one-line quick add makes)', () => {
-    const open = parse('---\ntitle: doing things\nstatus: todo\ntags: [followup]\n---\n\n', 'tasks/doing things.md');
+    const open = parse('---\ntitle: doing things\nstatus: todo\ntype: task\ntags: [followup]\n---\n\n', 'tasks/doing things.md');
     expect(open.fileTask).toBeDefined();
     expect(open.followups).toEqual([{ line: 1, title: 'doing things' }]);
-    const done = parse('---\ntitle: doing things\nstatus: done\ntags: [followup]\n---\n\n', 'tasks/doing things.md');
+    const done = parse('---\ntitle: doing things\nstatus: done\ntype: task\ntags: [followup]\n---\n\n', 'tasks/doing things.md');
     expect(done.followups).toEqual([]);
-    const plain = parse('---\ntitle: x\nstatus: todo\ntags: [other]\n---\n\n', 'tasks/x.md');
+    const plain = parse('---\ntitle: x\nstatus: todo\ntype: task\ntags: [other]\n---\n\n', 'tasks/x.md');
     expect(plain.followups).toEqual([]);
   });
   it('writes the preview as plain words, without images, links or emphasis', () => {
@@ -61,11 +61,12 @@ describe('listProjects', () => {
     expect(kitchen).toMatchObject({ openTasks: 1, followups: 1, preview: 'Quote came in.' });
   });
 
-  it('a folder index.md covers every note in the folder, and type: project counts', async () => {
+  it('a project covers the notes that name it in project:, wherever they sit, and type: project counts', async () => {
     const index = await setup({
       'site/index.md': '---\ntype: project\n---\nHome\n',
-      'site/a.md': '- [ ] One\n- Follow #followup',
-      'site/tasks/b.md': '---\nstatus: todo\n---\n',
+      'site/a.md': '---\nproject: site\n---\n- [ ] One\n- Follow #followup',
+      'site/tasks/b.md': '---\nstatus: todo\ntype: task\nproject: site\n---\n',
+      'site/unnamed.md': '- [ ] In the folder but names no project',
       'other/c.md': '- [ ] Elsewhere',
     });
     const [p] = listProjects(index);
@@ -82,12 +83,13 @@ describe('listProjects', () => {
 });
 
 describe('projectContents', () => {
-  it('lists the notes and open tasks that belong to a folder project', async () => {
+  it('lists the notes and open tasks that belong to a project: the ones that name it', async () => {
     const index = await setup({
       'site/index.md': '---\ntype: project\n---\n- [ ] Home task',
-      'site/notes.md': 'A note\n- [ ] Note task\n- [x] Done task',
-      'site/tasks/a.md': '---\ntitle: A\nstatus: todo\n---\n',
-      'site/tasks/b.md': '---\ntitle: B\nstatus: done\n---\n',
+      'site/notes.md': '---\nproject: site\n---\nA note\n- [ ] Note task\n- [x] Done task',
+      'site/tasks/a.md': '---\ntitle: A\nstatus: todo\ntype: task\nproject: site\n---\n',
+      'site/tasks/b.md': '---\ntitle: B\nstatus: done\ntype: task\nproject: site\n---\n',
+      'site/not-named.md': 'In the folder, but it does not name the project\n- [ ] Not counted',
       'other/x.md': '- [ ] Elsewhere',
     });
     const c = projectContents(index, 'site/index.md');
@@ -100,12 +102,12 @@ describe('projectDashboard', () => {
   const FILES = {
     'projects/site/index.md':
       '---\ntitle: Website relaunch\ntype: project\nactive: true\ncreated: 2026-11-01\n---\n## Goal\nLaunch the new site by Dec 8\n\n- [ ] Pick a host @sam due:2026-11-20\n- [x] Buy domain @dana\n- Ask legal about terms #followup\n',
-    'projects/site/tasks/Write copy.md': '---\ntitle: Write copy\nstatus: todo\ndue: 2026-11-25\ntags: [launch]\n---\n',
-    'projects/site/notes.md': '# Notes\n#launch',
+    'projects/site/tasks/Write copy.md': '---\ntitle: Write copy\nstatus: todo\ntype: task\ndue: 2026-11-25\ntags: [launch]\nproject: site\n---\n',
+    'projects/site/notes.md': '---\nproject: site\n---\n# Notes\n#launch',
     'meetings/2026-11-17 Kickoff.md': '---\ntitle: Kickoff\nproject: Website relaunch\npeople: [dana, sam]\n---\n- [ ] Send logos @dana\n',
     'elsewhere.md': '---\nproject: other\n---\nNo.',
   };
-  it('gathers open tasks, notes, people, tags and follow-ups from the folder and from notes that name the project', async () => {
+  it('gathers open tasks, notes, people, tags and follow-ups from the notes that name the project', async () => {
     const index = await setup(FILES);
     const d = projectDashboard(index, 'projects/site/index.md', '2026-11-21')!;
     expect(d.title).toBe('Website relaunch');
@@ -174,8 +176,8 @@ describe('closing out a project', () => {
     const { index } = await setup({
       'projects/old/index.md': '---\ntitle: Old\ntype: project\nactive: false\n---\n- [ ] Old job\n- [x] Old finished\n',
       'projects/new/index.md': '---\ntitle: New\ntype: project\nactive: true\n---\n- [ ] New job\n',
-      'tasks/Shared.md': '---\ntitle: Shared\nstatus: todo\nproject: [old, new]\n---\n',
-      'tasks/OnlyOld.md': '---\ntitle: Only old\nstatus: todo\nproject: old\n---\n',
+      'tasks/Shared.md': '---\ntitle: Shared\nstatus: todo\ntype: task\nproject: [old, new]\n---\n',
+      'tasks/OnlyOld.md': '---\ntitle: Only old\nstatus: todo\ntype: task\nproject: old\n---\n',
       'loose.md': '- [ ] Loose job\n',
     });
     const { hubTasks } = await import('../src/hub');
@@ -192,8 +194,8 @@ describe('follow-ups across the vault', () => {
   it('lists a quick-added task note tagged followup, so Home and the Tasks Follow-ups view show it', async () => {
     const index = new VaultIndex(
       new MemoryStorage({
-        'tasks/doing things.md': '---\ntitle: doing things\nstatus: todo\ntags: [followup]\n---\n\n',
-        'tasks/finished.md': '---\ntitle: finished\nstatus: done\ntags: [followup]\n---\n\n',
+        'tasks/doing things.md': '---\ntitle: doing things\nstatus: todo\ntype: task\ntags: [followup]\n---\n\n',
+        'tasks/finished.md': '---\ntitle: finished\nstatus: done\ntype: task\ntags: [followup]\n---\n\n',
         'n.md': '- Call back #followup\n',
       }),
     );
@@ -210,8 +212,8 @@ describe('the next action in a project', () => {
     'projects/site/index.md':
       '---\ntitle: Site\ntype: project\nactive: true\n---\n- [ ] Later thing due:2026-12-20\n- [ ] Soon thing due:2026-12-01\n- [x] Done thing due:2026-11-01\n',
     'projects/site/launch/index.md': '---\ntitle: Launch\ntype: project\nactive: true\n---\n- [ ] (A) Urgent launch task due:2026-12-10\n',
-    'projects/site/tasks/Waiting.md': '---\ntitle: Waiting\nstatus: waiting\ndue: 2026-11-25\nproject: site\n---\n',
-    'projects/site/tasks/Doing.md': '---\ntitle: Doing now\nstatus: doing\ndue: 2026-12-30\nproject: site\n---\n',
+    'projects/site/tasks/Waiting.md': '---\ntitle: Waiting\nstatus: waiting\ntype: task\ndue: 2026-11-25\nproject: site\n---\n',
+    'projects/site/tasks/Doing.md': '---\ntitle: Doing now\nstatus: doing\ntype: task\ndue: 2026-12-30\nproject: site\n---\n',
     'projects/empty/index.md': '---\ntitle: Empty\ntype: project\nactive: true\n---\n- [x] All done\n',
     'projects/held/index.md': '---\ntitle: Held\ntype: project\nactive: true\n---\n- [ ] Not yet start:2026-12-15 due:2026-11-30\n- [ ] Plain one\n',
   };

@@ -25,33 +25,34 @@ Back to the [README](../README.md).
 The ethos: **a note is a file, and metadata drives behaviour.** The folder a file sits
 in is for the person (and their sync tool), not for the app.
 
-### Where the code still reads a path
+### Where the code used to read a path (done in 2.88.0)
 
-These are the places that give a folder meaning today. Each is to be replaced by metadata.
-Do not add another.
+These places used to give a folder meaning. Each now reads metadata only. Do not add another.
 
-| Folder | What it decides now | Replace with | Code |
+| Folder | What it used to decide | Now decided by | Code |
 |---|---|---|---|
 | `people/` | the note is a person | `type: person` | `src/note-kind.ts` |
 | `meetings/` | the note is a meeting | `type: meeting` | `src/note-kind.ts` |
 | `journal/`, `daily/` | the note is a journal entry (so it is on the Calendar) | `type: journal` | `src/note-kind.ts` |
 | `topics/` | the note is a topic | `type: topic` | `src/meetings.ts` |
-| `tasks/` | a note with `status:` is a task file | `type: task` | `src/parse.ts`, `src/fields.ts` |
-| `inbox/` | the note is waiting in the Inbox | untended state (below) | `src/home.ts`, `src/inbox.ts` |
+| `tasks/` | a note with `status:` is a task file | `status:` and `type: task` | `src/parse.ts`, `src/fields.ts` |
+| `inbox/` | the note is waiting in the Inbox | untended: no `type:` | `src/home.ts`, `src/inbox.ts` |
 | `projects/` | an open task there stays out of the Inbox | `project:` | `src/home.ts` |
 | a folder with `index.md` | every note inside belongs to that project | `project:` on each note | `src/projects.ts` |
 | same folder | counts as "related" in Explore | links, tags, people, `project:` | `src/related.ts` |
 
-Writing is the other half: **Keep as a note** moves a file to `notes/` to take it out of
-the Inbox, and templates choose a folder, then reading infers a type from it. Both end
-up storing a decision as a location.
+The old folder names survive in one file, `src/legacy-folders.ts`, and only to *suggest*
+("looks like a person, in `people/`") and to offer a bulk `project:` fix for typed notes
+that sit in a project's folder. Deleting that file removes the suggestions and changes no
+behaviour. Writing followed the same rule: **Keep as a note** writes `type: note` and
+moves nothing, and templates write `type:` instead of choosing a folder.
 
 ### Tending
 
 An external file (any editor, another vault, a sync tool) arrives with whatever
 metadata it has. The app must not guess from where it landed. A note is **untended**
-when it does not say what it is (no `type`) or how it relates (no `project`, tags,
-people or links in or out). Untended notes are listed as such (this is the Inbox's job),
+when it does not say what it is: it has no `type` (a task file and a project say what they
+are through `status:` and `active:`). Untended notes are listed as such (this is the Inbox's job),
 and tending one writes only the metadata the user chose: a `type`, a `project`, tags.
 
 A folder is still useful as a **selector**: "these 40 notes in `people/` are

@@ -117,7 +117,7 @@ test.describe('Export tasks to CSV', () => {
   const FILES = {
     'projects/web/index.md':
       '---\ntitle: Web\ntype: project\nactive: true\n---\n- [ ] Send logos, now +web @dana #launch due:2026-12-01\n- [x] Old thing done:2026-11-30\n',
-    'projects/web/tasks/Review copy.md': '---\ntitle: Review copy\nstatus: doing\nproject: Web\ncreated: 2026-11-21\n---\n\n',
+    'projects/web/tasks/Review copy.md': '---\ntitle: Review copy\nstatus: doing\ntype: task\nproject: Web\ncreated: 2026-11-21\n---\n\n',
     'loose.md': '- [ ] Pay invoice\n',
   };
 

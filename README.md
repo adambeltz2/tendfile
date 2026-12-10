@@ -38,7 +38,7 @@ Three tools shaped how I want to work:
 
 It also borrows from <a href="https://obsidian.md/" target="_blank" rel="noopener noreferrer">Obsidian</a> (wikilinks, a folder as the vault, reading other people's conventions). The approach differs in a few ways:
 
-- **Tasks are their own thing, and notes can hold tasks too.** A task can be an inline `- [ ]` line or its own note with a `status:`; projects are folders, and the folders inside a project are just folders for its notes. Home, Tasks (opening on its Today view), the project hub and the weekly review are views over those files, not a second database.
+- **Tasks are their own thing, and notes can hold tasks too.** A task can be an inline `- [ ]` line or its own note with a `status:`; a project is a note, a note belongs to it by naming it in `project:`, and folders are just where files sit. Home, Tasks (opening on its Today view), the project hub and the weekly review are views over those files, not a second database.
 - **Simple by default, detail on demand.** The Tasks list shows a title and one line. Filters live in one panel (docked on a wide screen, a flyout on a phone), and a task's full detail, its exact lines in the file and Reschedule are one tap away.
 - **A deliberately small software stack.** TypeScript compiled into plain static files, served from a web page. There is no server, database, account or plugin system, and nothing to install or run. You can also install it as an app, and it works offline.
 - **It reads other people's conventions without rewriting them.** `due:`, `📅`, Dataview `[due:: …]`, `#tags` and `[[links]]` all work, and writes touch the smallest piece of text possible.

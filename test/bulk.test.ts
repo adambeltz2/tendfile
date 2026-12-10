@@ -7,8 +7,8 @@ import { StaleError } from '../src/writeback';
 
 const FILES: Record<string, string> = {
   'p/index.md': '---\ntitle: P\n---\n# P\n- [ ] One due:2026-11-20\r\n- [ ] Two @sam\n- [x] Three #launch\nPlain line\n',
-  'p/tasks/a.md': '---\ntitle: A\nstatus: todo\ndue: 2026-11-25\npeople: [dana]\ntags: []\n---\nbody\n',
-  'p/tasks/b.md': '---\ntitle: B\nstatus: todo\n---\n',
+  'p/tasks/a.md': '---\ntitle: A\nstatus: todo\ntype: task\ndue: 2026-11-25\npeople: [dana]\ntags: []\n---\nbody\n',
+  'p/tasks/b.md': '---\ntitle: B\nstatus: todo\ntype: task\n---\n',
 };
 async function setup() {
   const store = new MemoryStorage(FILES);
@@ -33,7 +33,7 @@ describe('single edits', () => {
   });
   it('change one key in a task note', () => {
     expect(editFileText(FILES['p/tasks/a.md']!, { kind: 'status', status: 'waiting' })).toBe(
-      '---\ntitle: A\nstatus: waiting\ndue: 2026-11-25\npeople: [dana]\ntags: []\n---\nbody\n',
+      '---\ntitle: A\nstatus: waiting\ntype: task\ndue: 2026-11-25\npeople: [dana]\ntags: []\n---\nbody\n',
     );
     expect(editFileText(FILES['p/tasks/a.md']!, { kind: 'person', name: 'sam' })).toContain('people: [dana, sam]');
     expect(editFileText(FILES['p/tasks/a.md']!, { kind: 'due', date: null })).not.toContain('due:');
@@ -57,7 +57,7 @@ describe('planBulk and applyBulk', () => {
       '---\ntitle: P\n---\n# P\n- [ ] One due:2026-12-24\r\n- [ ] Two @sam due:2026-12-24\n- [x] Three #launch\nPlain line\n',
     );
     expect(await store.read('p/tasks/a.md')).toContain('due: 2026-12-24');
-    expect(await store.read('p/tasks/b.md')).toBe('---\ntitle: B\nstatus: todo\ndue: 2026-12-24\n---\n');
+    expect(await store.read('p/tasks/b.md')).toBe('---\ntitle: B\nstatus: todo\ntype: task\ndue: 2026-12-24\n---\n');
     await applyBulk(store, index, plan.edits, 'back');
     for (const [p, t] of Object.entries(FILES)) expect(await store.read(p)).toBe(t);
   });

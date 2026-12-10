@@ -47,7 +47,7 @@ describe('the index', () => {
   it('gives inline and task-note tasks a priority and keeps it out of the title', async () => {
     const store = new MemoryStorage({
       'a.md': '- [ ] (A) Send invoice due:2026-11-20\n- [ ] Plain\n- [ ] (B) Second\n',
-      'tasks/Note task.md': '---\ntitle: Note task\nstatus: todo\npriority: b\n---\n',
+      'tasks/Note task.md': '---\ntitle: Note task\nstatus: todo\ntype: task\npriority: b\n---\n',
     });
     const index = new VaultIndex(store);
     await index.scan();
@@ -102,7 +102,7 @@ describe('writing a priority', () => {
   it('writes through the guarded path with every other byte unchanged, and rejects a bad letter', async () => {
     const FILES = {
       'p/index.md': '---\ntitle: P\n---\n# P\r\n- [ ] One due:2026-11-20\r\n- [ ] Two @sam\n- [x] Three #launch\nPlain line\n',
-      'p/tasks/a.md': '---\ntitle: A\nstatus: todo\ndue: 2026-11-25 # keep this comment\n---\nbody\n',
+      'p/tasks/a.md': '---\ntitle: A\nstatus: todo\ntype: task\ndue: 2026-11-25 # keep this comment\n---\nbody\n',
     };
     const store = new MemoryStorage(FILES);
     const index = new VaultIndex(store);

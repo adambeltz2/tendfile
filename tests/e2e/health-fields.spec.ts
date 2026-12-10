@@ -6,8 +6,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const FILES: Record<string, string> = {
-  'tasks/Messy.md': '---\ntitle: Messy\nstatus: In Progress\ndeadline: Nov 23 2026\n---\n',
-  'tasks/Other.md': '---\ntitle: Other\nstatus: wip\n---\n',
+  'tasks/Messy.md': '---\ntitle: Messy\nstatus: In Progress\ntype: task\ndeadline: Nov 23 2026\n---\n',
+  'tasks/Other.md': '---\ntitle: Other\nstatus: wip\ntype: task\n---\n',
   'a.md': '# A\n',
 };
 
@@ -20,12 +20,12 @@ test('Vault health lists fields to tidy, fixes one line at a time, and Fix all d
   await expect(list).toContainText('status: wip → status: doing');
   // One fix changes one line in one note, and the readout shows it.
   await list.locator('li.res', { hasText: 'tasks/Other.md' }).getByRole('button', { name: 'Fix', exact: true }).click();
-  await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Other.md')).toBe('---\ntitle: Other\nstatus: doing\n---\n');
+  await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Other.md')).toBe('---\ntitle: Other\nstatus: doing\ntype: task\n---\n');
   await expect(page.locator('.diff')).toContainText('status: doing');
   expect(await readFileOrEmpty(page, dir, 'tasks/Messy.md')).toContain('status: In Progress'); // the other note was not touched
   // The rest in one go (a note with two fixes gets both).
   await page.getByRole('button', { name: /^Fix all/ }).click();
-  await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Messy.md')).toBe('---\ntitle: Messy\nstatus: doing\ndue: 2026-11-23\n---\n');
+  await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Messy.md')).toBe('---\ntitle: Messy\nstatus: doing\ntype: task\ndue: 2026-11-23\n---\n');
   await expect(page.locator('.main')).toContainText('Nothing to fix here');
 });
 

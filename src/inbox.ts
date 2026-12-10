@@ -1,16 +1,16 @@
 import { setFrontmatterField } from './frontmatter';
 import { triage, type TriageItem } from './home';
+import { tendNote } from './tend';
 import type { VaultIndex } from './index';
-import { applyMove, planMove, type MoveResult } from './move';
 import type { VaultStorage } from './storage';
 import type { ChangeResult } from './writeback';
 
 /**
- * The Inbox is a workflow over files that already exist: quick notes in `inbox/` and task notes nobody has placed yet.
- * Nothing is stored about it. Each action below is an ordinary guarded edit of one note (or one move), and each one
- * takes the item out of the Inbox because the Inbox is simply "what has not been decided yet".
+ * The Inbox is a workflow over files that already exist: notes that do not say what they are (no `type:`) and task notes
+ * nobody has placed yet. Nothing is stored about it, and where a file sits decides nothing. Each action below is an
+ * ordinary guarded edit of one note, and each one takes the item out of the Inbox because the Inbox is simply "what has
+ * not been decided yet".
  */
-export const INBOX_KEEP_FOLDER = 'notes';
 
 /** What needs a decision, newest first. Items put off until a later day are not here until that day. */
 export function inboxItems(index: VaultIndex, today: string): TriageItem[] {
@@ -35,10 +35,9 @@ export async function deferItem(storage: VaultStorage, index: VaultIndex, path: 
 }
 
 /**
- * Keep a quick note as an ordinary note: move it out of `inbox/` into `notes/`, fixing links to and from it the same way
- * Move does. The note's text is not changed.
+ * Keep a note as an ordinary note: write `type: note`, which answers "what is it?". The file stays where it is and its text
+ * is not changed.
  */
-export async function keepNote(storage: VaultStorage, index: VaultIndex, path: string): Promise<MoveResult> {
-  const plan = planMove(index, path, INBOX_KEEP_FOLDER);
-  return applyMove(storage, index, plan, new Set(plan.inbound.map((e) => e.id)));
+export async function keepNote(storage: VaultStorage, index: VaultIndex, path: string): Promise<ChangeResult> {
+  return tendNote(storage, index, path, { type: 'note' });
 }

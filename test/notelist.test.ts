@@ -9,7 +9,7 @@ const TODAY = '2026-11-28';
 const NOTES = [
   note('Inbox/2026-11-14/11-10-20 [conflicted 2].md', 'x', at(2026, 11, 14)),
   note('Personal/AI/people/Adam Beltz.md', '---\ntype: person\ntitle: Adam Beltz\n---\n', at(2026, 11, 27)),
-  note('tasks/call Alex.md', '---\ntitle: call Alex\nstatus: todo\n---\n', at(2026, 11, 28, 9)),
+  note('tasks/call Alex.md', '---\ntitle: call Alex\nstatus: todo\ntype: task\n---\n', at(2026, 11, 28, 9)),
   note('CONFIG.md', '# CONFIG\n', at(2026, 11, 25)),
   note('old.md', '# old\n', at(2026, 5, 1)),
   note('Personal/AI/projects/local-ollama-setup/index.md', '---\ntitle: Local Ollama Setup\ntype: project\nactive: true\n---\n', at(2026, 11, 26)),

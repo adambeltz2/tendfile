@@ -8,7 +8,7 @@ import { localDate, nav, openVault } from './helpers';
 const TODAY = localDate(0);
 const VAULT: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n- [ ] Inline overdue due:2020-01-01 @dana\n',
-  'projects/site/tasks/Fix footer.md': `---\ntitle: Fix footer\nstatus: todo\nproject: site\npeople: [dana]\ndue: ${TODAY}\ncreated: ${TODAY}\n---\n\nFooter body text\n`,
+  'projects/site/tasks/Fix footer.md': `---\ntitle: Fix footer\nstatus: todo\ntype: task\nproject: site\npeople: [dana]\ndue: ${TODAY}\ncreated: ${TODAY}\n---\n\nFooter body text\n`,
   'projects/site/Kickoff.md': `---\ntitle: Kickoff\ndate: ${TODAY}\nproject: site\nattendees: [dana]\n---\nKickoff body text\n`,
   'inbox/Loose.md': `---\ntitle: Loose note\ncreated: ${TODAY}\n---\nLoose body text\n`,
   'people/dana.md': '---\ntitle: Dana\ntype: person\n---\nDana body\n',

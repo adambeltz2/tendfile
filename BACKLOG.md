@@ -146,3 +146,5 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 
 ## 4. Principle from use
 Folders, `status` and `active` can be changed at any time in any editor. The app reads them as they are and never assumes a location or an archive means a task is finished: an open task shows wherever it lives. Apply this to every new view and filter: decide by the task's own state, not by where its file sits.
+- [FEATURE] An "Untended" chip in a note's header (with one-click type choices) so a note opened from anywhere shows it still needs tending. Affected: `web/notes.ts`, `src/note-kind.ts`.
+- [DEBT] Link by folder path (`[[projects/site]]`) does not resolve to that folder's `index.md`; only `[[site]]` (its folder name as title) does. Affected: `src/index.ts` link resolution.

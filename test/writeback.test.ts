@@ -37,7 +37,7 @@ describe('setTaskDone', () => {
   });
 
   it('updates only the status value of a task file, keeping quotes and comments', async () => {
-    const text = '---\ntitle: X\nstatus: "doing"   # keep me\ndue: 2026-11-24\n---\nBody stays.\n';
+    const text = '---\ntitle: X\nstatus: "doing"   # keep me\ntype: task\ndue: 2026-11-24\n---\nBody stays.\n';
     const { store, index } = await setup({ 'p/tasks/x.md': text });
     const r = await setTaskDone(store, index, 'p/tasks/x.md:3', true);
     expect(r.after).toBe('status: "done"   # keep me');

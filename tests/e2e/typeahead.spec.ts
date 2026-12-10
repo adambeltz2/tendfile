@@ -8,7 +8,8 @@ test.beforeEach(async ({ page }) => {
 const VAULT = {
   'people/dana.md': '---\ntitle: Dana Ortiz\ntype: person\naliases: [Dana]\n---\nBrand lead.\n',
   'projects/site/index.md': '---\ntitle: Website relaunch\ntype: project\nactive: true\n---\n',
-  'projects/site/pricing-research.md': '---\ntitle: Pricing research\nproject: site\ntags: [launch, pricing]\nstatus: doing\n---\n- [ ] Call @sam\n',
+  'projects/site/pricing-research.md':
+    '---\ntitle: Pricing research\nproject: site\ntags: [launch, pricing]\nstatus: doing\ntype: task\n---\n- [ ] Call @sam\n',
   'draft.md': 'Draft',
   'fm.md': '---\ntitle: X\n---\nbody',
 };
@@ -212,7 +213,7 @@ test.describe('in fields', () => {
     await expect(page.locator('.diff .add')).toContainText('title: Call');
     await expect
       .poll(() => readFileOrEmpty(page, dir, 'tasks/Call.md'))
-      .toBe(`---\ntitle: Call\nstatus: todo\ncreated: ${localDate(0)}\ntags: [launch]\npeople: [sam]\n---\n\n`);
+      .toBe(`---\ntitle: Call\nstatus: todo\ntype: task\ncreated: ${localDate(0)}\ntags: [launch]\npeople: [sam]\n---\n\n`);
   });
 
   test('template fields suggest too, joined with commas, for example attendees', async ({ page }) => {

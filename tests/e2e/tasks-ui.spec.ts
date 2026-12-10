@@ -6,8 +6,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const FILES: Record<string, string> = {
-  'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ndue: ${localDate(-3)}\n---\n`,
-  'tasks/Done one.md': '---\ntitle: Done one\nstatus: done\n---\n',
+  'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ntype: task\ndue: ${localDate(-3)}\n---\n`,
+  'tasks/Done one.md': '---\ntitle: Done one\nstatus: done\ntype: task\n---\n',
   'a.md': `- [ ] Inline job due:${localDate(5)}\n`,
 };
 
@@ -51,8 +51,8 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
 
   test('a task whose start date is still ahead is not overdue or for today, says when it starts, and is still in All', async ({ page }) => {
     await openVault(page, {
-      'tasks/Waiting to start.md': `---\ntitle: Waiting to start\nstatus: todo\ndue: ${localDate(-3)}\nstart: ${localDate(4)}\n---\n`,
-      'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ndue: ${localDate(-3)}\n---\n`,
+      'tasks/Waiting to start.md': `---\ntitle: Waiting to start\nstatus: todo\ntype: task\ndue: ${localDate(-3)}\nstart: ${localDate(4)}\n---\n`,
+      'tasks/Late one.md': `---\ntitle: Late one\nstatus: todo\ntype: task\ndue: ${localDate(-3)}\n---\n`,
     });
     await nav(page, 'Tasks').click(); // opens on Today
     await expect(page.locator('li.task', { hasText: 'Late one' })).toBeVisible();
@@ -71,7 +71,7 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
   test('the Board card does not treat a task that has not started as late', async ({ page }) => {
     await openVault(page, {
       'proj/index.md': '---\ntitle: Proj\ntype: project\n---\nx\n',
-      'proj/n.md': `- [ ] Waiting job due:${localDate(-10)} start:${localDate(4)}\n- [ ] Late job due:${localDate(-10)}\n`,
+      'proj/n.md': `---\nproject: Proj\n---\n- [ ] Waiting job due:${localDate(-10)} start:${localDate(4)}\n- [ ] Late job due:${localDate(-10)}\n`,
     });
     await nav(page, 'Projects').click();
     await page.locator('.pcard .pbtn').click();
@@ -167,7 +167,7 @@ test.describe('the Tasks screen: filters panel, View menu, short rows', () => {
 });
 
 test('the readout of the last change goes when you change view, filter or screen', async ({ page }) => {
-  await openVault(page, { 'tasks/Thing.md': `---\ntitle: Thing\nstatus: todo\ndue: ${localDate(1)}\n---\n` });
+  await openVault(page, { 'tasks/Thing.md': `---\ntitle: Thing\nstatus: todo\ntype: task\ndue: ${localDate(1)}\n---\n` });
   await nav(page, 'Tasks').click();
   await showView(page, 'All');
   await page.locator('#quick-text').fill('Another thing');
@@ -224,7 +224,7 @@ test.describe('the selected task', () => {
 });
 
 test('search lists a task that is its own note once, as the task', async ({ page }) => {
-  await openVault(page, { 'tasks/RFID Validation.md': `---\ntitle: RFID Validation\nstatus: todo\ndue: ${localDate(1)}\n---\n` });
+  await openVault(page, { 'tasks/RFID Validation.md': `---\ntitle: RFID Validation\nstatus: todo\ntype: task\ndue: ${localDate(1)}\n---\n` });
   await nav(page, 'Search').click();
   await page.locator('#search-q').fill('RFID');
   await expect(page.locator('li.res')).toHaveCount(1);
@@ -262,8 +262,8 @@ test('Tasks has a link to the Calendar in the View menu, and the top has no sepa
 
 test('the Board lists finished tasks in Done whatever date view is on, and stacks its columns on a phone', async ({ page }) => {
   await openVault(page, {
-    'tasks/Open one.md': `---\ntitle: Open one\nstatus: todo\ndue: ${localDate(1)}\n---\n`,
-    'tasks/Done undated.md': '---\ntitle: Done undated\nstatus: done\n---\n',
+    'tasks/Open one.md': `---\ntitle: Open one\nstatus: todo\ntype: task\ndue: ${localDate(1)}\n---\n`,
+    'tasks/Done undated.md': '---\ntitle: Done undated\nstatus: done\ntype: task\n---\n',
   });
   await nav(page, 'Tasks').click(); // opens on the Today view, which has no place for an undated task
   await page.getByRole('tab', { name: 'Board' }).click();

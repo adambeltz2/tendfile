@@ -166,7 +166,7 @@ test.describe('a task line that becomes its own note', () => {
   });
 
   test('the action is not offered on a task that is already a note', async ({ page }) => {
-    await openVault(page, { ...FILES, 'tasks/Pay rent.md': `---\ntitle: Pay rent\nstatus: todo\ndue: ${DUE}\n---\n` });
+    await openVault(page, { ...FILES, 'tasks/Pay rent.md': `---\ntitle: Pay rent\nstatus: todo\ntype: task\ndue: ${DUE}\n---\n` });
     await nav(page, 'Tasks').click();
     await row(page, 'Pay rent').locator('.t').click();
     await expect(page.getByRole('button', { name: 'Make this its own task note' })).toHaveCount(0);

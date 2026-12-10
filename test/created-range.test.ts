@@ -15,7 +15,7 @@ const FILES: Record<string, string> = {
     '- [ ] Undated',
     '',
   ].join('\n'),
-  'tasks/File task.md': '---\ntitle: File task\nstatus: todo\ncreated: 2026-11-12\n---\n',
+  'tasks/File task.md': '---\ntitle: File task\nstatus: todo\ntype: task\ncreated: 2026-11-12\n---\n',
 };
 
 async function titles(from?: string, to?: string, more: Partial<ReturnType<typeof newFilters>> = {}): Promise<string[]> {

@@ -5,7 +5,7 @@ import { MemoryStorage } from '../src/memory-storage';
 import { setTaskDone } from '../src/writeback';
 import { FakeDropbox } from './helpers/fake-dropbox';
 
-const FILES = { 'a.md': '# A\n- [ ] Call Dana due:2026-11-21 @dana #x\n- [ ] Other\n', 'tasks/T.md': '---\ntitle: T\nstatus: todo\n---\n' };
+const FILES = { 'a.md': '# A\n- [ ] Call Dana due:2026-11-21 @dana #x\n- [ ] Other\n', 'tasks/T.md': '---\ntitle: T\nstatus: todo\ntype: task\n---\n' };
 
 describe('after a write, the index takes in what was written without asking the storage again', () => {
   it('on Dropbox a tick is stat, read, upload: no second lookup before the write and nothing after it', async () => {

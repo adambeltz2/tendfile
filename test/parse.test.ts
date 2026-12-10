@@ -83,13 +83,14 @@ describe('parseNote', () => {
     expect(n.embeds.map((e) => e.target)).toEqual(['scan.pdf', 'img/p.png']);
   });
 
-  it('detects a file task from status in a tasks/ folder', () => {
-    const n = parse('p/tasks/x.md', '---\ntitle: X\nstatus: Doing\ndue: 2026-11-24\n---\n');
+  it('detects a file task from status and type: task', () => {
+    const n = parse('p/tasks/x.md', '---\ntitle: X\nstatus: Doing\ntype: task\ndue: 2026-11-24\n---\n');
     expect(n.fileTask).toMatchObject({ status: 'doing', done: false, due: '2026-11-24', statusLine: 3 });
   });
 
-  it('does not treat status outside tasks/ as a task unless type is task', () => {
+  it('does not treat status as a task without type: task, in a tasks/ folder or anywhere else', () => {
     expect(parse('notes/x.md', '---\nstatus: draft\n---\n').fileTask).toBeUndefined();
+    expect(parse('tasks/x.md', '---\ntitle: X\nstatus: todo\n---\n').fileTask).toBeUndefined();
     expect(parse('notes/x.md', '---\ntype: task\nstatus: done\n---\n').fileTask?.done).toBe(true);
   });
 
@@ -149,5 +150,16 @@ describe('markdown in a task title', () => {
     expect(t?.who).toContain('@dana');
     expect(t?.tags).toContain('ops');
     expect(t?.raw ?? '').toContain('**Call**');
+  });
+});
+
+describe('a project note called index.md', () => {
+  it('goes by its folder name when it has no title or heading, and keeps a title or heading it has', () => {
+    const meta = { mtime: 0, size: 0 };
+    expect(parseNote('projects/site/index.md', '---\ntype: project\n---\nBody\n', meta).title).toBe('site');
+    expect(parseNote('projects/site/index.md', '# Website relaunch\n', meta).title).toBe('Website relaunch');
+    expect(parseNote('projects/site/index.md', '---\ntitle: The site\n---\n', meta).title).toBe('The site');
+    expect(parseNote('index.md', 'Body\n', meta).title).toBe('index'); // at the top of the folder there is no folder name to use
+    expect(parseNote('projects/site/index.md', 'Body\n', meta).name).toBe('index'); // the file name itself is unchanged
   });
 });

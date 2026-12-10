@@ -38,7 +38,7 @@ describe('making a task its own note', () => {
     // The source note is identical apart from that one line.
     expect(await store.read(NOTE_PATH)).toBe(NOTE.replace('- [ ] Setup workflows @adam-beltz #mediavalet due:2026-11-25', '- [ ] [[Setup workflows]]'));
     const made = await store.read(TASK_PATH);
-    expect(made).toContain('title: Setup workflows\nstatus: todo\ndue: 2026-11-25\ncreated: 2026-11-30\nproject: transformhj\n');
+    expect(made).toContain('title: Setup workflows\nstatus: todo\ntype: task\ndue: 2026-11-25\ncreated: 2026-11-30\nproject: transformhj\n');
     expect(made).toContain('source: "[[Media Architecture]]"');
     expect(made).toContain('tags: [mediavalet]');
     expect(made).toContain('people: [adam-beltz]');
@@ -71,7 +71,7 @@ describe('making a task its own note', () => {
   });
 
   it('uses a path in the link when the name is ambiguous', async () => {
-    const { store, index } = await setup({ 'n.md': '- [ ] Pay rent\n', 'other/tasks/Pay rent.md': '---\nstatus: todo\n---\n' });
+    const { store, index } = await setup({ 'n.md': '- [ ] Pay rent\n', 'other/tasks/Pay rent.md': '---\nstatus: todo\ntype: task\n---\n' });
     const r = await makeTaskNote(store, index, 'n.md:1', '2026-11-30');
     expect(r.path).toBe('tasks/Pay rent.md');
     expect(r.line.after).toBe('- [ ] [[tasks/Pay rent]]');
@@ -105,13 +105,13 @@ describe('a title with characters a file name cannot hold', () => {
   it('a slash, colon or quote in the title makes a flat file name, keeps the real title, and the line links to it', async () => {
     const { store, index } = await setup({
       'projects/p/index.md': '---\ntitle: p\ntype: project\n---\n',
-      'projects/p/n.md': '- [ ] Review A/B plan due:2026-12-10\n- [ ] Ask: "why?" now\n',
+      'projects/p/n.md': '---\ntype: note\nproject: p\n---\n- [ ] Review A/B plan due:2026-12-10\n- [ ] Ask: "why?" now\n',
     });
-    const a = await makeTaskNote(store, index, 'projects/p/n.md:1', '2026-12-08');
+    const a = await makeTaskNote(store, index, 'projects/p/n.md:5', '2026-12-08');
     expect(a.path).toBe('projects/p/tasks/Review A-B plan.md');
-    expect(await store.read('projects/p/n.md')).toBe('- [ ] [[Review A-B plan]]\n- [ ] Ask: "why?" now\n');
+    expect(await store.read('projects/p/n.md')).toBe('---\ntype: note\nproject: p\n---\n- [ ] [[Review A-B plan]]\n- [ ] Ask: "why?" now\n');
     expect(await store.read(a.path)).toContain('title: Review A/B plan\n');
-    const b = await makeTaskNote(store, index, 'projects/p/n.md:2', '2026-12-08');
+    const b = await makeTaskNote(store, index, 'projects/p/n.md:6', '2026-12-08');
     expect(b.path.split('/').slice(0, -1).join('/')).toBe('projects/p/tasks'); // no folder was made from the slash or the colon
     const titles = index.tasks().map((t) => t.title);
     expect(titles).toEqual(expect.arrayContaining(['Review A/B plan']));
@@ -223,13 +223,13 @@ describe('the tie in the files', () => {
   });
 
   it('a line with more text than the link is an ordinary task, even beside a task note', async () => {
-    const { index } = await setup({ 'a.md': '- [ ] Ask about [[Pay rent]]\n', 'tasks/Pay rent.md': '---\nstatus: todo\n---\n' });
+    const { index } = await setup({ 'a.md': '- [ ] Ask about [[Pay rent]]\n', 'tasks/Pay rent.md': '---\nstatus: todo\ntype: task\n---\n' });
     expect(index.linkLines()).toHaveLength(0);
     expect(index.tasks()).toHaveLength(2);
   });
 
   it('an alias in the link still counts', async () => {
-    const { index } = await setup({ 'a.md': '- [ ] [[Pay rent|rent]]\n', 'tasks/Pay rent.md': '---\nstatus: todo\n---\n' });
+    const { index } = await setup({ 'a.md': '- [ ] [[Pay rent|rent]]\n', 'tasks/Pay rent.md': '---\nstatus: todo\ntype: task\n---\n' });
     expect(index.linkLines()).toHaveLength(1);
   });
 

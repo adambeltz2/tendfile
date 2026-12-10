@@ -98,7 +98,7 @@ export interface FieldIssue {
   fix?: { key: string; value: string | null; remove?: string; before: string; after: string };
 }
 
-const isTaskNote = (n: Note): boolean => !!n.fileTask || /(^|\/)tasks\//.test(n.path) || String(n.frontmatter.type ?? '').toLowerCase() === 'task';
+const isTaskNote = (n: Note): boolean => !!n.fileTask || String(n.frontmatter.type ?? '').toLowerCase() === 'task';
 
 /** What could be tidied in these notes' frontmatter. Only reports; it changes nothing. */
 export function fieldIssues(index: VaultIndex, notes: Note[]): FieldIssue[] {

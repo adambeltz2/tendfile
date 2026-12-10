@@ -5,7 +5,7 @@ import { MemoryStorage } from '../src/memory-storage';
 
 const FILES: Record<string, string> = {
   'projects/website-relaunch/index.md': '---\ntitle: Website relaunch\nactive: true\n---\n# Website relaunch\n',
-  'projects/website-relaunch/Launch checklist.md': '# Launch checklist\n- [ ] Check the footer\n',
+  'projects/website-relaunch/Launch checklist.md': '---\nproject: website-relaunch\n---\n# Launch checklist\n- [ ] Check the footer\n',
   'meetings/Kickoff.md': '---\ntype: meeting\nproject: Website relaunch\n---\n# Kickoff\n- [ ] Book the agency\n',
   'notes/Agency call.md': '---\nproject: website-relaunch\n---\n# Agency call\n',
   'notes/Elsewhere.md': '# Elsewhere\nNothing about the site. A plain note.\n- [ ] Mention +website-relaunch here\n',
@@ -26,7 +26,7 @@ const notePaths = (hits: ReturnType<typeof search>): string[] =>
     .sort();
 
 describe('project: in a search', () => {
-  it('finds the notes in the project folder and the notes elsewhere whose project: names it', async () => {
+  it('finds the notes whose project: names it, wherever they sit', async () => {
     const idx = await index();
     const hits = search(idx, 'project:website-relaunch');
     expect(notePaths(hits)).toEqual([

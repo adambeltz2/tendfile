@@ -129,12 +129,12 @@ describe('task files', () => {
   it('start with a created date and empty tags and people to fill in', async () => {
     const { store, index } = await setup();
     const r = await createFromTemplate(store, index, byName('Task'), { title: 'Write launch email', due: '2026-11-24' }, TODAY);
-    expect(r.content).toBe('---\ntitle: Write launch email\nstatus: todo\ndue: 2026-11-24\ncreated: 2026-11-21\ntags: []\npeople: []\n---\n\n\n');
+    expect(r.content).toBe('---\ntitle: Write launch email\nstatus: todo\ntype: task\ndue: 2026-11-24\ncreated: 2026-11-21\ntags: []\npeople: []\n---\n\n\n');
     expect(index.tasks()[0]).toMatchObject({ title: 'Write launch email', created: '2026-11-21', who: [] });
   });
 
   it('read people from the frontmatter as @names, like an inline task', async () => {
-    const { index } = await setup({ 'tasks/a.md': '---\nstatus: todo\npeople: [Dana, "Sam Lee"]\ncreated: 2026-11-20\n---\n' });
+    const { index } = await setup({ 'tasks/a.md': '---\nstatus: todo\ntype: task\npeople: [Dana, "Sam Lee"]\ncreated: 2026-11-20\n---\n' });
     expect(index.tasks()[0]).toMatchObject({ who: ['@dana', '@sam-lee'], created: '2026-11-20' });
   });
 });
@@ -189,7 +189,7 @@ describe('addTaskNote', () => {
   it('writes a priority into the frontmatter, and ignores one that is not a letter', async () => {
     const { store, index } = await setup();
     const r = await addTaskNote(store, index, { title: 'Urgent', created: '2026-11-21', priority: 'A' });
-    expect(await store.read(r.path)).toBe('---\ntitle: Urgent\nstatus: todo\npriority: A\ncreated: 2026-11-21\ntags: []\npeople: []\n---\n\n');
+    expect(await store.read(r.path)).toBe('---\ntitle: Urgent\nstatus: todo\ntype: task\npriority: A\ncreated: 2026-11-21\ntags: []\npeople: []\n---\n\n');
     expect(index.getTask(r.taskId)?.priority).toBe('A');
     const s = await addTaskNote(store, index, { title: 'Odd', created: '2026-11-21', priority: 'high' });
     expect(await store.read(s.path)).not.toContain('priority');
@@ -200,7 +200,7 @@ describe('addTaskNote', () => {
     const r = await addTaskNote(store, index, { title: 'Call Dana', due: '2026-11-24', created: '2026-11-21', tags: ['#launch'], people: ['@dana', 'sam'] });
     expect(r.path).toBe('tasks/Call Dana.md');
     expect(await store.read(r.path)).toBe(
-      '---\ntitle: Call Dana\nstatus: todo\ndue: 2026-11-24\ncreated: 2026-11-21\ntags: [launch]\npeople: [dana, sam]\n---\n\n',
+      '---\ntitle: Call Dana\nstatus: todo\ntype: task\ndue: 2026-11-24\ncreated: 2026-11-21\ntags: [launch]\npeople: [dana, sam]\n---\n\n',
     );
     const t = index.getTask(r.taskId)!;
     expect(t).toMatchObject({ kind: 'file', title: 'Call Dana', due: '2026-11-24', done: false, status: 'todo' });
@@ -214,7 +214,7 @@ describe('addTaskNote', () => {
     const b = await addTaskNote(store, index, input);
     expect([a.path, b.path]).toEqual(['projects/kitchen-remodel/tasks/Order- cabinets.md', 'projects/kitchen-remodel/tasks/Order- cabinets 2.md']);
     expect(await store.read(a.path)).toBe(
-      '---\ntitle: "Order: cabinets?"\nstatus: todo\ncreated: 2026-11-21\nproject: kitchen-remodel\ntags: []\npeople: []\n---\n\n',
+      '---\ntitle: "Order: cabinets?"\nstatus: todo\ntype: task\ncreated: 2026-11-21\nproject: kitchen-remodel\ntags: []\npeople: []\n---\n\n',
     );
     expect(index.getTask(a.taskId)?.title).toBe('Order: cabinets?');
   });

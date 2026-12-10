@@ -1,6 +1,7 @@
 ---
 title: Pricing research
 type: research
+project: website-relaunch
 tags: [launch, pricing]
 ---
 

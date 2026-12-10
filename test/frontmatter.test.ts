@@ -56,7 +56,7 @@ describe('frontmatterText', () => {
 
 describe('setTaskStatus', () => {
   it('moves a task file to another status with a one-line edit', async () => {
-    const text = '---\ntitle: T\nstatus: todo\n---\nBody\n';
+    const text = '---\ntitle: T\nstatus: todo\ntype: task\n---\nBody\n';
     const store = new MemoryStorage({ 'p/tasks/t.md': text });
     const index = new VaultIndex(store);
     await index.scan();

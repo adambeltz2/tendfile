@@ -29,7 +29,7 @@ describe('tasksToCsv', () => {
     'projects/web/index.md':
       '---\ntitle: Web\ntype: project\nactive: true\n---\n- [ ] (A) Send logos, now +web @dana #launch due:2026-12-01 created:2026-11-20 rec:1w\n- [x] Old thing done:2026-11-30\n',
     'projects/web/tasks/Review copy.md':
-      '---\ntitle: Review copy\nstatus: doing\ndue: 2026-12-03\nproject: Web\ncreated: 2026-11-21\ntags: [copy]\npeople: [Sam Lee]\n---\n\n',
+      '---\ntitle: Review copy\nstatus: doing\ntype: task\ndue: 2026-12-03\nproject: Web\ncreated: 2026-11-21\ntags: [copy]\npeople: [Sam Lee]\n---\n\n',
     'loose.md': '- [ ] =HYPERLINK("x") sneaky\n',
   };
 

@@ -10,8 +10,8 @@ const VAULT: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n',
   'inbox/2026-11-21 1420.md': '---\ntitle: "Idea about logos"\ncreated: 2026-11-21\nproject:\ntags: []\n---\n\nCall Dana\n',
   'inbox/plain.md': 'A loose thought',
-  'tasks/Buy bulbs.md': '---\ntitle: Buy bulbs\nstatus: todo\ncreated: 2026-11-21\n---\n',
-  'tasks/Planned.md': '---\ntitle: Planned\nstatus: todo\ndue: 2026-12-01\n---\n',
+  'tasks/Buy bulbs.md': '---\ntitle: Buy bulbs\nstatus: todo\ntype: task\ncreated: 2026-11-21\n---\n',
+  'tasks/Planned.md': '---\ntitle: Planned\nstatus: todo\ntype: task\ndue: 2026-12-01\n---\n',
 };
 const card = (page: import('@playwright/test').Page, title: string) => page.locator('.rv-card', { hasText: title });
 
@@ -27,7 +27,7 @@ test.describe('the Inbox', () => {
     await openInbox(page);
     const c = card(page, 'Idea about logos');
     expect(await c.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
-    const select = (await c.locator('select').boundingBox())!;
+    const select = (await c.locator('select[data-inbox-project]').boundingBox())!;
     const tags = (await c.locator('input[data-inbox-tags]').boundingBox())!;
     const file = (await c.getByRole('button', { name: 'File', exact: true }).boundingBox())!;
     expect(Math.abs(select.y - tags.y)).toBeLessThan(4); // the project box, the tags box and File share a row
@@ -40,7 +40,8 @@ test.describe('the Inbox', () => {
     expect(tomorrow.y + tomorrow.height).toBeLessThanOrEqual(notNow.y + notNow.height + 1);
     const next = (await card(page, 'plain').boundingBox())!;
     const first = (await c.boundingBox())!;
-    expect(next.y).toBeGreaterThan(first.y + first.height); // the cards are apart, one below the other
+    const apart = next.y >= first.y + first.height || first.y >= next.y + next.height;
+    expect(apart).toBe(true); // the cards are apart, one above the other, in either order
   });
 
   test('is a tab with a count, lists what is undecided, and a title opens the note', async ({ page }) => {
@@ -61,7 +62,7 @@ test.describe('the Inbox', () => {
   test('File puts a project and tags on a note and shows the exact lines it changed', async ({ page }) => {
     const dir = await openInbox(page);
     const c = card(page, 'Idea about logos');
-    await c.locator('select').selectOption({ label: 'Website' });
+    await c.locator('select[data-inbox-project]').selectOption({ label: 'Website' });
     await c.locator('input[data-inbox-tags]').fill('#launch');
     await c.getByRole('button', { name: 'File' }).click();
     await expect(card(page, 'Idea about logos')).toHaveCount(0);
@@ -69,15 +70,19 @@ test.describe('the Inbox', () => {
     await expect(page.locator('.diff')).toBeVisible();
     const text = await readFile(page, dir, 'inbox/2026-11-21 1420.md');
     expect(text).toContain('project: site');
+    expect(text).toContain('type: note'); // a note that is filed also says what it is
     expect(text).toContain('launch');
     expect(text).toContain('Call Dana'); // the body is untouched
   });
 
-  test('File with nothing chosen asks for something instead of doing nothing', async ({ page }) => {
-    await openInbox(page);
-    await card(page, 'plain').getByRole('button', { name: 'File' }).click();
+  test('File with nothing chosen asks for something on a task, and on a note just says what it is', async ({ page }) => {
+    const dir = await openInbox(page);
+    await card(page, 'Buy bulbs').getByRole('button', { name: 'File' }).click();
     await expect(page.locator('.notice.err')).toContainText('Pick a project or type a tag');
-    await expect(card(page, 'plain')).toBeVisible();
+    await expect(card(page, 'Buy bulbs')).toBeVisible();
+    await card(page, 'plain').getByRole('button', { name: 'File' }).click();
+    await expect(card(page, 'plain')).toHaveCount(0);
+    expect(await readFile(page, dir, 'inbox/plain.md')).toBe('---\ntype: note\n---\nA loose thought');
   });
 
   test('Do it sets a due date on a task and takes it out; Not now puts it off with a start date', async ({ page }) => {
@@ -97,14 +102,14 @@ test.describe('the Inbox', () => {
     ).toHaveText('1');
   });
 
-  test('Keep as a note moves a quick note to notes/ without changing it', async ({ page }) => {
+  test('Keep as a note writes type: note and leaves the file where it is', async ({ page }) => {
     const dir = await openInbox(page);
     await card(page, 'plain').getByRole('button', { name: 'Keep as a note' }).click();
     await expect(card(page, 'plain')).toHaveCount(0);
     const files = await listFiles(page, dir);
-    expect(files).toContain('notes/plain.md');
-    expect(files).not.toContain('inbox/plain.md');
-    expect(await readFile(page, dir, 'notes/plain.md')).toBe('A loose thought');
+    expect(files).toContain('inbox/plain.md');
+    expect(files).not.toContain('notes/plain.md');
+    expect(await readFile(page, dir, 'inbox/plain.md')).toBe('---\ntype: note\n---\nA loose thought');
   });
 
   test('Discard moves it to the trash and Undo puts it back', async ({ page }) => {
@@ -119,7 +124,7 @@ test.describe('the Inbox', () => {
   });
 
   test('capturing from the Inbox page adds to it, and an empty Inbox says so', async ({ page }) => {
-    await openVault(page, { 'a.md': '# A\n' }, true, 'home');
+    await openVault(page, { 'a.md': '---\ntype: note\n---\n# A\n' }, true, 'home');
     await nav(page, 'Inbox').click();
     await expect(page.locator('.empty')).toContainText('The Inbox is clear');
     await page.locator('#inbox-quick-text, .inbox-quick input').first().fill('Call the plumber');

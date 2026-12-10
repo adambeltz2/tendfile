@@ -43,7 +43,7 @@ import { bestLinkTarget } from '../src/fixes';
 const VAULT = {
   'people/dana.md': '---\ntitle: Dana Ortiz\ntype: person\naliases: [Dana]\n---\n',
   'projects/site/index.md': '---\ntitle: Website relaunch\ntype: project\nactive: true\ntags: [launch]\n---\n',
-  'projects/site/tasks/a.md': '---\ntitle: A\nstatus: doing\nproject: site\npeople: [Sam Lee]\n---\n',
+  'projects/site/tasks/a.md': '---\ntitle: A\nstatus: doing\ntype: task\nproject: site\npeople: [Sam Lee]\n---\n',
   'projects/kitchen.md': '---\ntitle: Kitchen\nactive: true\n---\n- [ ] Call @dana @sam\n- [ ] Order #launch\n',
   'x/y.md': '---\ntype: meeting\nattendees: [dana, pat]\ntags: [launch, home]\n---\n',
   'z/y.md': 'second y',

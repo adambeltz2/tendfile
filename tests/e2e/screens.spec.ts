@@ -20,14 +20,14 @@ test.describe('quick add and New menu', () => {
     await expect(page.locator('.diff .add')).toHaveText('+title: Call Dana');
     await expect
       .poll(() => readFileOrEmpty(page, dir, 'tasks/Call Dana.md'))
-      .toBe(`---\ntitle: Call Dana\nstatus: todo\ndue: ${today}\ncreated: ${today}\ntags: []\npeople: []\n---\n\n`);
+      .toBe(`---\ntitle: Call Dana\nstatus: todo\ntype: task\ndue: ${today}\ncreated: ${today}\ntags: []\npeople: []\n---\n\n`);
     await expect(page.locator('.task .t', { hasText: 'Call Dana' })).toBeVisible();
 
     await page.locator('#quick-text').fill('Second one');
     await page.locator('#quick-text').press('Enter');
     await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^Inbox 2/ })).toBeVisible();
     await expect(page.locator('.task .t', { hasText: 'Second one' })).toBeVisible(); // no date, so the list switches to All to show it
-    await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Second one.md')).toContain(`status: todo\ncreated: ${today}\n`);
+    await expect.poll(() => readFileOrEmpty(page, dir, 'tasks/Second one.md')).toContain(`status: todo\ntype: task\ncreated: ${today}\n`);
     expect(await readFile(page, dir, 'a.md')).toBe('# A\n');
   });
 
@@ -133,7 +133,7 @@ test.describe('live editor', () => {
   });
 
   test('the properties panel edits one frontmatter line and nothing else', async ({ page }) => {
-    const text = '---\ntitle: Copy   # keep\nstatus: todo\n---\nBody stays.\n';
+    const text = '---\ntitle: Copy   # keep\nstatus: todo\ntype: task\n---\nBody stays.\n';
     const dir = await openVault(page, { 'p/tasks/copy.md': text });
     await openNoteInEditor(page, 'Copy');
     await page.locator('#prop-status').selectOption('doing');

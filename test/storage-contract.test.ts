@@ -10,6 +10,8 @@ import { buildPeople } from '../src/people';
 import { applyPersonRename, planPersonRename, undoPersonRename } from '../src/people-rename';
 import { MemoryStorage } from '../src/memory-storage';
 import { applyMove, planMove } from '../src/move';
+import { tendNote } from '../src/tend';
+import { isUntended } from '../src/note-kind';
 import { NodeStorage } from '../src/node-storage';
 import { planDelete, deleteNote } from '../src/delete';
 import { applyRename, planRename } from '../src/rename';
@@ -175,7 +177,9 @@ for (const { name, make } of ADAPTERS) {
       expect(await s.read('ref/Other.md')).toBe(FILES['ref/Other.md']);
 
       const made = await addTaskNote(s, index, { title: 'Contract task', due: '2026-11-30', created: '2026-11-21' });
-      expect(await s.read(made.path)).toBe('---\ntitle: Contract task\nstatus: todo\ndue: 2026-11-30\ncreated: 2026-11-21\ntags: []\npeople: []\n---\n\n');
+      expect(await s.read(made.path)).toBe(
+        '---\ntitle: Contract task\nstatus: todo\ntype: task\ndue: 2026-11-30\ncreated: 2026-11-21\ntags: []\npeople: []\n---\n\n',
+      );
       await setTaskDone(s, index, made.taskId, true);
       expect((await s.read(made.path)).split('\n')[2]).toBe('status: done');
 
@@ -231,7 +235,7 @@ for (const { name, make } of ADAPTERS) {
       const own = await makeTaskNote(s, index, 'link.md:2', '2026-11-24');
       expect(await s.read('link.md')).toBe('# Plan\n- [ ] [[Link me]]\n');
       expect(await s.read(own.path)).toBe(
-        '---\ntitle: Link me\nstatus: todo\ndue: 2026-11-25\ncreated: 2026-11-24\nsource: "[[link]]"\ntags: []\npeople: []\n---\n\n',
+        '---\ntitle: Link me\nstatus: todo\ntype: task\ndue: 2026-11-25\ncreated: 2026-11-24\nsource: "[[link]]"\ntags: []\npeople: []\n---\n\n',
       );
       await setTaskDone(s, index, own.taskId, true);
       expect((await syncTaskLinks(s, index)).changes).toHaveLength(1);
@@ -273,10 +277,20 @@ for (const { name, make } of ADAPTERS) {
       await s.remove('rep.md', (await s.stat('rep.md')).mtime);
       await index.scan();
 
+      // Tending writes only the type line; the same bytes on every adapter, and nothing else in the file changes.
+      expect(isUntended(index.notes.get('plain.md')!)).toBe(true);
+      const tended = await tendNote(s, index, 'plain.md', { type: 'note' });
+      expect(tended.written).toBe(true);
+      expect(await s.read('plain.md')).toBe('---\ntype: note\n---\nplain [[Kickoff]]');
+      expect(isUntended(index.notes.get('plain.md')!)).toBe(false);
+
+      // Moving a note changes its path and the links to it, and nothing about what it is.
+      const kindBefore = index.notes.get('inbox/Kickoff.md')!.type;
       const mv = planMove(index, 'inbox/Kickoff.md', 'projects/site');
       await applyMove(s, index, mv, new Set(mv.inbound.map((e) => e.id)));
       expect(await s.read('ref/Other.md')).toBe('# Other\nback to [[projects/site/Kickoff]]\n');
       expect((await s.read('projects/site/Kickoff.md')).endsWith('[r](../../ref/Other.md)\r\n')).toBe(true);
+      expect(index.notes.get('projects/site/Kickoff.md')!.type).toBe(kindBefore);
 
       const rn = planRename(index, 'ref/Other.md', 'Renamed');
       await applyRename(s, index, rn, { include: new Set(rn.edits.map((e) => e.id)), keepAlias: false });

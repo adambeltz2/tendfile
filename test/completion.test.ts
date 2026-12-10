@@ -10,7 +10,7 @@ import { setTaskDone, setTaskStatus } from '../src/writeback';
 const ON = '2026-11-23';
 const FILES = {
   'a.md': '# A\r\n- [ ] Call Dana due:2026-11-24\r\n- [x] Old one done:2026-10-01\r\n- [x] Ticked elsewhere\r\n- [ ] Waiting job status:waiting\r\n',
-  'tasks/Note task.md': '---\ntitle: Note task\nstatus: todo\ndue: 2026-11-30 # keep\n---\nbody\n',
+  'tasks/Note task.md': '---\ntitle: Note task\nstatus: todo\ntype: task\ndue: 2026-11-30 # keep\n---\nbody\n',
 };
 async function setup() {
   const store = new MemoryStorage(FILES);
@@ -23,7 +23,7 @@ describe('reading a completion date', () => {
   it('reads done:, Obsidian ✅ and Dataview completion, and keeps them out of the title', async () => {
     const store = new MemoryStorage({
       'a.md': '- [x] One done:2026-11-01\n- [x] Two ✅ 2026-11-02\n- [x] Three [completion:: 2026-11-03]\n- [x] Four\n',
-      'tasks/T.md': '---\ntitle: T\nstatus: done\ncompleted: 2026-11-04\n---\n',
+      'tasks/T.md': '---\ntitle: T\nstatus: done\ntype: task\ncompleted: 2026-11-04\n---\n',
     });
     const index = new VaultIndex(store);
     await index.scan();
@@ -60,8 +60,10 @@ describe('writing a completion date', () => {
     const r = await setTaskDone(store, index, id('Note task'), true, { completedOn: ON });
     expect(r.before).toBe('status: todo');
     expect(r.after).toBe('status: done');
-    expect(r.also).toEqual({ line: 5, before: '', after: 'completed: 2026-11-23' }); // added, not replaced
-    expect(await store.read('tasks/Note task.md')).toBe('---\ntitle: Note task\nstatus: done\ndue: 2026-11-30 # keep\ncompleted: 2026-11-23\n---\nbody\n');
+    expect(r.also).toEqual({ line: 6, before: '', after: 'completed: 2026-11-23' }); // added, not replaced
+    expect(await store.read('tasks/Note task.md')).toBe(
+      '---\ntitle: Note task\nstatus: done\ntype: task\ndue: 2026-11-30 # keep\ncompleted: 2026-11-23\n---\nbody\n',
+    );
     await setTaskDone(store, index, id('Note task'), false, { completedOn: ON });
     expect(await store.read('tasks/Note task.md')).toBe(FILES['tasks/Note task.md']);
   });
@@ -69,7 +71,7 @@ describe('writing a completion date', () => {
   it('leaves the file as it was when no date is given', async () => {
     const { store, index, id } = await setup();
     await setTaskDone(store, index, id('Note task'), true);
-    expect(await store.read('tasks/Note task.md')).toBe('---\ntitle: Note task\nstatus: done\ndue: 2026-11-30 # keep\n---\nbody\n');
+    expect(await store.read('tasks/Note task.md')).toBe('---\ntitle: Note task\nstatus: done\ntype: task\ndue: 2026-11-30 # keep\n---\nbody\n');
   });
 
   it('is recorded when a card moves to done and cleared when it moves out', async () => {
@@ -81,14 +83,17 @@ describe('writing a completion date', () => {
   });
 
   it('works as a bulk change with Undo, and keeps the first finish date of a note that already has one', async () => {
-    const files = { 'tasks/A.md': '---\ntitle: A\nstatus: todo\n---\n', 'tasks/B.md': '---\ntitle: B\nstatus: done\ncompleted: 2026-10-01\n---\n' };
+    const files = {
+      'tasks/A.md': '---\ntitle: A\nstatus: todo\ntype: task\n---\n',
+      'tasks/B.md': '---\ntitle: B\nstatus: done\ntype: task\ncompleted: 2026-10-01\n---\n',
+    };
     const store = new MemoryStorage(files);
     const index = new VaultIndex(store);
     await index.scan();
     const ids = index.tasks().map((t) => t.id);
     const plan = await planBulk(store, index, ids, { kind: 'done', done: true, on: ON });
     await applyBulk(store, index, plan.edits);
-    expect(await store.read('tasks/A.md')).toBe('---\ntitle: A\nstatus: done\ncompleted: 2026-11-23\n---\n');
+    expect(await store.read('tasks/A.md')).toBe('---\ntitle: A\nstatus: done\ntype: task\ncompleted: 2026-11-23\n---\n');
     expect(await store.read('tasks/B.md')).toBe(files['tasks/B.md']);
     await applyBulk(store, index, plan.edits, 'back');
     expect(await store.read('tasks/A.md')).toBe(files['tasks/A.md']);

@@ -42,7 +42,7 @@ describe('setTaskTitle', () => {
     expect(index.getTask('n.md:3')?.title).toBe('Phone Dana');
   });
   it('renames a task note with a new title: line and nothing else', async () => {
-    const text = '---\ntitle: Reply\nstatus: todo\ndue: 2026-12-02\n---\nBody stays\n';
+    const text = '---\ntitle: Reply\nstatus: todo\ntype: task\ndue: 2026-12-02\n---\nBody stays\n';
     const { store, index } = await setup({ 'tasks/reply.md': text });
     const r = await setTaskTitle(store, index, 'tasks/reply.md:3', 'Reply to Sam: the quote');
     expect(r).toMatchObject({ written: true, line: 2, before: 'title: Reply' });

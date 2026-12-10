@@ -9,7 +9,7 @@ const FILES: Record<string, string> = {
   'people/Ken Moore.md': '---\ntitle: Ken Moore\ntype: person\naliases: [Kenny]\n---\nRuns the data team. Also @ken-moore appears here.\n',
   'journal/1x1.md':
     '---\ntitle: 1x1\r\npeople: [dana, Ken-Moore, sam] # who\r\nattendees:\r\n  - "@ken-moore"\r\n  - sam\r\n---\r\nTalked to @ken-moore, and @kenny, not @ken-moores.\r\n```\r\n@ken-moore in code stays\r\n```\r\n- [ ] Send @ken-moore the deck due:2026-11-24\r\n',
-  'tasks/Call.md': '---\ntitle: Call\nstatus: todo\npeople: ken-moore\nowner: Ken-Moore, dana\n---\n',
+  'tasks/Call.md': '---\ntitle: Call\nstatus: todo\ntype: task\npeople: ken-moore\nowner: Ken-Moore, dana\n---\n',
   'other.md': 'Nothing about them. @dana only.\n',
   'ref.md': 'See [[Ken Moore]] and [[Kenny]].\n',
 };
@@ -34,8 +34,8 @@ describe('planPersonRename', () => {
       'journal/1x1.md:8 Talked to @ken-moore, and @kenny, not @ken-moores. => Talked to @Ken-Smith, and @Ken-Smith, not @ken-moores.',
       'journal/1x1.md:12 - [ ] Send @ken-moore the deck due:2026-11-24 => - [ ] Send @Ken-Smith the deck due:2026-11-24',
       'people/Ken Moore.md:6 Runs the data team. Also @ken-moore appears here. => Runs the data team. Also @Ken-Smith appears here.',
-      'tasks/Call.md:4 people: ken-moore => people: Ken-Smith',
-      'tasks/Call.md:5 owner: Ken-Moore, dana => owner: Ken-Smith, dana',
+      'tasks/Call.md:5 people: ken-moore => people: Ken-Smith',
+      'tasks/Call.md:6 owner: Ken-Moore, dana => owner: Ken-Smith, dana',
     ]);
     expect(plan.note?.to).toBe('people/Ken Smith.md');
   });
@@ -64,7 +64,7 @@ describe('applyPersonRename', () => {
         .replace('Send @ken-moore the deck', 'Send @Ken-Smith the deck'),
     );
     expect(journal).toContain('@ken-moore in code stays'); // a code block is left alone
-    expect(await store.read('tasks/Call.md')).toBe('---\ntitle: Call\nstatus: todo\npeople: Ken-Smith\nowner: Ken-Smith, dana\n---\n');
+    expect(await store.read('tasks/Call.md')).toBe('---\ntitle: Call\nstatus: todo\ntype: task\npeople: Ken-Smith\nowner: Ken-Smith, dana\n---\n');
     expect(await store.read('other.md')).toBe(FILES['other.md']);
 
     // The person note: new file name, new title, the old name kept as an alias, links to it rewritten.

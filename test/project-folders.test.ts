@@ -63,9 +63,9 @@ describe('the project list agrees with what each project page covers', () => {
 describe('folders inside a project are just folders for notes', () => {
   const NESTED: Record<string, string> = {
     'projects/home-lab/index.md': proj('Home Lab', '', '- [ ] Rack the server\n'),
-    'projects/home-lab/minecraft/index.md': '---\ntitle: Minecraft Server\n---\n- [ ] Open the port\n',
-    'projects/home-lab/jellyfin/index.md': '# Jellyfin Media Server\n- [ ] Add a library\n',
-    'projects/home-lab/jellyfin/notes/setup.md': '# Setup\n- [ ] Pick a disk\n',
+    'projects/home-lab/minecraft/index.md': '---\ntitle: Minecraft Server\nproject: Home Lab\n---\n- [ ] Open the port\n',
+    'projects/home-lab/jellyfin/index.md': '---\nproject: Home Lab\n---\n# Jellyfin Media Server\n- [ ] Add a library\n',
+    'projects/home-lab/jellyfin/notes/setup.md': '---\nproject: Home Lab\n---\n# Setup\n- [ ] Pick a disk\n',
   };
 
   it('are not projects, even with an index.md, and do not appear in the list', async () => {
@@ -73,7 +73,7 @@ describe('folders inside a project are just folders for notes', () => {
     expect(listProjects(index).map((p) => p.title)).toEqual(['Home Lab']);
   });
 
-  it('belong to the project, with their tasks counted in it, however deep', async () => {
+  it('belong to the project when they name it, with their tasks counted in it, however deep', async () => {
     const { index } = await setup(NESTED);
     expect(listProjects(index)[0]?.openTasks).toBe(4);
     const d = projectDashboard(index, 'projects/home-lab/index.md', '2026-11-24');

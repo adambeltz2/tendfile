@@ -30,9 +30,9 @@ describe('eventsBetween', () => {
     const index = new VaultIndex(
       new MemoryStorage({
         'a.md': '- [ ] Pay invoice due:2026-11-21\n- [x] Book flights due:2026-11-21\n- [ ] Later due:2026-12-30',
-        'tasks/T.md': '---\ntitle: Task note\nstatus: todo\ndue: 2026-11-22\n---\n',
+        'tasks/T.md': '---\ntitle: Task note\nstatus: todo\ntype: task\ndue: 2026-11-22\n---\n',
         'meetings/Kickoff.md': '---\ntitle: Kickoff\ntype: meeting\ndate: 2026-11-21\n---\n',
-        'journal/J.md': '---\ntitle: Journal\ndate: Nov 23 2026\n---\n',
+        'journal/J.md': '---\ntitle: Journal\ntype: journal\ndate: Nov 23 2026\n---\n',
         'nodate.md': '- [ ] Undated',
       }),
     );

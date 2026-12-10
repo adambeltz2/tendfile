@@ -9,7 +9,7 @@ const vault = () =>
     'projects/a/kickoff.md': '---\ntype: meeting\n---\n- [ ] Send logo @dana due:2026-11-23\nSee [[pricing-research]] and [[Dana]] and [[pricing-reserach]].',
     'projects/a/pricing-research.md': '---\ntags: [pricing]\n---\nCompetitors charge $12.',
     'people/dana.md': '---\naliases: [Dana]\n---\nBrand lead.',
-    'projects/a/tasks/copy.md': '---\ntitle: Write copy\nstatus: doing\ndue: 2026-11-24\n---\n',
+    'projects/a/tasks/copy.md': '---\ntitle: Write copy\nstatus: doing\ntype: task\ndue: 2026-11-24\n---\n',
     'projects/b/index.md': 'dup name',
     'projects/a/index.md': 'dup name',
     '_attachments/used.png': 'x',
@@ -120,7 +120,7 @@ describe('checkHealth: what is not a problem', () => {
     'a/inline.md': 'Has a tag #work in the text.',
     'a/index.md': 'folder note',
     'b/index.md': 'folder note',
-    'a/tasks/do-it.md': '---\nstatus: todo\n---\n',
+    'a/tasks/do-it.md': '---\nstatus: todo\ntype: task\n---\n',
     'a/scratch.md': '---\nhealth: ignore\n---\nSee [[nowhere]] and ![[gone.png]]',
     'b/scratch.md': 'a second note of that name\n',
   };

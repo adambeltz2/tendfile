@@ -13,16 +13,16 @@ async function open(page: import('@playwright/test').Page, title: string): Promi
 
 test.describe('priority in Properties', () => {
   test('+ Priority adds it, the list changes it, and None removes only that line', async ({ page }) => {
-    const dir = await openVault(page, { 't.md': '---\ntitle: Call Dana\nstatus: todo\n---\nBody\n' });
+    const dir = await openVault(page, { 't.md': '---\ntitle: Call Dana\nstatus: todo\ntype: task\n---\nBody\n' });
     await open(page, 'Call Dana');
     await page.getByRole('button', { name: '+ Priority' }).click();
     const sel = page.locator('#prop-priority');
     await expect(sel).toHaveValue('A');
     await expect(sel.locator('option')).toHaveText(['None', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')]);
     await sel.selectOption('B');
-    await expect.poll(() => readFile(page, dir, 't.md')).toBe('---\ntitle: Call Dana\nstatus: todo\npriority: B\n---\nBody\n');
+    await expect.poll(() => readFile(page, dir, 't.md')).toBe('---\ntitle: Call Dana\nstatus: todo\ntype: task\npriority: B\n---\nBody\n');
     await sel.selectOption('');
-    await expect.poll(() => readFile(page, dir, 't.md')).toBe('---\ntitle: Call Dana\nstatus: todo\n---\nBody\n');
+    await expect.poll(() => readFile(page, dir, 't.md')).toBe('---\ntitle: Call Dana\nstatus: todo\ntype: task\n---\nBody\n');
     await expect(page.getByRole('button', { name: '+ Priority' })).toBeVisible();
   });
 

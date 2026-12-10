@@ -9,12 +9,12 @@ const FILES: Record<string, string> = {
   'inbox/2026-11-20 0900.md': '---\ntitle: "2026-11-20 09:00"\ncreated: 2026-11-20\ntags: [meeting]\n---\nalready tagged\n',
   'inbox/Inbox.md': '# Inbox\n- [ ] A loose line\n',
   'inbox/plain.md': 'no frontmatter at all',
-  'tasks/Call Dana.md': '---\ntitle: Call Dana\nstatus: todo\ndue: 2026-11-19\ncreated: 2026-11-10\n---\n',
-  'tasks/Waiting thing.md': '---\ntitle: Waiting thing\nstatus: waiting\ncreated: 2026-11-10\n---\n',
-  'tasks/Done thing.md': '---\ntitle: Done thing\nstatus: done\n---\n',
+  'tasks/Call Dana.md': '---\ntitle: Call Dana\nstatus: todo\ntype: task\ndue: 2026-11-19\ncreated: 2026-11-10\n---\n',
+  'tasks/Waiting thing.md': '---\ntitle: Waiting thing\nstatus: waiting\ntype: task\ncreated: 2026-11-10\n---\n',
+  'tasks/Done thing.md': '---\ntitle: Done thing\nstatus: done\ntype: task\n---\n',
   'projects/site/index.md':
     '---\ntitle: Site\ntype: project\nactive: true\n---\n- [ ] Overdue inline due:2026-11-01\n- [ ] Tomorrow inline due:2026-11-22\n- [ ] No date inline\n',
-  'projects/site/tasks/Filed.md': '---\ntitle: Filed\nstatus: todo\nproject: site\ndue: 2026-11-25\n---\n',
+  'projects/site/tasks/Filed.md': '---\ntitle: Filed\nstatus: todo\ntype: task\nproject: site\ndue: 2026-11-25\n---\n',
 };
 async function setup() {
   const store = new MemoryStorage(FILES);
@@ -24,10 +24,22 @@ async function setup() {
 }
 
 describe('Home helpers', () => {
-  it('triage lists undecided quick notes and task notes, newest first, and not what is filed, planned or tagged', async () => {
+  it('triage lists untended notes (no type, wherever they sit) and unplanned task notes, newest first, and not what has a type, a plan or a project', async () => {
     const { index } = await setup();
-    // A task note with a date has been planned, so it is not waiting for a decision any more.
-    expect(triage(index).map((t) => `${t.kind}:${t.title}`)).toEqual(['note:2026-11-21 14:20', 'task:Waiting thing', 'note:plain']);
+    // A task note with a date has been planned, so it is not waiting for a decision any more. Tags alone do not say what a note is.
+    expect(triage(index).map((t) => `${t.kind}:${t.title}`)).toEqual([
+      'note:2026-11-21 14:20',
+      'note:2026-11-20 09:00',
+      'task:Waiting thing',
+      'note:Inbox',
+      'note:plain',
+    ]);
+    const typed = new MemoryStorage({ ...FILES, 'inbox/said.md': '---\ntype: note\n---\nsays what it is', 'elsewhere/loose.md': 'untended, not in inbox/' });
+    const index2 = new VaultIndex(typed);
+    await index2.scan();
+    const titles = triage(index2).map((t) => t.title);
+    expect(titles).not.toContain('said');
+    expect(titles).toContain('loose');
   });
 
   it('finds what slipped, what is waited on and for how long, the week ahead and undated tasks', async () => {
@@ -47,18 +59,18 @@ describe('Home helpers', () => {
     expect(daysSince(undefined, TODAY)).toBeUndefined();
   });
 
-  it('fileItem changes only the project and tags, and nothing else in the note', async () => {
+  it('fileItem writes only the type, project and tags chosen, and nothing else in the note', async () => {
     const { store, index } = await setup();
-    const r = await fileItem(store, index, 'inbox/2026-11-21 1420.md', { project: 'site', tags: ['#meeting', 'launch'] });
+    const r = await fileItem(store, index, 'inbox/2026-11-21 1420.md', { type: 'note', project: 'site', tags: ['#meeting', 'launch'] });
     expect(r.written).toBe(true);
     expect(await store.read('inbox/2026-11-21 1420.md')).toBe(
-      '---\ntitle: "2026-11-21 14:20"\ncreated: 2026-11-21\nproject: site\ntags: [meeting, launch]\npeople: []\n---\n\nCalled Dana\n',
+      '---\ntitle: "2026-11-21 14:20"\ncreated: 2026-11-21\nproject: site\ntags: [meeting, launch]\npeople: []\ntype: note\n---\n\nCalled Dana\n',
     );
     expect(triage(index).map((t) => t.title)).not.toContain('2026-11-21 14:20');
-    const again = await fileItem(store, index, 'inbox/2026-11-21 1420.md', { project: 'SITE', tags: ['meeting'] });
-    expect(again.written).toBe(false);
-    await fileItem(store, index, 'inbox/plain.md', { project: 'site' });
-    expect(await store.read('inbox/plain.md')).toBe('---\nproject: site\n---\nno frontmatter at all');
+    const again = await fileItem(store, index, 'inbox/2026-11-21 1420.md', { type: 'person', project: 'SITE', tags: ['meeting'] });
+    expect(again.written).toBe(false); // already typed: tending never overwrites what a note says
+    await fileItem(store, index, 'inbox/plain.md', { type: 'note', project: 'site' });
+    expect(await store.read('inbox/plain.md')).toBe('---\ntype: note\nproject: site\n---\nno frontmatter at all');
   });
 
   it('reschedule edits one task, inline or in a note, and leaves the rest', async () => {
@@ -68,7 +80,7 @@ describe('Home helpers', () => {
     await reschedule(store, index, inline, '2026-11-23');
     await reschedule(store, index, file, null);
     expect(await store.read('projects/site/index.md')).toBe(FILES['projects/site/index.md']!.replace('due:2026-11-01', 'due:2026-11-23'));
-    expect(await store.read('tasks/Call Dana.md')).toBe('---\ntitle: Call Dana\nstatus: todo\ncreated: 2026-11-10\n---\n');
+    expect(await store.read('tasks/Call Dana.md')).toBe('---\ntitle: Call Dana\nstatus: todo\ntype: task\ncreated: 2026-11-10\n---\n');
     expect(slipped(index, TODAY)).toEqual([]);
   });
 });
