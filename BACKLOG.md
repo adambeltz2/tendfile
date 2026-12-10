@@ -62,7 +62,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 - Mermaid diagrams (a fenced `mermaid` block drawn under its code, loaded lazily from a pinned, integrity-hashed CDN URL; also in Word, PDF and copy export, and click to enlarge). Built once and removed in 2.21.6 because it was never used or tested; the last version with it is 2.21.5. Bring it back only if a real need shows up. It would live in its own files (`src/diagrams.ts`, `web/mermaid.ts`, `web/mermaid-widget.ts`) with a `/mermaid` snippet.
 
 ### Files, folders and organising
-- A folder tree in the Notes list with drag-to-move; move several notes at once; "Move folder…" and rename from the Notes list (the core is `src/folder-move.ts`). `web/notes.ts`, `web/move.ts`, `src/move.ts`.
+- Move several notes at once; drag a whole folder onto another ("Move folder…"; the core is `src/folder-move.ts`, and Rename is built); a "Top level" drop target in the tree. `web/folder-tree.ts`, `web/folder-rename.ts`, `src/move.ts`.
 - Delete an attachment, move unused ones to `_unused/`, browse attachments (a grid with the notes that use each). `src/delete.ts`, `web/health.ts`, new `web/attachments.ts`.
 - Empty the trash and clear items older than 30 days automatically. `src/delete.ts`, `web/notes.ts`.
 - Folder rules in `.plainfile/config.md` that give files a type and template without editing them. New `src/config.ts`.
@@ -88,7 +88,7 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 
 ### Cloud, platform and migration
 - Read offline from the saved copy when a service cannot be reached (read-only, with a banner). A provider picker on the first screen once a third provider exists. `web/store.ts`, `web/cloud.ts`.
-- An optional `move` on `VaultStorage` so providers can rename without copying; `removeEmptyFolders` for Dropbox (it leaves the emptied folder behind). `src/storage.ts`, `src/dropbox-storage.ts`.
+- An optional `move` on `VaultStorage` so providers can rename without copying. `src/storage.ts`, `src/dropbox-storage.ts`.
 - Local server fallback (mode B) for Safari, Firefox and phones (`serve <folder>` with a token and an `HttpStorage` adapter); GitHub repository adapter; WebDAV adapter; optional git sync in server mode; `FileSystemObserver` so changes appear without a rescan. New `src/server.ts`, `src/http-storage.ts`, `src/github-storage.ts`, `src/webdav-storage.ts`, `src/fsa-storage.ts`.
 - Import: the first Notebook app's projects (from `localStorage` key `notebook_projects`), Obsidian, Logseq, Notion, Todoist, Keep and plain `.txt`; export or import the whole vault as a zip (mode C). New `src/notebook-import.ts`, `src/import/`, `src/zip.ts`.
 - Google Drive adapter: see "Waiting on you". `src/gdrive-storage.ts`.
@@ -153,3 +153,4 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 - [DEBT] The folder icon in the tree and the project icon look alike at 14px. Compare them on a phone and make one clearly different (shape, not colour). Affected: `web/folder-tree.ts`, `web/kind-icon.ts`.
 - [FEATURE] Folder tree: drop a note on a "Top level" target to move it out of every folder (today use Move to… and pick the top level); remove or rename an empty folder; Undo for New folder (the storage contract has no delete-folder yet). Affected: `web/folder-tree.ts`, `src/storage.ts`, `src/folder-move.ts`.
 - [FEATURE] Folder tree: drag a whole folder onto another (needs `src/folder-move.ts` wired to a preview). Affected: `web/folder-tree.ts`, `src/folder-move.ts`.
+- `[FEATURE]` Folder rename follow-ups: Undo for a rename is the snackbar only (a reload loses it); a folder row ⋯ menu with more actions (Tend N untended here…, New folder inside); a case-only rename (Misc to misc) is refused because a case-insensitive file system cannot do it in one step, so it could be done through a temporary name. `web/folder-rename.ts`, `src/folder-move.ts`.

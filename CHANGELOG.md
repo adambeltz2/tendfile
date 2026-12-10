@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.95.0] - 2026-12-10
+
+### Added
+- **Rename a folder from the tree.** Right-click a folder in the Notes tree and choose **Rename…** (or put the cursor on it and press F2). Type the new name, review, and confirm: every file and every empty folder inside moves with it, each link that would stop working is rewritten (in the moved notes and in all the others), and the preview shows the exact before and after lines. Nothing is written until you confirm, and **Undo** renames it back. An empty folder can be renamed too. Only the last part of the name changes; a name that another folder or file already has, one that differs only in capitals, or one with a slash is refused with the reason. The open note stays open at its new path and the folders you had open stay open.
+
+### Changed
+- **Moving a folder carries its empty folders, and removes the old one on Dropbox and in memory too.** A moved folder used to leave its emptied original behind there (a real folder on disk already removed it). Only a folder with no file anywhere beneath it is removed.
+
 ## [2.94.0] - 2026-12-10
 
 ### Changed

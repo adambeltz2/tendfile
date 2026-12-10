@@ -23,6 +23,8 @@ export interface FolderMovePlan {
   to: string;
   /** Every file that moves, old path to new path. */
   files: { from: string; to: string; note: boolean }[];
+  /** Every folder at or under the one that moves, old path to new path, empty ones included, so an empty folder is moved (renamed) too. */
+  folders: { from: string; to: string }[];
   /** Line edits to links, keyed by the note's current path. Edits in moved notes are applied as the note is copied. */
   edits: RenameEdit[];
   /** How many notes outside the folder get an edit. */
@@ -66,7 +68,10 @@ export function planFolderMove(index: VaultIndex, fromDir: string, toDir: string
     .filter(inside)
     .sort()
     .map((f) => ({ from: f, to: map(f), note: index.notes.has(f) }));
-  if (!files.length) throw new Error('That folder has no files to move.');
+  const known = index.allFolders();
+  const folders = known.filter((f) => f === from || f.startsWith(`${from}/`)).map((f) => ({ from: f, to: `${to}${f.slice(from.length)}` }));
+  // A folder with nothing in it can still be renamed: it is a place, and it moves as one.
+  if (!files.length && !folders.length) throw new Error('That folder has no files to move.');
   const taken = new Set([...index.files].map((f) => f.toLowerCase()));
   for (const f of files) if (taken.has(f.to.toLowerCase())) throw new Error(`${f.to} already exists.`);
 
@@ -129,7 +134,7 @@ export function planFolderMove(index: VaultIndex, fromDir: string, toDir: string
       if (!inside(n.path)) outside.add(n.path);
     }
   }
-  return { from, to, files, edits, outsideNotes: outside.size, warnings };
+  return { from, to, files, folders, edits, outsideNotes: outside.size, warnings };
 }
 
 /** Do the move described by the plan. Throws, after undoing what it did, if a file has changed since it was planned. */
@@ -139,7 +144,10 @@ export async function applyFolderMove(storage: VaultStorage, index: VaultIndex, 
   const stats = new Map<string, number>();
   const byNote = new Map<string, RenameEdit[]>();
   for (const e of plan.edits) byNote.set(e.path, [...(byNote.get(e.path) ?? []), e]);
+  const destExisted = index.allFolders().includes(plan.to);
   try {
+    // The folders first, so an empty one arrives too (a file's folder would be made by the file anyway).
+    for (const f of plan.folders) await storage.createFolder(f.to);
     for (const f of plan.files) {
       stats.set(f.from, (await storage.stat(f.from)).mtime);
       if (f.note) {
@@ -172,6 +180,7 @@ export async function applyFolderMove(storage: VaultStorage, index: VaultIndex, 
         /* a copy that will not go is harmless: it is a duplicate, not a loss */
       }
     }
+    if (!destExisted) await storage.removeEmptyFolders?.(plan.to); // the empty folders made for it
     if (e instanceof ExistsError) throw new Error(`${e.message} Nothing was moved.`);
     throw e;
   }

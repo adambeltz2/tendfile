@@ -339,6 +339,31 @@ export class DropboxStorage implements VaultStorage {
     }
   }
 
+  /**
+   * Dropbox deletes a folder with everything in it, so this looks first: only a folder with no file anywhere beneath
+   * it is deleted, and otherwise nothing is. (Unlike a file system there is no "remove only if empty" call.)
+   */
+  async removeEmptyFolders(dir: string): Promise<void> {
+    const clean = dir.split('/').filter(Boolean).join('/');
+    if (!clean) return;
+    try {
+      let page = await this.rpc<{ entries: Meta[]; cursor: string; has_more: boolean }>('/files/list_folder', {
+        path: this.full(clean),
+        recursive: true,
+        limit: 2000,
+      });
+      for (;;) {
+        if (page.entries.some((m) => m['.tag'] === 'file')) return;
+        if (!page.has_more) break;
+        page = await this.rpc('/files/list_folder/continue', { cursor: page.cursor });
+      }
+      await this.rpc('/files/delete_v2', { path: this.full(clean) }, undefined, false);
+    } catch (e) {
+      if (e instanceof DropboxError && (e.summary.startsWith('path/not_found') || e.summary.startsWith('path_lookup/not_found'))) return;
+      throw e;
+    }
+  }
+
   async remove(path: string, expectedMtime: number): Promise<void> {
     const rev = await this.guardRev(path, expectedMtime);
     try {

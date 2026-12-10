@@ -10,6 +10,7 @@ import * as inboxScreen from './inbox';
 import * as taskEditor from './hub';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
+import * as folderRename from './folder-rename';
 import * as move from './move';
 import * as notes from './notes';
 import * as notesClick from './notes-click';
@@ -494,6 +495,7 @@ function render(): void {
     (state.index && !state.busy ? shell() : standalone && !state.busy ? standalonePage() : landing()) +
     newmenu.html() +
     move.html() +
+    folderRename.html() +
     menu.html() +
     palette.html();
 
@@ -535,6 +537,7 @@ app.addEventListener('click', (e) => {
     if (await palette.click(target)) return;
     if (await journalScreen.click(target)) return;
     if (await move.click(target)) return;
+    if (await folderRename.click(target)) return;
     if (await menu.click(target)) return;
     if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
     if (state.modal && (await newmenu.click(target))) return;
@@ -709,6 +712,9 @@ app.addEventListener('submit', (e) => {
   } else if (form.matches('[data-cal-add]')) {
     e.preventDefault();
     void screens.calendar?.submitAdd();
+  } else if (form.matches('[data-fr-form]')) {
+    e.preventDefault();
+    folderRename.submit(form as HTMLFormElement);
   } else if (form.matches('[data-tree-new-form]')) {
     e.preventDefault();
     void createTreeFolder();
@@ -726,6 +732,7 @@ app.addEventListener('input', (e) => {
   if (!state.index && cloudUi.input(e)) return;
   if (palette.input(e)) return;
   if (move.input(e)) return;
+  if (folderRename.input(e)) return;
   if (state.modal && newmenu.input(e)) return;
   if (state.screen === 'projects' && projectScreen.input(e)) return;
   if (state.screen === 'people' && screens.people?.input(e)) return;
@@ -748,6 +755,7 @@ app.addEventListener('change', (e) => {
 });
 
 treeHooks.move = (path, folder) => void move.openMove(path, folder);
+treeHooks.rename = (folder) => void folderRename.openFolderRename(folder);
 app.addEventListener('dragstart', (e) => {
   treeDragStart(e);
   screens.calendar?.dragStart(e);
@@ -854,7 +862,7 @@ window.addEventListener('beforeunload', (e) => {
 document.addEventListener(
   'keydown',
   (e) => {
-    if (palette.keydown(e) || move.keydown(e) || menu.keydown(e)) e.stopPropagation();
+    if (palette.keydown(e) || move.keydown(e) || folderRename.keydown(e) || menu.keydown(e)) e.stopPropagation();
   },
   true,
 );
@@ -943,7 +951,7 @@ palette.setRunner(async (item) => {
 
 app.addEventListener('contextmenu', (e) => {
   if (menu.editorContextMenu(e)) return;
-  if (state.screen === 'notes') menu.contextMenu(e);
+  if (state.screen === 'notes' && !folderRename.contextMenu(e)) menu.contextMenu(e);
 });
 
 notes.notes.makeTask = (line) => {
