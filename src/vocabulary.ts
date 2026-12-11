@@ -163,14 +163,18 @@ export interface LinkTarget {
   insert: string;
 }
 
-/** Notes (and their aliases) a [[link]] can point at, for completion while typing in `sourcePath`. */
+/**
+ * Notes (and their aliases) a [[link]] can point at, for completion while typing in `sourcePath`. An alias is a way to
+ * find a note (an old name, a nickname), not a name to write: choosing one inserts the note's current link, so a link
+ * made now does not depend on the alias staying in the note.
+ */
 export function linkTargets(index: VaultIndex, sourcePath: string, bestTarget: (source: string, target: string) => string): LinkTarget[] {
   const out: LinkTarget[] = [];
   for (const n of [...index.notes.values()].sort((a, b) => a.title.localeCompare(b.title))) {
     if (n.path === sourcePath) continue;
     const insert = bestTarget(sourcePath, n.path);
     out.push({ label: n.title, detail: n.path, insert });
-    for (const a of n.aliases) if (a.toLowerCase() !== n.title.toLowerCase()) out.push({ label: a, detail: `alias of ${n.title}`, insert: a });
+    for (const a of n.aliases) if (a.toLowerCase() !== n.title.toLowerCase()) out.push({ label: a, detail: `alias of ${n.title}`, insert });
   }
   return out;
 }

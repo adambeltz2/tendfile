@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.95.1] - 2026-12-11
+
+### Fixed
+- **Link suggestions write the note's current name, not an old alias.** After a note is renamed with "keep the old name as an alias", typing `[[` still finds it by the old name (it is listed as "alias of …"), but choosing that row now writes a link to the note's current name. Before, it wrote the old name, so a new link depended on the alias staying in the note. Links already in your notes are not changed.
+
 ## [2.95.0] - 2026-12-10
 
 ### Added

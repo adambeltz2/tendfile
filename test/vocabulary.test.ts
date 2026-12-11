@@ -71,12 +71,12 @@ describe('suggestions', () => {
     expect(suggestionsFor(index, 'tags').length).toBeGreaterThan(0);
   });
 
-  it('offers link targets with the shortest text that reaches them, and aliases too', async () => {
+  it('offers link targets with the shortest text that reaches them, and finds a note by its aliases but links to its current name', async () => {
     const index = new VaultIndex(new MemoryStorage(VAULT));
     await index.scan();
     const t = linkTargets(index, 'projects/kitchen.md', (s, p) => bestLinkTarget(index, s, p));
     expect(t.find((x) => x.label === 'Dana Ortiz')).toMatchObject({ insert: 'dana', detail: 'people/dana.md' });
-    expect(t.find((x) => x.label === 'Dana')).toMatchObject({ insert: 'Dana', detail: 'alias of Dana Ortiz' });
+    expect(t.find((x) => x.label === 'Dana')).toMatchObject({ insert: 'dana', detail: 'alias of Dana Ortiz' }); // found by the alias, written as the note's own name
     // Two notes called y: the folder is needed to tell them apart.
     expect(
       t
