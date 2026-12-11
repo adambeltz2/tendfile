@@ -20,6 +20,19 @@ describe('setFrontmatterField', () => {
   it('keeps quotes and trailing comments', () => {
     expect(setFrontmatterField(doc, 'title', 'Hi')).toBe(doc.replace('"Hello"', '"Hi"'));
   });
+  it('does not quote a value that is already quoted, over a line that has quotes', () => {
+    const t = '---\ntitle: x\nprevious: "[[2026-11-30 Daily]]"   # keep\nseries: "Daily: PMO"\n---\nBody\n';
+    const next = setFrontmatterField(t, 'previous', JSON.stringify('[[2026-12-01 Daily]]'));
+    expect(next).toBe(t.replace('[[2026-11-30 Daily]]', '[[2026-12-01 Daily]]'));
+    expect(setFrontmatterField(t, 'series', JSON.stringify('Weekly: PMO'))).toBe(t.replace('Daily: PMO', 'Weekly: PMO'));
+    // Single quotes, an empty pair and no quotes at all give one pair, never two.
+    expect(setFrontmatterField("---\nprevious: ''\n---\n", 'previous', JSON.stringify('[[A]]'))).toBe('---\nprevious: "[[A]]"\n---\n');
+    expect(setFrontmatterField('---\nprevious: ""\n---\n', 'previous', JSON.stringify('[[A]]'))).toBe('---\nprevious: "[[A]]"\n---\n');
+    expect(setFrontmatterField('---\nprevious:\n---\n', 'previous', JSON.stringify('[[A]]'))).toBe('---\nprevious: "[[A]]"\n---\n');
+  });
+  it('still quotes a plain value to match the quotes already on the line', () => {
+    expect(setFrontmatterField('---\ntitle: "Hello"\n---\n', 'title', 'Hi')).toBe('---\ntitle: "Hi"\n---\n');
+  });
   it('adds a missing key before the closing fence', () => {
     expect(setFrontmatterField(doc, 'due', '2026-11-24')).toBe(doc.replace('tags: [a]\n', 'tags: [a]\ndue: 2026-11-24\n'));
   });

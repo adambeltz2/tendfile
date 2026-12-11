@@ -56,7 +56,9 @@ export function setFrontmatterField(text: string, key: string, value: string | n
   const line = lines[at] as string;
   const cr = line.endsWith('\r') ? '\r' : '';
   const m = /^(.*?:\s*)(.*?)(\s+#.*?)?\r?$/.exec(line);
-  const quote = m && /^["']/.test(m[2] ?? '') ? (m[2] as string)[0] : '';
+  // A value that is already a quoted scalar (a caller's JSON.stringify) is written as it is; wrapping it again would give `""x""`.
+  const made = value.length > 1 && /^(["']).*\1$/s.test(value);
+  const quote = !made && m && /^["']/.test(m[2] ?? '') ? (m[2] as string)[0] : '';
   // `project:` with nothing after it has no space to keep, so one is added.
   const prefix = m ? (/\s$/.test(m[1] as string) ? (m[1] as string) : `${m[1]} `) : `${key}: `;
   lines.splice(at, stop - at, `${prefix}${quote}${value}${quote}${m?.[3] ?? ''}${cr}`);
