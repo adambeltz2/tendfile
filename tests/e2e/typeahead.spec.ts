@@ -52,6 +52,14 @@ test.describe('in the editor', () => {
     await expect(options(page).filter({ hasText: 'alias of Dana Ortiz' })).toBeVisible();
   });
 
+  test('choosing an alias writes a link to the note itself, not to the alias', async ({ page }) => {
+    const dir = await openVault(page, VAULT);
+    await open(page, 'draft');
+    await typeAtEnd(page, '\n[[Dan');
+    await options(page).filter({ hasText: 'alias of Dana Ortiz' }).click();
+    await expect.poll(() => readFileOrEmpty(page, dir, 'draft.md'), { timeout: 5000 }).toBe('Draft\n[[dana]]');
+  });
+
   test('# offers the tags in use, @ offers the people', async ({ page }) => {
     const dir = await openVault(page, VAULT);
     await open(page, 'draft');
