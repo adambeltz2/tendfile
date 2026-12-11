@@ -45,6 +45,23 @@ test('the Properties panel of a meeting has Series and Previous, which write the
   expect(await readFile(page, dir, tue)).toContain('Tuesday');
 });
 
+test('choosing a different Previous over a line that is already quoted writes valid YAML, not doubled quotes', async ({ page }) => {
+  const dir = await openVault(page, {
+    ...FILES,
+    'meetings/2026-12-02 Daily PMO.md':
+      '---\ntitle: Daily PMO\ntype: meeting\ndate: 2026-12-02\nseries: PMO\nprevious: "[[2026-11-30 Daily PMO]]"\n---\nWednesday\n',
+  });
+  await nav(page, 'Notes').click();
+  const wed = 'meetings/2026-12-02 Daily PMO.md';
+  await page.locator('.note-item[data-note="' + wed + '"]').click();
+  await page.locator('#note-side #prop-previous').selectOption('meetings/2026-12-01 Daily PMO.md');
+  await expect.poll(() => readFileOrEmpty(page, dir, wed)).toContain('previous: "[[2026-12-01 Daily PMO]]"');
+  expect(await readFile(page, dir, wed)).toBe(
+    '---\ntitle: Daily PMO\ntype: meeting\ndate: 2026-12-02\nseries: PMO\nprevious: "[[2026-12-01 Daily PMO]]"\n---\nWednesday\n',
+  );
+  await expect(page.locator('#note-side')).not.toContainText('frontmatter has a problem');
+});
+
 test('a note that is not a meeting has no Series or Previous rows', async ({ page }) => {
   await openVault(page, FILES);
   await nav(page, 'Notes').click();

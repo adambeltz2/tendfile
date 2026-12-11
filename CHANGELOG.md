@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.95.2] - 2026-12-11
+
+### Fixed
+- **Choosing a different Previous meeting no longer breaks the note's properties.** When the `previous:` line already had quotes (as Next meeting writes it), the Previous picker wrapped the new link in a second pair, giving `previous: ""[[…]]""`, which is not valid YAML, so the Properties panel said "The frontmatter has a problem". A value that is already quoted is now written as it is, so the same goes for Series with a colon in it and a copied note's title. If a note already has the doubled quotes, change that line to `previous: "[[Your meeting]]"` (one pair) once and it works again.
+
 ## [2.95.1] - 2026-12-11
 
 ### Fixed
