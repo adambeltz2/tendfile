@@ -748,6 +748,26 @@ test('a link out of the notes (dotted, with an arrow) looks different from a lin
   expect(await look('.cm-link.cm-int')).toEqual({ style: 'solid', after: 'none' });
 });
 
+test('a link whose address has parentheses in it (a SharePoint file ending (TOP PRIORITY).docx) is one link, with none of the address left in the text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  const URL_ =
+    'https://herffjones-my.sharepoint.com/:w:/r/personal/arbeltz_herffjones_com/Documents/2026.06.01%20-%20Product%20Breakout%20-%20Notes%20From%20Derek%20(TOP%20PRIORITY).docx?d=wa37fe3cf08e44f72bae45616230d115f&csf=1&web=1&e=PsDxG1';
+  const dir = await openVault(page, { 'n.md': `Sources\n- 2026.06.01 - Product Breakout - Notes From Derek (TOP PRIORITY) - [LINK](${URL_})\n\nend\n` });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: /^n$/ }).click();
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Control+End'); // the cursor is off the link line
+  await expect(page.locator('.cm-link.cm-ext')).toHaveText('LINK');
+  await expect(page.locator('.cm-line', { hasText: 'Notes From Derek' })).toHaveText(
+    '• 2026.06.01 - Product Breakout - Notes From Derek (TOP PRIORITY) - LINK',
+  );
+  expect(await readFileOrEmpty(page, dir, 'n.md')).toContain(`[LINK](${URL_})`); // nothing was rewritten
+});
+
 test('a web address in a note is drawn as a link, and clicking it opens a new tab without changing the note', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');

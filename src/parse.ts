@@ -1,4 +1,5 @@
 import { colonSlips, withColonSpaces } from './fmfix';
+import { ADDRESS, ADDRESS_UNIT, INSIDE } from './link-syntax';
 import { parse as parseYaml } from 'yaml';
 import { extractInlineStatus, INLINE_STATUS_RE } from './inline-status';
 import { extractPriority, normalizePriority, stripPriority } from './priority';
@@ -146,7 +147,7 @@ const TASK_LINE = /^(\s*)([-*+]|\d+[.)]) \[( |x|X)\](?: (.*))?$/;
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6}) +(.*?)(?: +#+)?\s*$/;
 const WIKI = /!?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
-const MDLINK = /(!?)\[[^\]]*\]\(([^)\s]+?)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)/g;
+const MDLINK = new RegExp(String.raw`(!?)\[[^\]]*\]\((${ADDRESS}?)(?:#${ADDRESS_UNIT}*)?(?:\s+"[^"]*")?\)`, 'g');
 const TAG = /(^|\s)#([\w/-]*[A-Za-z_][\w/-]*)(?![\w/-]|:\d)/g; // `#due:2026-...` is a date, not a tag
 const WHO = /(^|\s)@([\w-]+)/g;
 /** `+website` on a task line (the todo.txt project): it starts with a letter, so `+3d`, `rec:+1w` and `C++` are not projects. */
@@ -170,10 +171,10 @@ export function hashText(s: string): string {
 function plainText(line: string): string {
   return line
     .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')
-    .replace(/!\[[^\]]*\]\([^)]*\)|!\[\[[^\]]*\]\]/g, '')
+    .replace(new RegExp(String.raw`!\[[^\]]*\]\(${INSIDE}\)|!\[\[[^\]]*\]\]`, 'g'), '')
     .replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, '$2')
     .replace(/\[\[([^\]]*)\]\]/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(new RegExp(String.raw`\[([^\]]*)\]\(${INSIDE}\)`, 'g'), '$1')
     .replace(/(\*\*|__|`)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -205,10 +206,10 @@ function toIsoDate(v: unknown): string | undefined {
  */
 export function plainInline(text: string): string {
   return text
-    .replace(/!\[[^\]]*\]\([^)]*\)|!\[\[[^\]]*\]\]/g, '')
+    .replace(new RegExp(String.raw`!\[[^\]]*\]\(${INSIDE}\)|!\[\[[^\]]*\]\]`, 'g'), '')
     .replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, '$2')
     .replace(/\[\[([^\]]*)\]\]/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(new RegExp(String.raw`\[([^\]]*)\]\(${INSIDE}\)`, 'g'), '$1')
     .replace(/(\*\*|__|~~)(?=\S)([^]*?\S)\1/g, '$2')
     .replace(/(^|[^\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])/g, '$1$2')
     .replace(/(^|[^\w_])_(?=[^\s_])([^_]*?[^\s_])_(?![\w_])/g, '$1$2')

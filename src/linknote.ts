@@ -1,4 +1,5 @@
 import { dirname, joinPath } from './index';
+import { ADDRESS } from './link-syntax';
 
 export interface LinkAt {
   kind: 'wiki' | 'md' | 'url';
@@ -19,7 +20,7 @@ export function linkAt(line: string, col: number): LinkAt | undefined {
       return target ? { kind: 'wiki', target } : undefined;
     }
   }
-  for (const m of line.matchAll(/(?<!!)\[[^\]]*\]\(([^)\s]+)\)/g)) {
+  for (const m of line.matchAll(new RegExp(String.raw`(?<!!)\[[^\]]*\]\((${ADDRESS})\)`, 'g'))) {
     const from = m.index ?? 0;
     if (col > from && col < from + m[0].length) {
       const t = decodeURI((m[1] ?? '').split('#')[0]!);

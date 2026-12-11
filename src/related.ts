@@ -2,6 +2,7 @@ import type { VaultIndex } from './index';
 import type { Note } from './parse';
 import { daysBetween, isMeetingNote, seriesMeetings } from './meetings';
 import { notesNaming } from './people';
+import { INSIDE } from './link-syntax';
 
 /**
  * Ways to find content related to a note: its real links, notes that share tags, notes whose
@@ -230,7 +231,7 @@ function namesOf(n: Note): string[] {
 function prose(line: string): string {
   return line
     .replace(/\[\[[^\]]*\]\]/g, (m) => ' '.repeat(m.length))
-    .replace(/\[[^\]]*\]\([^)]*\)/g, (m) => ' '.repeat(m.length))
+    .replace(new RegExp(String.raw`\[[^\]]*\]\(${INSIDE}\)`, 'g'), (m) => ' '.repeat(m.length))
     .replace(/`[^`]*`/g, (m) => ' '.repeat(m.length))
     .replace(/https?:\/\/\S+/g, (m) => ' '.repeat(m.length));
 }

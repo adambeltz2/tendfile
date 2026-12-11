@@ -1,5 +1,6 @@
 import { PRIORITY_LETTERS } from '../src/priority';
 import { BARE_URL, linkAt, trimUrl, type LinkAt } from '../src/linknote';
+import { ADDRESS } from '../src/link-syntax';
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { parseDueWord } from '../src/quickline';
 import { acceptCompletion, autocompletion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
@@ -68,7 +69,7 @@ class Bullet extends WidgetType {
 const imageOptions = Facet.define<{ load?: (rel: string) => Promise<string | undefined> }, { load?: (rel: string) => Promise<string | undefined> }>({
   combine: (v) => v[0] ?? {},
 });
-const IMAGE_LINE = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
+const IMAGE_LINE = new RegExp(String.raw`^\s*!\[([^\]]*)\]\((${ADDRESS})\)\s*$`);
 /** `![[photo.png]]` or `![[flow.svg|Flow]]` on a line of its own: a picture too, found by name like a link. Only picture files; `![[a note]]` stays text. */
 const WIKI_IMAGE_LINE = /^\s*!\[\[([^\]|]+\.(?:png|jpe?g|gif|webp|svg|avif|bmp))(?:\|([^\]]*))?\]\]\s*$/i;
 
@@ -289,7 +290,7 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
     items.push(mark('cm-link cm-int').range(base + from, base + e - 2));
     hideRange(e - 2, e);
   });
-  scan(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, s, e) => {
+  scan(new RegExp(String.raw`\[([^\]\n]+)\]\((${ADDRESS})\)`, 'g'), (m, s, e) => {
     if (text[s - 1] === '!') return;
     const label = m[1] ?? '';
     hideRange(s, s + 1);
