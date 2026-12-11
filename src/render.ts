@@ -4,6 +4,8 @@
  * Docs or email) or plain text. By default it makes the note "clean": no frontmatter, no
  * `#tags`, `@people` or `due:` markers, `[[links]]` as plain words and tasks as ☐ and ☑.
  */
+import { ADDRESS, INSIDE } from './link-syntax';
+
 export type Inline =
   | { t: 'text'; s: string }
   | { t: 'b' | 'i' | 's'; c: Inline[] }
@@ -66,7 +68,7 @@ function parseInline(src: string, o: RenderOptions): Inline[] {
   const rules: { re: RegExp; make: (m: RegExpExecArray) => Inline | Inline[] }[] = [
     { re: /`([^`]+)`/, make: (m) => ({ t: 'code', s: m[1] as string }) },
     { re: /<br\s*\/?>/i, make: () => ({ t: 'text', s: '\n' }) },
-    { re: /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/, make: (m) => ({ t: 'img', alt: m[1] as string, src: m[2] as string }) },
+    { re: new RegExp(String.raw`!\[([^\]]*)\]\((${ADDRESS})(?:\s+"[^"]*")?\)`), make: (m) => ({ t: 'img', alt: m[1] as string, src: m[2] as string }) },
     { re: /!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/, make: (m) => ({ t: 'img', alt: '', src: m[1] as string }) },
     {
       re: /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/,
@@ -76,7 +78,7 @@ function parseInline(src: string, o: RenderOptions): Inline[] {
       },
     },
     {
-      re: /\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/,
+      re: new RegExp(String.raw`\[([^\]]+)\]\((${ADDRESS})(?:\s+"[^"]*")?\)`),
       make: (m) =>
         /^(https?:|mailto:)/i.test(m[2] as string) ? { t: 'link', href: m[2] as string, c: parseInline(m[1] as string, o) } : parseInline(m[1] as string, o),
     },
@@ -430,8 +432,8 @@ export function printPage(title: string, bodyHtml: string): string {
 export function readingStats(md: string): { words: number; minutes: number } {
   const body = stripFrontmatter(md)
     .replace(/^(```|~~~)[\s\S]*?^\1/gm, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(new RegExp(String.raw`!\[[^\]]*\]\(${INSIDE}\)`, 'g'), ' ')
+    .replace(new RegExp(String.raw`\[([^\]]*)\]\(${INSIDE}\)`, 'g'), '$1')
     .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2');
   const words = (body.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
   return { words, minutes: words ? Math.max(1, Math.round(words / 220)) : 0 };

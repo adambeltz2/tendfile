@@ -1,3 +1,5 @@
+import { INSIDE } from './link-syntax';
+
 /** One heading in a note: its 1-based line, its level (1 to 6) and its text without markdown marks. */
 export interface Heading {
   line: number;
@@ -12,7 +14,7 @@ const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/;
 function plain(s: string): string {
   return s
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(new RegExp(String.raw`!?\[([^\]]*)\]\(${INSIDE}\)`, 'g'), '$1')
     .replace(/(\*\*|__|`)/g, '')
     .replace(/(^|\s)[*_]([^*_]+)[*_](?=\s|$)/g, '$1$2')
     .trim();

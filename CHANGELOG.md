@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.95.3] - 2026-12-11
+
+### Fixed
+- **A link whose address has parentheses in it is one link.** A SharePoint or Word link ending in `(TOP PRIORITY).docx` (or a Wikipedia address ending `Foo_(bar)`) was cut at the first `)`, so the note showed `LINK` followed by the rest of the address as plain text. The address is now read to its real end when drawing the note, when finding links to other notes, under the cursor (click to open), in titles and plain text, in exports and in reading time. One pair of parentheses inside an address is understood, which covers these addresses. Nothing in your files is rewritten.
+
 ## [2.95.2] - 2026-12-11
 
 ### Fixed
