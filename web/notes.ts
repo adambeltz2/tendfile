@@ -22,6 +22,8 @@ import { findProject } from '../src/quickline';
 import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary';
 import { ConflictError } from '../src/storage';
 import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
+import { openedAgo } from '../src/recent-opened';
+import { noteOpened, openedNotes } from './opened';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
 import { isMeetingNote, meetingChain } from '../src/meetings';
@@ -364,6 +366,9 @@ export async function copyFilePath(path = notes.path, forceAsk = false): Promise
   return copyText(fullPath(base, path), 'the file path');
 }
 
+/** Counts note loads, so a load that a newer one has replaced does nothing when it finishes. */
+let loadSeq = 0;
+
 /**
  * Load a note into the one editor without going to the Notes screen. The Notes screen and the Tasks split view both
  * show this editor. Returns 'reloading' when the page is being reloaded because the site was updated.
@@ -372,12 +377,16 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
   await flush();
   const { storage } = state;
   if (!storage) return 'error';
+  const seq = ++loadSeq;
   try {
     const stat = await storage.stat(path);
     const raw = await storage.read(path);
+    if (seq !== loadSeq) return 'ok'; // a newer note was asked for while this one was being read
     const crlf = raw.includes('\r\n') && !/(^|[^\r])\n/.test(raw);
     window.clearTimeout(notes.timer);
     notes.handle?.destroy();
+    // A destroyed editor must not be read again: its text is the previous note's, and a save would write it into this one.
+    notes.handle = undefined;
     notes.path = path;
     notes.mtime = stat.mtime;
     notes.saved = raw;
@@ -396,6 +405,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
     notes.missingLink = undefined;
     // CodeMirror is loaded on first use, so the app opens without it.
     const { createEditor } = await import('./editor');
+    if (seq !== loadSeq) return 'ok';
     notes.handle = createEditor({
       text: raw,
       crlf,
@@ -416,6 +426,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       },
     });
     rememberLast(path);
+    noteOpened(path);
   } catch (e) {
     notes.handle?.destroy();
     notes.handle = undefined;
@@ -525,10 +536,16 @@ function onChange(): void {
 
 /* ---------- rendering ---------- */
 
-const idxNotes = (): Note[] => [...(state.index?.notes.values() ?? [])];
-
 const noteBtn = (path: string, title: string, cls: string, extra = ''): string =>
   `<button class="${cls}" data-note="${esc(path)}" aria-current="${path === notes.path}"><span>${kindIcon(state.index?.notes.get(path))}${esc(title)}</span>${extra}</button>`;
+
+/** How many of the opened notes the Notes list shows before "Show more". */
+const OPENED_SHOWN = 5;
+let openedAll = false;
+/** Show every opened note in the Notes list, or only the first few. */
+export function toggleOpenedAll(): void {
+  openedAll = !openedAll;
+}
 
 const pinnedNotes = (): Note[] => (state.index ? pinned(state.index) : []);
 
@@ -590,14 +607,23 @@ export function listHtml(): string {
   const asTree = !q && !scopes.length && notes.sort === 'folders';
   if (asTree) {
     const pins = pinnedNotes();
-    const recent = [...idxNotes()]
-      .sort((a, b) => b.mtime - a.mtime)
-      .slice(0, 5)
-      .filter((n) => !pins.includes(n));
     if (pins.length) h += `<div class="folder mono">Pinned</div>${pins.map((n) => noteBtn(n.path, n.title, 'item note-quick')).join('')}`;
+    // The notes you opened, newest first, above the tree so a long tree does not push them out of sight. Pinned ones are already above.
+    const seen = openedNotes().filter((o) => !pins.some((p) => p.path === o.path));
+    const now = Date.now();
+    h += `<div class="folder mono">Recently opened</div>`;
+    h += seen.length
+      ? seen
+          .slice(0, openedAll ? seen.length : OPENED_SHOWN)
+          .map((o) =>
+            noteBtn(o.path, state.index?.notes.get(o.path)?.title ?? o.path, 'item note-quick', `<i class="mono note-where">${openedAgo(o.at, now, true)}</i>`),
+          )
+          .join('')
+      : '<p class="muted small opened-empty">Notes you open appear here.</p>';
+    if (seen.length > OPENED_SHOWN)
+      h += `<button class="btn small" data-act="opened-more">${openedAll ? 'Show fewer' : `Show ${seen.length - OPENED_SHOWN} more`}</button>`;
     // The folders are a tree you open and close; a filter, a project: term or another sort gives a flat list instead.
     h += `<div class="folder mono">Folders</div>${treeHtml()}`;
-    if (recent.length) h += `<div class="folder mono">Recent</div>${recent.map((n) => noteBtn(n.path, n.title, 'item note-quick')).join('')}`;
     return `<div class="note-sortbar">${sorter}<span class="small muted note-total">${all.length} note${all.length === 1 ? '' : 's'}</span></div>${h}`;
   }
   let count = 0;

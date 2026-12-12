@@ -3,6 +3,7 @@ import { applyOutsideRename, applyRename, planOutsideRename, planRename, type Re
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
 import { flush, notes, openNote } from './notes';
+import { openedRenamed } from './opened';
 
 export const rn = {
   mode: 'in' as 'in' | 'out',
@@ -164,6 +165,7 @@ async function go(): Promise<void> {
     const include = new Set(plan.edits.filter((e) => !rn.excluded.has(e.id)).map((e) => e.id));
     const wasOpen = notes.path === plan.from;
     rn.result = await applyRename(storage, index, plan, { include, keepAlias: rn.alias });
+    openedRenamed(rn.result.from, rn.result.to);
     if (wasOpen) {
       notes.handle?.destroy();
       notes.handle = undefined;
@@ -183,6 +185,7 @@ async function fixOutside(from: string): Promise<void> {
   try {
     const plan = planOutsideRename(index, pair.from, pair.to);
     rn.result = await applyOutsideRename(storage, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: rn.alias });
+    openedRenamed(rn.result.from, rn.result.to);
     state.renames = state.renames.filter((r) => r.from !== from);
   } catch (e) {
     rn.error = errorMessage(e);

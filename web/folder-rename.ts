@@ -2,6 +2,7 @@ import { applyFolderMove, planFolderMove, type FolderMovePlan } from '../src/fol
 import { dirname } from '../src/index';
 import { flush, notes, openNote } from './notes';
 import { renamedFolder } from './folder-tree';
+import { openedRenamed } from './opened';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
 
@@ -140,6 +141,7 @@ async function go(from: string, to: string, undo: boolean): Promise<void> {
   try {
     const open = notes.path;
     await applyFolderMove(storage, index, planFolderMove(index, from, to));
+    openedRenamed(from, to);
     window.clearTimeout(fr.timer);
     fr.path = undefined;
     fr.plan = undefined;

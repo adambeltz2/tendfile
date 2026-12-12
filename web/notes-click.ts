@@ -23,6 +23,7 @@ import {
   keepUnsavedAsCopy,
   keepUnsavedAsVersion,
   listHtml,
+  toggleOpenedAll,
   openNote,
   refreshBanner,
   refreshSide,
@@ -144,6 +145,12 @@ export async function click(target: HTMLElement): Promise<boolean> {
     case 'add-prop':
       applyProperty(act.dataset.key ?? '', act.dataset.val ?? '');
       return true;
+    case 'opened-more': {
+      toggleOpenedAll();
+      const list = document.getElementById('note-list');
+      if (list) list.innerHTML = listHtml();
+      return true;
+    }
     case 'notes-more': {
       notes.listPages += 1;
       const list = document.getElementById('note-list');

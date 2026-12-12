@@ -3,6 +3,7 @@ import { buildPeople, personPage, type PeopleIndex } from '../src/people';
 import { applyPersonRename, planPersonRename, undoPersonRename, type PersonRenamePlan } from '../src/people-rename';
 import { openTemplate } from './newmenu';
 import { errorMessage, rescan, render, state, today, writeFailure } from './store';
+import { openedRenamed } from './opened';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
 import { esc } from './util';
 
@@ -227,6 +228,7 @@ async function doRename(): Promise<void> {
   await new Promise((res) => setTimeout(res, 0)); // let the working message paint first
   try {
     const out = await applyPersonRename(storage, index, plan, { keepAlias: r.keepAlias });
+    if (out.renamed) openedRenamed(out.renamed.from, out.renamed.to);
     const lines = out.changes.length;
     peopleState.rename = undefined;
     const people = buildPeople(index, today());
