@@ -366,6 +366,9 @@ export async function copyFilePath(path = notes.path, forceAsk = false): Promise
   return copyText(fullPath(base, path), 'the file path');
 }
 
+/** Counts note loads, so a load that a newer one has replaced does nothing when it finishes. */
+let loadSeq = 0;
+
 /**
  * Load a note into the one editor without going to the Notes screen. The Notes screen and the Tasks split view both
  * show this editor. Returns 'reloading' when the page is being reloaded because the site was updated.
@@ -374,12 +377,16 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
   await flush();
   const { storage } = state;
   if (!storage) return 'error';
+  const seq = ++loadSeq;
   try {
     const stat = await storage.stat(path);
     const raw = await storage.read(path);
+    if (seq !== loadSeq) return 'ok'; // a newer note was asked for while this one was being read
     const crlf = raw.includes('\r\n') && !/(^|[^\r])\n/.test(raw);
     window.clearTimeout(notes.timer);
     notes.handle?.destroy();
+    // A destroyed editor must not be read again: its text is the previous note's, and a save would write it into this one.
+    notes.handle = undefined;
     notes.path = path;
     notes.mtime = stat.mtime;
     notes.saved = raw;
@@ -398,6 +405,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
     notes.missingLink = undefined;
     // CodeMirror is loaded on first use, so the app opens without it.
     const { createEditor } = await import('./editor');
+    if (seq !== loadSeq) return 'ok';
     notes.handle = createEditor({
       text: raw,
       crlf,

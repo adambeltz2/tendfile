@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addFileExternally, goTo, listFiles, openVault, rescanApp } from './helpers';
+import { addFileExternally, goTo, listFiles, openVault, readFile, rescanApp } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -21,6 +21,15 @@ const section = (page: Page) => page.locator('#note-list .note-quick');
 const openedTitles = async (page: Page): Promise<string[]> => (await section(page).allInnerTexts()).map((t) => t.split('\n')[0]!.trim()).filter(Boolean);
 const tnote = (page: Page, path: string) => page.locator(`#note-list .tnote[data-note="${path}"]`);
 
+/** Opens each note the way a person does: click it, then wait until it is showing before the next one. */
+async function openEach(page: Page, paths: string[]): Promise<void> {
+  for (const p of paths) {
+    await tnote(page, p).click();
+    const title = /# (\w+)/.exec(FILES[p] ?? '')?.[1] ?? '';
+    await expect(page.locator('.cm-content')).toContainText(title);
+  }
+}
+
 async function openNotes(page: Page): Promise<void> {
   await goTo(page, 'Notes');
   await expect(page.locator('#note-list .tree')).toBeVisible();
@@ -31,7 +40,7 @@ test.describe('recently opened', () => {
     await openVault(page, FILES);
     await openNotes(page);
     await expect(page.locator('#note-list .opened-empty')).toHaveText('Notes you open appear here.');
-    for (const p of ['a.md', 'b.md', 'c.md', 'a.md']) await tnote(page, p).click(); // a second time moves it up, not in again
+    await openEach(page, ['a.md', 'b.md', 'c.md', 'a.md']); // a second time moves it up, not in again
     await expect.poll(() => openedTitles(page)).toEqual(['Alpha', 'Gamma', 'Beta']);
     const heads = await page.locator('#note-list .folder').allInnerTexts();
     expect(heads.indexOf('Recently opened')).toBeGreaterThanOrEqual(0);
@@ -46,7 +55,7 @@ test.describe('recently opened', () => {
   test('five are shown, with Show more for the rest, and Show fewer to go back', async ({ page }) => {
     await openVault(page, FILES);
     await openNotes(page);
-    for (const p of ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'f.md', 'g.md']) await tnote(page, p).click();
+    await openEach(page, ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'f.md', 'g.md']);
     await expect.poll(() => openedTitles(page)).toEqual(['Eta', 'Zeta', 'Epsilon', 'Delta', 'Gamma']);
     await page.getByRole('button', { name: 'Show 2 more' }).click();
     await expect.poll(async () => (await openedTitles(page)).length).toBe(7);
@@ -58,15 +67,31 @@ test.describe('recently opened', () => {
     const dir = await openVault(page, FILES);
     const before = await listFiles(page, dir);
     await openNotes(page);
-    for (const p of ['a.md', 'b.md', 'c.md']) await tnote(page, p).click();
+    await openEach(page, ['a.md', 'b.md', 'c.md']);
     await expect.poll(() => openedTitles(page)).toHaveLength(3);
     expect(await listFiles(page, dir)).toEqual(before);
+    for (const [p, text] of Object.entries(FILES)) expect(await readFile(page, dir, p)).toBe(text);
+  });
+
+  test('opening notes quickly one after another never writes one note into another', async ({ page }) => {
+    const dir = await openVault(page, FILES);
+    await openNotes(page);
+    // Several clicks inside one task: each starts loading before the one before it has finished.
+    for (let round = 0; round < 4; round++) {
+      await page.evaluate(() => {
+        for (const p of ['a.md', 'b.md', 'c.md', 'd.md', 'e.md']) document.querySelector<HTMLElement>(`#note-list .tnote[data-note="${p}"]`)?.click();
+      });
+      await page.waitForTimeout(150);
+    }
+    await expect(page.locator('.cm-content')).toContainText('Epsilon');
+    await expect.poll(() => listFiles(page, dir)).toEqual(Object.keys(FILES).sort());
+    for (const [p, text] of Object.entries(FILES)) expect(await readFile(page, dir, p)).toBe(text);
   });
 
   test('Go to… lists them before you type, without the note you are in, and Enter opens the first', async ({ page }) => {
     await openVault(page, FILES);
     await openNotes(page);
-    for (const p of ['a.md', 'b.md', 'c.md']) await tnote(page, p).click();
+    await openEach(page, ['a.md', 'b.md', 'c.md']);
     await expect(page.locator('.cm-content')).toContainText('Gamma');
     await page.keyboard.press('Control+p');
     await expect(page.locator('#pal-q')).toBeFocused();
@@ -96,8 +121,7 @@ test.describe('recently opened', () => {
   test('a renamed folder carries its notes along in the list, and a note that is gone drops off', async ({ page }) => {
     const dir = await openVault(page, FILES);
     await openNotes(page);
-    await tnote(page, 'work/x.md').click();
-    await tnote(page, 'a.md').click();
+    await openEach(page, ['work/x.md', 'a.md']);
     await expect.poll(() => openedTitles(page)).toEqual(['Alpha', 'Xray']);
     await page.locator('#note-list [data-tree-folder="work"]').click({ button: 'right' });
     await page.getByRole('menuitem', { name: /^Rename/ }).click();
