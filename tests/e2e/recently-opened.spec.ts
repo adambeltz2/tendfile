@@ -81,7 +81,7 @@ test.describe('recently opened', () => {
       await page.evaluate(() => {
         for (const p of ['a.md', 'b.md', 'c.md', 'd.md', 'e.md']) document.querySelector<HTMLElement>(`#note-list .tnote[data-note="${p}"]`)?.click();
       });
-      await page.waitForTimeout(150);
+      await expect(page.locator('.cm-content')).toContainText('Epsilon'); // the last click wins
     }
     await expect(page.locator('.cm-content')).toContainText('Epsilon');
     await expect.poll(() => listFiles(page, dir)).toEqual(Object.keys(FILES).sort());
