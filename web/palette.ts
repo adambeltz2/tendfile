@@ -1,5 +1,7 @@
 import { isPinned, KEYS, run, type NoteAction } from './menu';
 import { notes } from './notes';
+import { openedNotes } from './opened';
+import { openedAgo } from '../src/recent-opened';
 import { render, state } from './store';
 import { MOD } from './keys';
 import { esc } from './util';
@@ -65,6 +67,17 @@ function score(title: string, path: string, q: string): number | undefined {
   return undefined;
 }
 
+/** The notes opened before this one, newest first: what Go to… lists before anything is typed. The note you are in is not offered, as you are already there. */
+function openedBefore(limit: number): { title: string; path: string; when: string }[] {
+  const idx = state.index;
+  if (!idx) return [];
+  const now = Date.now();
+  return openedNotes()
+    .filter((o) => o.path !== notes.path)
+    .slice(0, limit)
+    .map((o) => ({ title: idx.notes.get(o.path)?.title ?? o.path, path: o.path, when: openedAgo(o.at, now) }));
+}
+
 function matchNotes(q: string, limit: number): { title: string; path: string }[] {
   const idx = state.index;
   if (!idx) return [];
@@ -108,6 +121,11 @@ function cursorTask(path: string): { id: string; line: number } | undefined {
 /** Which heading a row sits under: the notes you can open, the screens you can go to, or the things it can do. */
 export type PaletteGroup = 'note' | 'screen' | 'action' | 'text';
 export const GROUP_TITLE: Record<PaletteGroup, string> = { note: 'Notes', screen: 'Screens', action: 'Actions', text: 'In your notes and tasks' };
+
+/** What the notes are called in the list: what you opened last, until something is typed. */
+function noteHeading(): string {
+  return !pal.q.trim() && openedBefore(1).length ? 'Recently opened' : GROUP_TITLE.note;
+}
 
 export function groupOf(it: PaletteItem): PaletteGroup {
   if (it.kind === 'note') return 'note';
@@ -169,7 +187,10 @@ export function items(): PaletteItem[] {
   const at = notes.handle && cur ? cursorTask(cur) : undefined;
   if (at && q && 'make this task line its own task note'.includes(q))
     out.push({ kind: 'make-task-note', id: at.id, label: 'Make this task line its own task note', hint: `line ${at.line}` });
-  for (const n of matchNotes(q, q ? 8 : 6)) out.push({ kind: 'note', label: n.title, hint: n.path, path: n.path });
+  // Nothing typed: the notes you opened last (a fresh folder has none yet, so then the ones changed last).
+  const opened = q ? [] : openedBefore(8);
+  if (opened.length) for (const n of opened) out.push({ kind: 'note', label: n.title, hint: `${n.when} · ${n.path}`, path: n.path });
+  else for (const n of matchNotes(q, q ? 8 : 6)) out.push({ kind: 'note', label: n.title, hint: n.path, path: n.path });
   if (!q || 'new task'.includes(q) || 'task'.includes(q)) out.push({ kind: 'new-task', label: 'New task…', hint: 'Quick add' });
   for (const [id, name] of SCREENS)
     if (!q || `go to ${name}`.toLowerCase().includes(q)) out.push({ kind: 'screen', screen: id, label: `Go to ${name}`, hint: 'Screen' });
@@ -230,7 +251,7 @@ export function html(): string {
     `<ul id="pal-list" class="plain pal-list" role="listbox">${list
       .map(
         (it, i) =>
-          `${i === 0 || groupOf(list[i - 1] as PaletteItem) !== groupOf(it) ? `<li class="pal-sec small muted" role="presentation">${GROUP_TITLE[groupOf(it)]}</li>` : ''}<li><button role="option" class="pal-item" data-pal="${i}" aria-selected="${i === pal.sel}"><b>${esc(it.label)}</b><span class="mono small">${esc(it.hint)}</span></button></li>`,
+          `${i === 0 || groupOf(list[i - 1] as PaletteItem) !== groupOf(it) ? `<li class="pal-sec small muted" role="presentation">${groupOf(it) === 'note' ? noteHeading() : GROUP_TITLE[groupOf(it)]}</li>` : ''}<li><button role="option" class="pal-item" data-pal="${i}" aria-selected="${i === pal.sel}"><b>${esc(it.label)}</b><span class="mono small">${esc(it.hint)}</span></button></li>`,
       )
       .join('')}${list.length ? '' : '<li class="muted small" style="padding:8px">Nothing matches.</li>'}</ul>` +
     '<p class="muted small" style="margin:8px 0 0">↑ ↓ to choose, Enter to run, Esc to close.</p></div></div>'

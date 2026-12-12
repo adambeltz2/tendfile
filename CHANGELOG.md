@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.96.0] - 2026-12-12
+
+### Added
+- **Recently opened.** Go to… (Ctrl/Cmd+P) now lists the notes you opened most recently before you type anything, newest first with how long ago and the path, so getting back to a note you left is one keypress away (Enter opens the top one). The Notes list has the same **Recently opened** section between Pinned and the folders (five shown, **Show more** for up to twenty), replacing the old list of recently modified notes. The list is kept in this browser per folder (the last 20), writes nothing to your files, follows a note or folder when it is renamed or moved, and drops a note that was deleted.
+
 ## [2.95.3] - 2026-12-11
 
 ### Fixed

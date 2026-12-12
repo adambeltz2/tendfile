@@ -1,6 +1,7 @@
 import { dirname } from '../src/index';
 import { applyMove, cleanFolder, folderList, planMove, type MovePlan } from '../src/move';
 import { flush, notes, openNote } from './notes';
+import { openedRenamed } from './opened';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
 
@@ -148,6 +149,7 @@ async function go(from: string, folder: string, title: string, undo: boolean): P
   try {
     const plan = planMove(index, from, folder);
     const r = await applyMove(storage, index, plan, new Set(plan.inbound.map((e) => e.id)));
+    openedRenamed(r.from, r.to);
     window.clearTimeout(mv.timer);
     mv.path = undefined;
     mv.plan = undefined;

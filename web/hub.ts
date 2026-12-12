@@ -45,6 +45,7 @@ import { addDays, notStarted } from '../src/query';
 import { setTaskStatus } from '../src/writeback';
 import { errorMessage, justDone, render, rescan, state, today, writeFailure } from './store';
 import { around, flush, loadNote, notes, openNote } from './notes';
+import { openedRenamed } from './opened';
 import { statusState } from './notes-state';
 import { logHtml, priorityBadge, row, simpleRow } from './tasks';
 import { quickBar } from './today';
@@ -993,6 +994,7 @@ async function setActive(active: boolean): Promise<void> {
     await new Promise((r) => setTimeout(r, 0));
     try {
       const r = await applyFolderMove(storage, index, planFolderMove(index, dir, to));
+      openedRenamed(r.from, r.to);
       const links = new Set(r.changes.map((c) => c.path)).size;
       hubState.project = `${r.to}/${hubState.project.split('/').pop() as string}`;
       hubHooks.moved?.(hubState.project);
