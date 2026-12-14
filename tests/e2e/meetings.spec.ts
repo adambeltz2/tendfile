@@ -77,6 +77,25 @@ test.describe('Next meeting', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  test('a series kept in a deeper folder gets its next meeting in that folder, in the preview and on disk', async ({ page }) => {
+    const DEEP = 'projects/transformhj/meetings/daily pmo';
+    const files: Record<string, string> = {
+      [`${DEEP}/${D1} Daily PMO.md`]: `---\ntitle: Daily PMO\ntype: meeting\ndate: ${D1}\nseries: Daily-PMO\nproject: transformhj\n---\n## Agenda\n-\n`,
+      [`${DEEP}/${D2} Daily PMO 2.md`]: `---\ntitle: Daily PMO 2\ntype: meeting\ndate: ${D2}\nseries: Daily-PMO\nproject: transformhj\nprevious: "[[${D1} Daily PMO]]"\n---\n## Agenda\n-\n`,
+    };
+    const dir = await openVault(page, files);
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, /^Daily PMO 2$/)).first().click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await page.getByRole('button', { name: 'Next meeting…' }).click();
+    const dlg = page.getByRole('dialog');
+    const path = `${DEEP}/${NEXT} Daily PMO 2.md`;
+    await expect(dlg.locator('#nm-preview')).toContainText(`${DEEP}/${NEXT} Daily PMO 2.md`); // not back in meetings/
+    await dlg.getByRole('button', { name: 'Make the next meeting' }).click();
+    await expect.poll(() => readFileOrEmpty(page, dir, path)).toContain('series: Daily-PMO');
+    expect(await readFileOrEmpty(page, dir, `meetings/${NEXT} Daily PMO 2.md`)).toBe('');
+  });
+
   test('makes the next meeting, turns the carried line into a task note both meetings link to, and opens it', async ({ page }) => {
     const dir = await openMeeting(page, /^Leadership meeting 2$/);
     await page.getByRole('button', { name: 'Next meeting…' }).click();

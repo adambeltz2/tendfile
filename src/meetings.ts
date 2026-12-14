@@ -1,7 +1,7 @@
 import { bestLinkTarget } from './fixes';
 import { listOf, normalizeDate } from './fields';
 import { addFrontmatterListItem, setFrontmatterField } from './frontmatter';
-import type { LinkLine, TaskItem, VaultIndex } from './index';
+import { dirname, type LinkLine, type TaskItem, type VaultIndex } from './index';
 import { noteKind } from './note-kind';
 import type { Note } from './parse';
 import { taskFileName } from './capture';
@@ -608,6 +608,11 @@ export function composeNextMeeting(
   const dated = /\{\{date\}\}/.test(template.filename) ? template : { ...template, filename: `{{date}} ${template.filename}` };
   const r = renderTemplate(dated, { ...templateExtras(index), ...values }, opts.date || today);
   const from = index.notes.get(plan.from) as Note;
+  // The next meeting sits beside the one before it (a series kept in projects/x/meetings/daily pmo/ stays there), not wherever the
+  // template's own file name would put it. Only the file name comes from the template. Where a file sits is a convenience: the note
+  // says what it is and which series it belongs to in its own frontmatter.
+  const folder = dirname(from.path);
+  r.path = folder ? `${folder}/${r.path.slice(r.path.lastIndexOf('/') + 1)}` : r.path.slice(r.path.lastIndexOf('/') + 1);
   let content = setFrontmatterField(r.content, 'series', yamlValue(plan.series));
   content = setFrontmatterField(content, 'previous', JSON.stringify(`[[${bestLinkTarget(index, plan.from, from.path)}]]`));
 

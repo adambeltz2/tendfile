@@ -246,6 +246,24 @@ describe('making the next meeting', () => {
     expect(meetingChain(index, OLD).next.map((m) => m.path)).toEqual([r.path]);
   });
 
+  it("puts the next meeting in the folder of the one before it, not in the template's folder", async () => {
+    const deep = 'projects/transformhj/meetings/daily pmo/2026-12-04 Leadership meeting.md';
+    const { store, index } = await setup({ ...FILES, [deep]: FILES[OLD] as string });
+    const r = await makeNextMeeting(store, index, deep, { date: '2026-12-07', topics: [], actions: [] }, TODAY, T);
+    expect(r.path).toBe('projects/transformhj/meetings/daily pmo/2026-12-07 Leadership meeting.md');
+    expect((await store.list()).some((f) => f.path === 'meetings/2026-12-07 Leadership meeting.md')).toBe(false);
+    expect(await store.read(r.path)).toContain('series: Leadership meeting');
+    // The preview in the dialog names the same file.
+    const plan = planNextMeeting(index, deep, TODAY);
+    expect(previewNextMeeting(index, plan, { date: '2026-12-08', topics: [], actions: [] }, TODAY, T).path).toBe(
+      'projects/transformhj/meetings/daily pmo/2026-12-08 Leadership meeting.md',
+    );
+    // A meeting at the top of the folder makes the next one there too.
+    const top = await setup({ 'old meeting.md': FILES[OLD] as string });
+    const t = await makeNextMeeting(top.store, top.index, 'old meeting.md', { date: '2026-12-07', topics: [], actions: [] }, TODAY, T);
+    expect(t.path).toBe('2026-12-07 Leadership meeting.md');
+  });
+
   it('turns the carried lines of the last meeting into links to task notes, and changes nothing else in it', async () => {
     const { store, index } = await setup(FILES);
     const before = await store.read(OLD);
@@ -298,7 +316,8 @@ describe('making the next meeting', () => {
     const { store, index } = await setup({ ...FILES });
     const custom = { ...T, folder: 'mtg', filename: '{{title}} {{date}}', body: '\n## Notes\n{{cursor}}\n' };
     const r = await makeNextMeeting(store, index, OLD, { date: '2026-12-07', topics: ['topics/Hiring plan.md'], actions: [] }, TODAY, custom);
-    expect(r.path).toBe('mtg/Leadership meeting 2026-12-07.md');
+    // The file name pattern comes from the template; the folder is the previous meeting's, not the template's `mtg`.
+    expect(r.path).toBe('meetings/Leadership meeting 2026-12-07.md');
     expect((await store.read(r.path)).endsWith('## Notes\n\n## Topics\n- [[Hiring plan]]\n')).toBe(true);
   });
 
