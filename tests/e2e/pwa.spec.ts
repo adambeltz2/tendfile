@@ -66,7 +66,7 @@ test('the manifest offers New task, Today and Search shortcuts that open the app
 for (const [go, check] of [
   ['search', '#search-q'],
   ['quick', '#quick-text'],
-  ['today', '.fpane [data-hub-view="today"].on'],
+  ['today', '.hub-active .fchip:has-text("Late or due today")'],
 ] as const) {
   test(`opening ?go=${go} lands on the right screen once a folder is open`, async ({ page }) => {
     await page.goto(`/?go=${go}`);
