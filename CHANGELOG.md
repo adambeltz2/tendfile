@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.97.1] - 2026-12-14
+
+### Fixed
+- **Next meeting puts the new note in the same folder as the meeting before it.** A series kept in `projects/transformhj/meetings/daily pmo/` used to get its next meeting in the Meeting template's folder (`meetings/`). The note's file name still comes from the template, but its folder is now the previous meeting's, in the preview and when it is made. Where a file sits is only a convenience: the note's `series:` and `previous:` are what tie the series together.
+
 ## [2.97.0] - 2026-12-14
 
 ### Added
