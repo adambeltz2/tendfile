@@ -79,6 +79,30 @@ export function hasCreatedRange(f: Pick<Filters, 'createdFrom' | 'createdTo'>): 
   return !!f.createdFrom || !!f.createdTo;
 }
 
+/** Due-date groups for the filters panel, counting forward from today: the late and due-today tasks together (what Home's Today card lists), and the next week or month. */
+export type DueFilter = 'now' | 'week' | 'month';
+export const DUE_FILTERS: [DueFilter, string][] = [
+  ['now', 'Late or due today'],
+  ['week', 'Next 7 days'],
+  ['month', 'Next 30 days'],
+];
+
+/** Whether a task due on `due` (if it says so) is in a due-date group, as of `today`. `week` and `month` start today and include it; late tasks are in `now` only. */
+export function dueMatches(due: string | undefined, f: DueFilter, today: string): boolean {
+  if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return false;
+  if (f === 'now') return due <= today;
+  const days = Math.round((Date.parse(`${due}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+  return !Number.isNaN(days) && days >= 0 && days <= (f === 'week' ? 7 : 30);
+}
+
+/** Whether a task due on `due` falls in the range, both ends included. A task with no due date is never in a range; either end can be left empty. */
+export const dueInRange = createdInRange;
+
+/** Whether the due range is something to filter by: at least one end is a real date. */
+export function hasDueRange(f: Pick<Filters, 'dueFrom' | 'dueTo'>): boolean {
+  return !!f.dueFrom || !!f.dueTo;
+}
+
 export interface Filters {
   text: string;
   people: string[];
@@ -87,8 +111,11 @@ export interface Filters {
   /** Priority letters, and `-` for a task with none. */
   priorities: string[];
   /** `overdue` is before today, `today` is due today, `later` is anything after today (Upcoming), `none` has no date. They never overlap. */
-  /** 'now' is late or due today: what the Home Today card lists. */
-  due?: 'overdue' | 'today' | 'later' | 'none' | 'now';
+  /** The four above are the date tiles. `now` (late or due today, what the Home Today card lists), `week` and `month` are the Due section's choices. */
+  due?: 'overdue' | 'today' | 'later' | 'none' | DueFilter;
+  /** Or an exact range of due dates (YYYY-MM-DD), both ends included; either can be left empty. It replaces the choice above, not adds to it. */
+  dueFrom?: string;
+  dueTo?: string;
   /** When the task was created (its `created:` date), counting back from today: `week` is the last 7 days and includes today, `month` the last 30. */
   created?: CreatedFilter;
   /** Or an exact range of created dates (YYYY-MM-DD), both ends included; either can be left empty. It replaces the choice above, not adds to it. */
@@ -188,7 +215,9 @@ export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<st
     const waits = notStarted(t.item, today);
     if (!searching && f.due === 'overdue' && !(t.due && t.due < today && stillOpen && !waits)) return false;
     if (!searching && f.due === 'today' && !(t.due === today && stillOpen && !waits)) return false;
-    if (!searching && f.due === 'now' && !(t.due && t.due <= today && stillOpen && !waits)) return false;
+    if (!searching && f.due === 'now' && !(dueMatches(t.due, 'now', today) && stillOpen && !waits)) return false;
+    if (!searching && (f.due === 'week' || f.due === 'month') && !(dueMatches(t.due, f.due, today) && stillOpen)) return false;
+    if (!searching && hasDueRange(f) && !(stillOpen && dueInRange(t.due, f.dueFrom, f.dueTo))) return false;
     if (!searching && f.due === 'later' && !(t.due && t.due > today && stillOpen)) return false;
     if (!searching && f.due === 'none' && t.due) return false;
     if (q && !`${t.item.title} ${t.people.join(' ')} ${t.tags.join(' ')} ${t.note.title}`.toLowerCase().includes(q)) return false;
@@ -213,7 +242,7 @@ export const EVERYTHING_VIEWS: QuickView[] = ['inbox', 'followups'];
 
 /** Filters set to a quick view: its date and status, keeping any people, tags, text and the rest the user chose. */
 export function filtersForView(f: Filters, v: QuickView): Filters {
-  const next: Filters = { ...f, statuses: [], due: undefined, noProject: undefined, followups: undefined };
+  const next: Filters = { ...f, statuses: [], due: undefined, dueFrom: undefined, dueTo: undefined, noProject: undefined, followups: undefined };
   if (v === 'late') next.due = 'overdue';
   else if (v === 'today') next.due = 'today';
   else if (v === 'upcoming') next.due = 'later';
@@ -222,6 +251,16 @@ export function filtersForView(f: Filters, v: QuickView): Filters {
   else if (v === 'inbox') next.noProject = true;
   else if (v === 'followups') next.followups = true;
   return next;
+}
+
+/** Whether a date view is lit in the filters panel: the view it is on, and both Late and Today while "late or due today" is on. */
+export function viewLit(f: Filters, v: QuickView): boolean {
+  return currentView(f) === v || (f.due === 'now' && (v === 'late' || v === 'today'));
+}
+
+/** Clicking a lit half of "late or due today" drops it, leaving the other half. Any other click is undefined (the caller's usual choice). */
+export function viewAfterNowClick(f: Filters, v: QuickView): QuickView | undefined {
+  return f.due === 'now' ? (v === 'late' ? 'today' : v === 'today' ? 'late' : undefined) : undefined;
 }
 
 /** Which quick view the filters are on, or undefined when the date and status filters are something else. */

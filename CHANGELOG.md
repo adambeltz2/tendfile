@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.97.0] - 2026-12-14
+
+### Added
+- **A Due section in the filters panel, like Created.** Choose **Late or due today** (everything the Today card on Home lists), **Next 7 days** or **Next 30 days** (counting forward from today, late tasks left out), or set **From** and **To** dates to keep the tasks due between two days, ends included. Each shows a chip you can remove. While Late or due today is on, the **Overdue** and **Today** tiles are both lit, and clicking one of them drops it and leaves the other. Home's **All of Today** button opens this view.
+
 ## [2.96.1] - 2026-12-14
 
 ### Fixed
