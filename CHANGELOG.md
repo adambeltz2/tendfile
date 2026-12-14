@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.96.1] - 2026-12-14
+
+### Fixed
+- **"All of Today" on Home no longer opens an empty list.** The Today card on Home lists what is late and what is due today, but its button opened a view of only what is due on the day itself, so with 30 late tasks and none due today it showed "No tasks match". The button now opens the Tasks screen on both together, marked by a **Late or due today** chip you can click away to see everything.
+
 ## [2.96.0] - 2026-12-12
 
 ### Fixed

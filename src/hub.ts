@@ -87,7 +87,8 @@ export interface Filters {
   /** Priority letters, and `-` for a task with none. */
   priorities: string[];
   /** `overdue` is before today, `today` is due today, `later` is anything after today (Upcoming), `none` has no date. They never overlap. */
-  due?: 'overdue' | 'today' | 'later' | 'none';
+  /** 'now' is late or due today: what the Home Today card lists. */
+  due?: 'overdue' | 'today' | 'later' | 'none' | 'now';
   /** When the task was created (its `created:` date), counting back from today: `week` is the last 7 days and includes today, `month` the last 30. */
   created?: CreatedFilter;
   /** Or an exact range of created dates (YYYY-MM-DD), both ends included; either can be left empty. It replaces the choice above, not adds to it. */
@@ -187,6 +188,7 @@ export function applyFilters(tasks: HubTask[], f: Filters, keep?: ReadonlySet<st
     const waits = notStarted(t.item, today);
     if (!searching && f.due === 'overdue' && !(t.due && t.due < today && stillOpen && !waits)) return false;
     if (!searching && f.due === 'today' && !(t.due === today && stillOpen && !waits)) return false;
+    if (!searching && f.due === 'now' && !(t.due && t.due <= today && stillOpen && !waits)) return false;
     if (!searching && f.due === 'later' && !(t.due && t.due > today && stillOpen)) return false;
     if (!searching && f.due === 'none' && t.due) return false;
     if (q && !`${t.item.title} ${t.people.join(' ')} ${t.tags.join(' ')} ${t.note.title}`.toLowerCase().includes(q)) return false;

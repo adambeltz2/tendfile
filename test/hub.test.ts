@@ -277,6 +277,18 @@ describe('quick views', () => {
     expect(applyFilters(await tasks(), fl, undefined, TODAY).map((t) => t.item.title)).toEqual(['Late one']);
   });
 
+  it('Late or due today is exactly what the Home Today card lists: the two views together, finished tasks left out', async () => {
+    const all = await tasks();
+    const now = applyFilters(all, { ...newFilters(false), due: 'now' }, undefined, TODAY).map((t) => t.item.title);
+    const late = applyFilters(all, filtersForView(newFilters(false), 'late'), undefined, TODAY).map((t) => t.item.title);
+    const today = applyFilters(all, filtersForView(newFilters(false), 'today'), undefined, TODAY).map((t) => t.item.title);
+    expect(now.sort()).toEqual([...late, ...today].sort());
+    expect(now).toEqual(expect.arrayContaining(['Late one', 'Today one']));
+    expect(applyFilters(all, { ...newFilters(false), due: 'now' }, undefined, TODAY)).toHaveLength(
+      viewCounts(all, TODAY, 2).late + viewCounts(all, TODAY, 2).today,
+    );
+  });
+
   it('Upcoming is after today, Inbox is tasks in no project', async () => {
     expect(applyFilters(await tasks(), filtersForView(newFilters(), 'upcoming'), undefined, TODAY).map((t) => t.item.title)).toEqual([
       'Soon one',

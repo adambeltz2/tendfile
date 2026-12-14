@@ -26,13 +26,19 @@ export function openProject(path: string): void {
 }
 
 /** The Tasks screen: every task from every project, opened on a quick view (Today unless asked for another). */
-export function openTasks(view: QuickView = 'all'): void {
+export function openTasks(view: QuickView = 'all', due?: 'now'): void {
   hub.resetFor(ALL_PROJECTS);
   hub.hubState.filters = filtersForView(newFilters(), view);
+  if (due) hub.hubState.filters.due = due;
   hub.hubState.tab = 'tasks';
   hub.hubState.groupBy = 'due';
   hub.hubState.limits.clear();
   openProject(ALL_PROJECTS);
+}
+
+/** The Tasks screen on what the Home Today card lists: everything late or due today. */
+export function openTasksNow(): void {
+  openTasks('all', 'now');
 }
 
 function portfolioTable(idx: NonNullable<typeof state.index>): string {
