@@ -7,6 +7,10 @@ import {
   ageSince,
   applyFilters,
   CREATED_FILTERS,
+  DUE_FILTERS,
+  hasDueRange,
+  viewAfterNowClick,
+  viewLit,
   createdInRange,
   createdMatches,
   hasCreatedRange,
@@ -247,10 +251,19 @@ function activeChips(): string {
   for (const g of f.tags) out.push(chip('tags', g, `#${g}`));
   for (const s of f.statuses) out.push(chip('statuses', s, s));
   // Late and due today together has no tile of its own, so it is shown here (the other date views are the tiles).
-  if (f.due === 'now')
+  const dueLabel = DUE_FILTERS.find(([v]) => v === f.due)?.[1];
+  if (dueLabel)
     out.push(
-      `<span class="chip fchip">Late or due today<button class="plain-btn x" data-hub-due="now" aria-label="Remove filter Late or due today">×</button></span>`,
+      `<span class="chip fchip">Due: ${esc(dueLabel)}<button class="plain-btn x" data-hub-due="${f.due}" aria-label="Remove the due filter">×</button></span>`,
     );
+  if (hasDueRange(f)) {
+    const a = f.dueFrom ? fmtDate(f.dueFrom) : '';
+    const b = f.dueTo ? fmtDate(f.dueTo) : '';
+    const label = a && b ? `${a} – ${b}` : a ? `from ${a}` : `until ${b}`;
+    out.push(
+      `<span class="chip fchip">Due: ${esc(label)}<button class="plain-btn x" data-hub-due-clear aria-label="Remove the due date range">×</button></span>`,
+    );
+  }
   for (const p of f.priorities) out.push(chip('priorities', p, p === '-' ? 'No priority' : `Priority ${p}`));
   if (f.created)
     out.push(
@@ -270,7 +283,16 @@ function activeChips(): string {
 
 /** What the filters panel is holding: the facets, not the date views (those are the four counts and the Show list). */
 function filterCount(f: Filters): number {
-  return f.people.length + f.tags.length + f.statuses.length + f.priorities.length + (f.created ? 1 : 0) + (hasCreatedRange(f) ? 1 : 0);
+  return (
+    f.people.length +
+    f.tags.length +
+    f.statuses.length +
+    f.priorities.length +
+    (f.created ? 1 : 0) +
+    (hasCreatedRange(f) ? 1 : 0) +
+    (DUE_FILTERS.some(([v]) => v === f.due) ? 1 : 0) +
+    (hasDueRange(f) ? 1 : 0)
+  );
 }
 
 const countBy = (xs: string[]): [string, number][] =>
@@ -290,12 +312,12 @@ const DATE_VIEWS: [QuickView, string][] = [
 ];
 
 /** The date dashboard at the top of the filters panel: a tile for each date view, with its count. Overdue gets a heavier border while anything is late. */
-function dateTiles(counts: Record<QuickView, number>, cur: QuickView | undefined): string {
+function dateTiles(counts: Record<QuickView, number>, f: Filters): string {
   return (
     '<div class="pane-dash" role="group" aria-label="Dates">' +
     DATE_VIEWS.map(
       ([v, l]) =>
-        `<button class="tile${cur === v ? ' on' : ''}${v === 'late' && counts[v] > 0 ? ' hot' : ''}" data-hub-view="${v}" aria-pressed="${cur === v}" aria-label="${l} ${counts[v]}"><b>${counts[v]}</b><i>${l}</i></button>`,
+        `<button class="tile${viewLit(f, v) ? ' on' : ''}${v === 'late' && counts[v] > 0 ? ' hot' : ''}" data-hub-view="${v}" aria-pressed="${viewLit(f, v)}" aria-label="${l} ${counts[v]}"><b>${counts[v]}</b><i>${l}</i></button>`,
     ).join('') +
     '</div>'
   );
@@ -308,14 +330,13 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
   const f = hubState.filters;
   const everything = path === ALL_PROJECTS;
   const counts = viewCounts(all, today(), listFollowUps(idx).length);
-  const cur = currentView(f);
   const tasksTab = hubState.tab === 'tasks';
   const sec = (name: string, title: string, body: string, force = false): string =>
     body ? `<details class="fsec" data-sec="${name}"${hubState.secs.has(name) || force ? ' open' : ''}><summary>${title}</summary>${body}</details>` : '';
   // On a wide screen the four date views are the tiles above the list; the Show list keeps the rest. A phone keeps the whole list.
   const tiles = !isNarrow();
   const show = QUICK_VIEWS.filter(([v]) => v !== 'waiting' && (everything || !EVERYTHING_VIEWS.includes(v)) && !(tiles && DATE_VIEWS.some(([d]) => d === v)))
-    .map(([v, l]) => opt(l, counts[v], cur === v, `data-hub-view="${v}"`))
+    .map(([v, l]) => opt(l, counts[v], viewLit(f, v), `data-hub-view="${v}"`))
     .join('');
   const facet = (kind: 'statuses' | 'people' | 'tags' | 'priorities', items: [string, string, number][]): string =>
     items.map(([v, l, n]) => opt(esc(l), n, (f[kind] as string[]).includes(v), `data-hub-filter="${kind}:${esc(v)}"`)).join('');
@@ -335,6 +356,14 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
     (hasCreatedRange(f)
       ? `<span class="small muted">${all.filter((t) => createdInRange(t.item.created, f.createdFrom, f.createdTo)).length} tasks</span>`
       : '') +
+    '</div>';
+  // Due: the late and due-today tasks together, the next week or month, or an exact range. The tiles above keep the four single date views.
+  const dueCount = (extra: Partial<Filters>): number => applyFilters(all, { ...newFilters(false), ...extra }, undefined, today()).length;
+  const dueOpts = DUE_FILTERS.map(([v, l]) => opt(l, dueCount({ due: v }), f.due === v, `data-hub-due="${v}"`)).join('');
+  const dueRange =
+    `<div class="created-range"><label>From <input id="due-from" class="inp date" type="date" aria-label="Due from" value="${esc(f.dueFrom ?? '')}"></label>` +
+    `<label>To <input id="due-to" class="inp date" type="date" aria-label="Due to" value="${esc(f.dueTo ?? '')}"></label>` +
+    (hasDueRange(f) ? `<span class="small muted">${dueCount({ dueFrom: f.dueFrom, dueTo: f.dueTo })} tasks</span>` : '') +
     '</div>';
   const projects = listProjects(idx);
   const proj = (p: Project): string => opt(esc(p.title), p.openTasks, p.path === path, `data-open-project="${esc(p.path)}"`);
@@ -360,7 +389,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
     `<aside class="fpane${hubState.flyout ? ' fly' : ''}" id="hub-fpane" aria-label="Filters"><div class="fh"><h3>Filters</h3>` +
     '<button class="plain-btn hide-wide" data-hub-pane aria-label="Hide the filters panel">« Hide</button><button class="plain-btn x f-narrow" data-hub-pane aria-label="Close the filters">✕</button></div>' +
     '<button class="btn wide" data-hub-clear>Clear filters</button>' +
-    (tiles ? dateTiles(counts, cur) : '') +
+    (tiles ? dateTiles(counts, f) : '') +
     `<label class="sw top"><input type="checkbox" id="hub-showdone"${f.hideDone ? '' : ' checked'}><span>Show done</span><span class="n">${done} done</span></label>` +
     '<div class="fscroll">' +
     `<h4>Show</h4><div class="opts" role="group" aria-label="Show">${show}</div>` +
@@ -374,6 +403,7 @@ function filtersPane(all: HubTask[], path: string, shown: number): string {
       priorities.length > 1 || f.priorities.length ? `<div class="opts">${facet('priorities', priorities)}</div>` : '',
       f.priorities.length > 0,
     ) +
+    sec('due', 'Due', `<div class="opts">${dueOpts}</div>${dueRange}`, DUE_FILTERS.some(([v]) => v === f.due) || hasDueRange(f)) +
     sec('created', 'Created', `<div class="opts">${createdOpts}</div>${rangeOpts}`, !!f.created || hasCreatedRange(f)) +
     (tools ? `<h4>Tools</h4>${tools}` : '') +
     '</div>' +
@@ -538,7 +568,6 @@ function findLine(tabs: [Tab, string][], withSearch = true): string {
 function toolbar(all: HubTask[], tabs: [Tab, string][]): string {
   const f = hubState.filters;
   const counts = viewCounts(all, today(), state.index ? listFollowUps(state.index).length : 0);
-  const cur = currentView(f);
   const dash = DATE_VIEWS;
   return (
     (isNarrow() ? findLine(tabs) : '') +
@@ -546,7 +575,7 @@ function toolbar(all: HubTask[], tabs: [Tab, string][]): string {
       ? `<div class="hub-dash" role="group" aria-label="Dates">${dash
           .map(
             ([v, l]) =>
-              `<button class="cell${cur === v ? ' on' : ''}" data-hub-view="${v}" aria-pressed="${cur === v}" aria-label="${l} ${counts[v]}"><b>${counts[v]}</b><i>${l}</i></button>`,
+              `<button class="cell${viewLit(f, v) ? ' on' : ''}" data-hub-view="${v}" aria-pressed="${viewLit(f, v)}" aria-label="${l} ${counts[v]}"><b>${counts[v]}</b><i>${l}</i></button>`,
           )
           .join('')}</div>`
       : '') +
@@ -1232,7 +1261,8 @@ export async function click(target: HTMLElement): Promise<boolean> {
   if (view) {
     justDone.clear();
     state.log = undefined;
-    hubState.filters = filtersForView(hubState.filters, currentView(hubState.filters) === view && view !== 'all' ? 'all' : view);
+    const half = viewAfterNowClick(hubState.filters, view); // a lit half of "late or due today" drops, leaving the other
+    hubState.filters = filtersForView(hubState.filters, half ?? (currentView(hubState.filters) === view && view !== 'all' ? 'all' : view));
     hubState.limits.clear();
     render();
     return true;
@@ -1255,6 +1285,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
   if (due) {
     state.log = undefined;
     hubState.filters.due = hubState.filters.due === due ? undefined : due;
+    hubState.filters.dueFrom = hubState.filters.dueTo = undefined; // a quick choice replaces a range
+    render();
+    return true;
+  }
+  if (target.closest('[data-hub-due-clear]')) {
+    state.log = undefined;
+    hubState.filters.dueFrom = hubState.filters.dueTo = undefined;
     render();
     return true;
   }
@@ -1344,6 +1381,18 @@ export function change(e: Event): boolean {
     // An end that falls before the other is swapped away rather than showing nothing.
     if (f.createdFrom && f.createdTo && f.createdFrom > f.createdTo) [f.createdFrom, f.createdTo] = [f.createdTo, f.createdFrom];
     if (hasCreatedRange(f)) f.created = undefined; // a range replaces a quick choice
+    render();
+    return true;
+  }
+  if (t.id === 'due-from' || t.id === 'due-to') {
+    justDone.clear();
+    state.log = undefined;
+    const v = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : undefined;
+    const f = hubState.filters;
+    if (t.id === 'due-from') f.dueFrom = v;
+    else f.dueTo = v;
+    if (f.dueFrom && f.dueTo && f.dueFrom > f.dueTo) [f.dueFrom, f.dueTo] = [f.dueTo, f.dueFrom]; // swapped rather than showing nothing
+    if (hasDueRange(f) && DUE_FILTERS.some(([x]) => x === f.due)) f.due = undefined; // a range replaces a quick choice
     render();
     return true;
   }

@@ -119,7 +119,7 @@ test.describe('Home', () => {
     await expect(page.getByRole('button', { name: 'Mark done: Late one' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Mark done: Due today' })).toBeVisible();
     expect(listed).toBeGreaterThan(1);
-    await page.getByRole('button', { name: 'Remove filter Late or due today' }).click();
+    await page.getByRole('button', { name: 'Remove the due filter' }).click();
     await expect(page.locator('.hub-active')).toHaveCount(0);
     await nav(page, 'Home').click();
     await page.getByRole('button', { name: 'Open the Inbox' }).click();

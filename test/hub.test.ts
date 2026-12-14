@@ -4,6 +4,7 @@ import {
   ageSince,
   applyFilters,
   currentView,
+  dueMatches,
   filtersForView,
   groupTasks,
   hubTasks,
@@ -11,7 +12,9 @@ import {
   NO_FILTERS,
   summarize,
   taskContext,
+  viewAfterNowClick,
   viewCounts,
+  viewLit,
 } from '../src/hub';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
@@ -287,6 +290,40 @@ describe('quick views', () => {
     expect(applyFilters(all, { ...newFilters(false), due: 'now' }, undefined, TODAY)).toHaveLength(
       viewCounts(all, TODAY, 2).late + viewCounts(all, TODAY, 2).today,
     );
+  });
+
+  it('the Due section: late or due today, the next 7 and 30 days, and an exact range, counted forward from today', async () => {
+    const all = await tasks();
+    const titles = (p: object) => applyFilters(all, { ...newFilters(false), ...p }, undefined, TODAY).map((t) => t.item.title);
+    expect(dueMatches('2026-11-30', 'now', '2026-12-01')).toBe(true); // late
+    expect(dueMatches('2026-12-01', 'now', '2026-12-01')).toBe(true); // today
+    expect(dueMatches('2026-12-02', 'now', '2026-12-01')).toBe(false);
+    expect(dueMatches('2026-11-30', 'week', '2026-12-01')).toBe(false); // late is not "next 7 days"
+    expect(dueMatches('2026-12-08', 'week', '2026-12-01')).toBe(true); // the 7th day, included
+    expect(dueMatches('2026-12-09', 'week', '2026-12-01')).toBe(false);
+    expect(dueMatches('2026-12-31', 'month', '2026-12-01')).toBe(true);
+    expect(dueMatches('2027-01-01', 'month', '2026-12-01')).toBe(false);
+    expect(dueMatches(undefined, 'now', '2026-12-01')).toBe(false);
+    // A range includes both ends, leaves out tasks with no date, and either end can be open.
+    expect(titles({ dueFrom: TODAY, dueTo: TODAY })).toEqual(titles({ due: 'today' }));
+    expect(titles({ dueTo: TODAY })).toEqual(titles({ due: 'now' }));
+    for (const x of titles({ dueFrom: '2000-01-01' })) expect(titles({ due: 'none' })).not.toContain(x);
+    // A finished task is never due.
+    expect(applyFilters(all, { ...newFilters(false), dueTo: TODAY, hideDone: false }, undefined, TODAY).every((t) => t.status !== 'done')).toBe(true);
+    // Choosing a date view clears a range, so a hidden range cannot keep emptying the list.
+    expect(filtersForView({ ...newFilters(), dueFrom: TODAY }, 'late').dueFrom).toBeUndefined();
+  });
+
+  it('Late and Today are both lit while "late or due today" is on, and clicking one drops it', () => {
+    const f = { ...newFilters(), due: 'now' as const };
+    expect(viewLit(f, 'late')).toBe(true);
+    expect(viewLit(f, 'today')).toBe(true);
+    expect(viewLit(f, 'upcoming')).toBe(false);
+    expect(viewAfterNowClick(f, 'late')).toBe('today'); // Overdue off leaves Today
+    expect(viewAfterNowClick(f, 'today')).toBe('late');
+    expect(viewAfterNowClick(f, 'upcoming')).toBeUndefined();
+    expect(viewLit(filtersForView(newFilters(), 'late'), 'today')).toBe(false); // one view alone lights only itself
+    expect(viewAfterNowClick(newFilters(), 'late')).toBeUndefined();
   });
 
   it('Upcoming is after today, Inbox is tasks in no project', async () => {
