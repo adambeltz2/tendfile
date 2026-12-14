@@ -246,6 +246,11 @@ function activeChips(): string {
   for (const p of f.people) out.push(chip('people', p, `@${p}`));
   for (const g of f.tags) out.push(chip('tags', g, `#${g}`));
   for (const s of f.statuses) out.push(chip('statuses', s, s));
+  // Late and due today together has no tile of its own, so it is shown here (the other date views are the tiles).
+  if (f.due === 'now')
+    out.push(
+      `<span class="chip fchip">Late or due today<button class="plain-btn x" data-hub-due="now" aria-label="Remove filter Late or due today">×</button></span>`,
+    );
   for (const p of f.priorities) out.push(chip('priorities', p, p === '-' ? 'No priority' : `Priority ${p}`));
   if (f.created)
     out.push(

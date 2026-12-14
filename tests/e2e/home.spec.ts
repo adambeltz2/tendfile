@@ -112,8 +112,15 @@ test.describe('Home', () => {
 
   test('the buttons lead to the Today view and to the Inbox', async ({ page }) => {
     await openVault(page, VAULT, true, 'home');
+    const listed = await card(page, 'Today').locator('.tasks li').count();
     await page.getByRole('button', { name: 'All of Today' }).click();
-    await expect(page.locator('.fpane [data-hub-view="today"]')).toHaveAttribute('aria-pressed', 'true');
+    // It shows what the card showed: the late tasks as well as the ones due today, not an empty list when only some are late.
+    await expect(page.locator('.hub-active')).toContainText('Late or due today');
+    await expect(page.getByRole('button', { name: 'Mark done: Late one' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mark done: Due today' })).toBeVisible();
+    expect(listed).toBeGreaterThan(1);
+    await page.getByRole('button', { name: 'Remove filter Late or due today' }).click();
+    await expect(page.locator('.hub-active')).toHaveCount(0);
     await nav(page, 'Home').click();
     await page.getByRole('button', { name: 'Open the Inbox' }).click();
     await expect(page.locator('.title')).toHaveText('Inbox');
