@@ -66,9 +66,10 @@ describe('a task that is its own note is listed once', () => {
       'notes/other.md': '# Other\nMentions RFID in passing.\n',
     });
     const hits = search(i, 'RFID', '2026-11-24');
+    // The task has it in its title, so it comes before the note that only mentions it; the task's own note is not listed again.
     expect(hits.map((h) => [h.kind, h.path])).toEqual([
-      ['note', 'notes/other.md'],
       ['task', 'tasks/RFID Validation.md'],
+      ['note', 'notes/other.md'],
     ]);
   });
   it('keeps the note when only its body matched, and keeps inline tasks beside their note', async () => {
@@ -77,10 +78,16 @@ describe('a task that is its own note is listed once', () => {
       'plan.md': '# Plan\n- [ ] Call Zed\n',
     });
     const hits = search(i, 'zed', '2026-11-24');
-    expect(hits.map((h) => [h.kind, h.path])).toEqual([
-      ['note', 'tasks/Pay rent.md'],
+    // The inline task has it in its title, so it comes first. The two notes only have it in their text.
+    expect(hits[0]).toMatchObject({ kind: 'task', path: 'plan.md' });
+    expect(
+      hits
+        .slice(1)
+        .map((h) => [h.kind, h.path])
+        .sort(),
+    ).toEqual([
       ['note', 'plan.md'],
-      ['task', 'plan.md'],
+      ['note', 'tasks/Pay rent.md'],
     ]);
   });
 });

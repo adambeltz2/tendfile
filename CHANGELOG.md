@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.98.0] - 2026-12-15
+
+### Added
+- **Search puts the best match first.** The note named exactly what you typed comes first, then notes whose title starts with it, then titles that contain it, then each word found in a title, a tag or a file name, then the text. A task with the words in its title comes before a note that only mentions them, and ties go to the most recently changed. Before, results came back in the order the notes happened to be listed, so a note called "Daily PMO" could come after notes that mentioned it once. Asking about when (`modified:`) still lists the newest first, and the Go to… box still shows what it finds first.
+- **`due:` understands words.** `due:today`, `due:tomorrow`, `due:yesterday`, `due:friday` and `due:eom` work like the dates quick add already understands, with `<` and `>` (`due:<today` is everything late). A date it cannot read matches nothing, and the Search screen says which one, instead of showing an empty list.
+
+### Fixed
+- **Search ignores accents and the difference between `- . _ /`.** A date typed `2026-12-11` finds a title written `2026.12.11`, `cafe` finds `Café`, `TMD 969` finds `TMD-969`, and a folder path finds the notes in it. The matches are marked in the results the same way, and the line shown under a result is the line that matched. Nothing in your files changes. The text searched is prepared once per note instead of on every key press, so a search that matches all of 5,000 notes still takes about 30 ms. Also, `due:<` followed by something that is not a date no longer matches every task with a due date.
+
 ## [2.97.1] - 2026-12-14
 
 ### Fixed

@@ -52,11 +52,18 @@ function results(): { list: string; count: string; facets: string } {
   if (!idx) return { list: '', count: '', facets: '' };
   const q = searchState.q.trim();
   const hits = q ? search(idx, q, today()) : recentNotes(idx);
-  const words = parseQuery(q, today()).words;
+  const parsed = parseQuery(q, today());
+  const words = parsed.words;
   if (paging.q !== q) Object.assign(paging, { q, shown: PAGE }); // a new query starts from the first page
   const shown = Math.min(paging.shown, hits.length);
   const more = hits.length - shown;
-  const count = q ? `${hits.length} result${hits.length === 1 ? '' : 's'} in ${idx.notes.size} notes${more > 0 ? `, showing the first ${shown}` : ''}` : '';
+  // A date that could not be read matches nothing; say which one, so an empty list is not a mystery.
+  const unread = parsed.unreadable.length
+    ? ` · could not read the date in ${parsed.unreadable.map((t) => `“${t}”`).join(', ')} (try ${parsed.unreadable.some((t) => t.startsWith('due:')) ? 'due:tomorrow, due:friday or due:2026-12-15' : 'modified:today, modified:week or modified:2026-12-15'})`
+    : '';
+  const count = q
+    ? `${hits.length} result${hits.length === 1 ? '' : 's'} in ${idx.notes.size} notes${more > 0 ? `, showing the first ${shown}` : ''}${unread}`
+    : '';
   const list = !q
     ? `<p class="muted">Type to search titles, text, paths and tags. Narrow with operators like <code>tag:launch</code>, <code>folder:projects</code>, <code>project:website</code>, <code>type:meeting</code>, <code>is:open</code>, <code>due:&lt;2026-11-30</code>, <code>modified:today</code> or <code>@dana</code>.</p><h2 class="grp">Recently modified</h2><ul class="plain">${hits.map((h) => hitHtml(h, words)).join('')}</ul>`
     : hits.length

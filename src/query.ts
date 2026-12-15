@@ -2,6 +2,7 @@ import type { TaskItem, VaultIndex } from './index';
 import { localDateOf, localToday } from './dates';
 import type { Note } from './parse';
 import { byPriority } from './priority';
+import { phraseDate } from './natural-date';
 import { projectScope, type ProjectScope } from './projects';
 
 /** A task with a start date that has not come yet: it is not due for attention, so Overdue and Today leave it out. */
@@ -39,6 +40,28 @@ export function todayView(tasks: TaskItem[], today: string, keep?: ReadonlySet<s
   };
 }
 
+/**
+ * The text searches compare: lower case, accents dropped, and `- . _ /` read as spaces, so `2026-12-11` finds `2026.12.11` and `cafe`
+ * finds `Café`. One character in, one character out, so a position in the result is a position in the original (the highlighter uses it).
+ */
+export function fold(s: string): string {
+  let t = s.toLowerCase();
+  if (/[^\u0000-\u007f]/.test(t)) {
+    t = t.replace(/[^\u0000-\u007f]/g, (c) => {
+      const d = c.normalize('NFD');
+      return d.length > 1 && /^\p{M}+$/u.test(d.slice(1)) ? (d[0] as string) : c;
+    });
+  }
+  return t.replace(/[-._/\\]/g, ' ');
+}
+
+/** The date a `due:` value names: a date, or a word quick add also understands (today, tomorrow, yesterday, friday, eom). */
+function dueDate(v: string, today: string): string | undefined {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  if (v === 'yesterday') return addDays(today, -1);
+  return phraseDate([v], today);
+}
+
 export interface ParsedQuery {
   words: string[];
   tags: string[];
@@ -52,6 +75,8 @@ export interface ParsedQuery {
   /** `modified:` and `created:` tests, already worked out against today. `since` means on or after. */
   modified: DateTest[];
   created: DateTest[];
+  /** Operator terms whose date could not be read (`due:blah`). They match nothing, and the Search screen says so. */
+  unreadable: string[];
 }
 
 export interface DateTest {
@@ -76,7 +101,9 @@ export function parseDateTest(v: string, today: string): DateTest | undefined {
 }
 
 function dateOk(day: string | undefined, tests: DateTest[]): boolean {
-  return tests.every((t) => !!day && (t.op === '<' ? day < t.date : t.op === '>' ? day > t.date : t.op === 'since' ? day >= t.date : day === t.date));
+  return tests.every(
+    (t) => !!day && t.date !== 'invalid' && (t.op === '<' ? day < t.date : t.op === '>' ? day > t.date : t.op === 'since' ? day >= t.date : day === t.date),
+  );
 }
 
 /** The words of a query: a quoted phrase is one word, and so is a value in quotes after an operator (project:"Website relaunch"). */
@@ -97,7 +124,7 @@ export function splitProjectTerms(q: string): { rest: string; projects: string[]
 
 /** Words plus operators: tag:x  #x  folder:x  project:name  type:x  is:task|note|open|done  due:<date  @name  "a phrase" */
 export function parseQuery(q: string, today: string = localToday()): ParsedQuery {
-  const p: ParsedQuery = { words: [], tags: [], folders: [], projects: [], types: [], is: [], who: [], due: [], modified: [], created: [] };
+  const p: ParsedQuery = { words: [], tags: [], folders: [], projects: [], types: [], is: [], who: [], due: [], modified: [], created: [], unreadable: [] };
   for (const tok of tokens(q)) {
     const l = tok.toLowerCase();
     if (l.startsWith('tag:')) p.tags.push(l.slice(4));
@@ -109,11 +136,16 @@ export function parseQuery(q: string, today: string = localToday()): ParsedQuery
     else if (l.startsWith('modified:') || l.startsWith('created:')) {
       const mod = l.startsWith('modified:');
       // Something unreadable matches nothing, rather than being ignored and showing everything.
-      (mod ? p.modified : p.created).push(parseDateTest(l.slice(mod ? 9 : 8), today) ?? { op: '=', date: 'invalid' });
+      const test = parseDateTest(l.slice(mod ? 9 : 8), today);
+      if (!test && l.slice(mod ? 9 : 8)) p.unreadable.push(tok);
+      (mod ? p.modified : p.created).push(test ?? { op: '=', date: 'invalid' });
     } else if (l.startsWith('due:')) {
       const v = l.slice(4);
       const op = v[0] === '<' || v[0] === '>' ? (v[0] as '<' | '>') : '=';
-      p.due.push({ op, date: op === '=' ? v : v.slice(1) });
+      const raw = op === '=' ? v : v.slice(1);
+      const date = dueDate(raw, today);
+      if (!date && raw) p.unreadable.push(tok); // typing `due:` alone is not yet a mistake
+      p.due.push({ op, date: date ?? 'invalid' });
     } else if (l.startsWith('@') && l.length > 1) p.who.push(l);
     else p.words.push(l.replace(/"/g, ''));
   }
@@ -135,7 +167,7 @@ export interface SearchHit {
 }
 
 function dueOk(due: string | undefined, p: ParsedQuery): boolean {
-  return p.due.every((d) => !!due && (d.op === '<' ? due < d.date : d.op === '>' ? due > d.date : due === d.date));
+  return p.due.every((d) => !!due && d.date !== 'invalid' && (d.op === '<' ? due < d.date : d.op === '>' ? due > d.date : due === d.date));
 }
 
 function noteCreated(n: Note): string | undefined {
@@ -144,19 +176,30 @@ function noteCreated(n: Note): string | undefined {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : undefined;
 }
 
-function noteMatches(n: Note, p: ParsedQuery, scopes: ProjectScope[]): boolean {
+/** What a note is searched on, folded. Kept per parsed note, so a note that changed (it is parsed again) is folded again and an unchanged one is not. */
+const hayOf = new WeakMap<Note, string>();
+function noteHay(n: Note): string {
+  let h = hayOf.get(n);
+  if (h === undefined) {
+    h = fold(`${n.title}\n${n.text}\n${n.path}\n${n.tags.join(' ')}`);
+    hayOf.set(n, h);
+  }
+  return h;
+}
+
+function noteMatches(n: Note, p: ParsedQuery, fw: string[], scopes: ProjectScope[]): boolean {
   if (!dateOk(localDateOf(n.mtime), p.modified) || (p.created.length && !dateOk(noteCreated(n), p.created))) return false;
   if (p.due.length || p.is.some((x) => x === 'task' || x === 'open' || x === 'done')) return false;
   if (p.tags.some((t) => !n.tags.includes(t))) return false;
   if (p.folders.some((f) => !n.path.toLowerCase().startsWith(f))) return false;
   if (scopes.some((s) => !s.note(n.path))) return false;
   if (p.types.some((t) => t !== n.type?.toLowerCase())) return false;
-  const hay = `${n.title}\n${n.text}\n${n.path}\n${n.tags.join(' ')}`.toLowerCase();
-  if (p.who.some((w) => !hay.includes(w.slice(1)))) return false;
-  return p.words.every((w) => hay.includes(w));
+  const hay = noteHay(n);
+  if (p.who.some((w) => !hay.includes(fold(w.slice(1))))) return false;
+  return fw.every((w) => hay.includes(w));
 }
 
-function taskMatches(t: TaskItem, n: Note | undefined, p: ParsedQuery, scopes: ProjectScope[]): boolean {
+function taskMatches(t: TaskItem, n: Note | undefined, p: ParsedQuery, fw: string[], scopes: ProjectScope[]): boolean {
   // A task has no modified time of its own, so modified: lists notes only.
   if (p.modified.length) return false;
   if (p.created.length && !dateOk(t.created, p.created)) return false;
@@ -169,25 +212,96 @@ function taskMatches(t: TaskItem, n: Note | undefined, p: ParsedQuery, scopes: P
   if (p.folders.some((f) => !t.path.toLowerCase().startsWith(f))) return false;
   if (scopes.some((s) => !s.task(t))) return false;
   if (p.types.some((x) => x !== 'task' && x !== n?.type?.toLowerCase())) return false;
-  if (p.who.some((w) => !t.who.includes(w) && !t.title.toLowerCase().includes(w.slice(1)))) return false;
-  const hay = `${t.title} ${t.path} ${[...tags].join(' ')}`.toLowerCase();
-  return p.words.every((w) => hay.includes(w));
+  if (p.who.some((w) => !t.who.includes(w) && !fold(t.title).includes(fold(w.slice(1))))) return false;
+  const hay = fold(`${t.title} ${t.path} ${[...tags].join(' ')}`);
+  return fw.every((w) => hay.includes(w));
 }
+
+/**
+ * How well a hit fits the words, for putting the best first. The whole phrase being the title (or starting or containing it) counts most,
+ * then each word in the title (more at the start of a word), in a tag, in the file name, and a little for each time it is in the text.
+ * Which one is not decided by where the file is kept, only by what it says.
+ */
+function score(title: string, file: string, tags: string[], hay: string | undefined, fw: string[]): number {
+  const t = fold(title);
+  const phrase = fw.join(' ');
+  let s = t === phrase ? 1000 : t.startsWith(phrase) ? 600 : t.includes(phrase) ? 300 : 0;
+  const f = fold(file);
+  const tg = tags.map(fold);
+  for (const w of fw) {
+    const at = t.indexOf(w);
+    if (at >= 0) s += at === 0 || t[at - 1] === ' ' ? 125 : 100;
+    if (f.includes(w)) s += 40;
+    if (tg.some((x) => x.includes(w))) s += 30;
+    if (hay) {
+      let from = 0;
+      for (let k = 0; k < 5; k++) {
+        const i = hay.indexOf(w, from);
+        if (i < 0) break;
+        s += 4;
+        from = i + w.length;
+      }
+    }
+  }
+  return s;
+}
+
+const fileName = (path: string): string => (path.split('/').pop() ?? path).replace(/\.md$/i, '');
 
 function snippet(text: string, words: string[]): string {
   const lines = text.split('\n');
-  const hit = words.length ? lines.find((l) => words.some((w) => l.toLowerCase().includes(w))) : undefined;
+  const hit = words.length
+    ? lines.find((l) => {
+        const f = fold(l);
+        return words.some((w) => f.includes(w));
+      })
+    : undefined;
   return (hit ?? lines.find((l) => l.trim() && !l.startsWith('---')) ?? '').trim().slice(0, 140);
 }
 
-/** `limit` stops looking after that many notes and that many tasks, for a box that only shows the first few (the Go to palette). */
+/**
+ * The same snippet, found from where the words are in the note's folded text (the title, a newline, then the text) instead of by folding
+ * every line: folding keeps positions, so the position there is the position in the text. The first line that has any word.
+ */
+function snippetAt(n: Note, hay: string, fw: string[]): string {
+  const start = n.title.length + 1;
+  const end = start + n.text.length;
+  let at = -1;
+  for (const w of fw) {
+    const i = hay.indexOf(w, start);
+    if (i >= 0 && i < end && (at < 0 || i < at)) at = i;
+  }
+  if (at < 0) return snippet(n.text, []);
+  const from = n.text.lastIndexOf('\n', at - start - 1) + 1;
+  const to = n.text.indexOf('\n', at - start);
+  return n.text
+    .slice(from, to < 0 ? undefined : to)
+    .trim()
+    .slice(0, 140);
+}
+
+/**
+ * `limit` stops looking after that many notes and that many tasks, for a box that only shows the first few (the Go to palette), so those
+ * come in the order they are found. Without it, hits that match words are put best first: see `score`. Asking about when (`modified:`)
+ * puts the newest first instead.
+ */
 export function search(index: VaultIndex, q: string, today: string = localToday(), limit?: number): SearchHit[] {
   const p = parseQuery(q, today);
+  // Words that are only separators (a lone "-") say nothing to look for, and finding everything for them would be no answer.
+  const fw = p.words.map(fold).filter((w) => w.trim() !== '');
+  if (p.words.length && !fw.length) return [];
   const scopes = p.projects.map((v) => projectScope(index, v));
   const hits: SearchHit[] = [];
+  const scores = new Map<SearchHit, number>();
+  const ranked = !limit && fw.length > 0 && !p.modified.length;
   for (const n of index.notes.values()) {
     if (limit && hits.length >= limit) break;
-    if (noteMatches(n, p, scopes)) hits.push({ kind: 'note', path: n.path, title: n.title, snippet: snippet(n.text, p.words), tags: n.tags, mtime: n.mtime });
+    if (noteMatches(n, p, fw, scopes)) {
+      const hay = noteHay(n);
+      const h: SearchHit = { kind: 'note', path: n.path, title: n.title, snippet: snippetAt(n, hay, fw), tags: n.tags, mtime: n.mtime };
+      hits.push(h);
+      if (ranked) scores.set(h, score(n.title, fileName(n.path), n.tags, hay, fw));
+    }
   }
   // A task that is its own note would be listed twice: as the note and as the task. Keep the task, which has the tick box and the
   // date. A note that matched only by its body has no task hit, so it stays.
@@ -195,9 +309,15 @@ export function search(index: VaultIndex, q: string, today: string = localToday(
   let taskHits = 0;
   for (const t of index.tasks()) {
     if (limit && taskHits >= limit) break;
-    if (taskMatches(t, index.notes.get(t.path), p, scopes)) {
+    const note = index.notes.get(t.path);
+    if (taskMatches(t, note, p, fw, scopes)) {
       taskHits++;
-      hits.push({ kind: 'task', path: t.path, title: t.title, line: t.line, tags: t.tags, due: t.due, done: t.done, id: t.id });
+      const h: SearchHit = { kind: 'task', path: t.path, title: t.title, line: t.line, tags: t.tags, due: t.due, done: t.done, id: t.id };
+      hits.push(h);
+      if (ranked) {
+        // A finished task is less likely to be what is wanted, and it has no modified time of its own: its note's stands in.
+        scores.set(h, score(t.title, '', t.tags, undefined, fw) + (t.done ? 0 : 5));
+      }
       if (t.kind === 'file') taskNotes.add(t.path);
     }
   }
@@ -206,8 +326,11 @@ export function search(index: VaultIndex, q: string, today: string = localToday(
     hits.length = 0;
     hits.push(...keep);
   }
-  // Asking about when puts the newest first.
   if (p.modified.length) hits.sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0));
+  else if (ranked) {
+    const when = (h: SearchHit): number => h.mtime ?? index.notes.get(h.path)?.mtime ?? 0;
+    hits.sort((a, b) => (scores.get(b) ?? 0) - (scores.get(a) ?? 0) || (a.kind === b.kind ? 0 : a.kind === 'note' ? -1 : 1) || when(b) - when(a));
+  }
   return hits;
 }
 
