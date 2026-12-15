@@ -1,12 +1,14 @@
+import { fold } from '../src/query';
+
 export function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** Escape text and wrap each occurrence of a search word in <mark>. Words are matched case-insensitively. */
+/** Escape text and wrap each occurrence of a search word in <mark>. Words are matched the way search matches them: ignoring case and accents, and reading `- . _ /` as the same. */
 export function highlight(s: string, words: string[]): string {
-  const ws = words.filter(Boolean);
+  const ws = words.map(fold).filter((w) => w.trim() !== '');
   if (!ws.length) return esc(s);
-  const low = s.toLowerCase();
+  const low = fold(s);
   let out = '';
   let i = 0;
   while (i < s.length) {
