@@ -13,6 +13,7 @@ import * as menu from './menu';
 import * as folderRename from './folder-rename';
 import * as move from './move';
 import * as notes from './notes';
+import { installAddress, syncAddress } from './note-address';
 import * as notesClick from './notes-click';
 import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown } from './folder-tree';
 import * as palette from './palette';
@@ -504,6 +505,7 @@ function render(): void {
   paintProgress();
   foldSidePanels();
   updateTabTitle();
+  syncAddress();
   const list = document.getElementById('note-list');
   if (list && listScroll) list.scrollTop = listScroll;
   if (state.index && state.screen === 'notes') notes.afterRender(editorFocus);
@@ -992,6 +994,14 @@ if (goParam && ['quick', 'today', 'search', 'changelog', 'guide'].includes(goPar
     }, 0);
   });
 }
+// The address bar names the note you are on (#/note/<path>); Back and Forward step through the notes, and a reload comes back to it.
+installAddress({
+  shown: () => (state.index && state.screen === 'notes' ? notes.notes.path : undefined),
+  ready: () => !!state.index && !state.busy,
+  has: (p) => !!state.index?.notes.has(p),
+  open: (p) => notes.openNote(p),
+  onFirstVault: (fn) => onVaultChange(() => window.setTimeout(fn, 0)),
+});
 requestRender();
 if (standalone) void loadScreen(standalone).then(() => requestRender()); // the page opened in its own tab needs its screen loaded before it is drawn
 void (async () => {
