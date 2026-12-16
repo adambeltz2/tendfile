@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.104.0] - 2026-12-16
+
+### Changed
+- **A task with no added date uses its note's.** An inline task with no `created:` of its own now counts as added on the day in its note's `created:` frontmatter, in the Created filter, the "added" date on a card, the CSV export and search. A date on the task line still wins. Notes with no `created:` (or one that is not a date) behave as before, and the file's modified time is not used. Nothing is written to your files.
+
 ## [2.103.0] - 2026-12-16
 
 ### Added
