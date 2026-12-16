@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { buildPeople, mentionLine, personPage, slugName } from '../src/people';
+import { buildPeople, filterPeople, groupPeople, humanName, mentionLine, personPage, previewTasks, slugName, taskSpellings } from '../src/people';
 
 const TODAY = '2026-11-21';
 const FILES: Record<string, string> = {
@@ -30,7 +30,7 @@ describe('people', () => {
     expect(p.people.map((x) => x.key).sort()).toEqual(['dana', 'lonely', 'pat', 'sam']);
     expect(by('dana')).toMatchObject({ name: 'Dana Ortiz', open: 3, waiting: 2, overdue: 1 });
     expect(by('dana').note?.path).toBe('people/dana.md');
-    expect(by('sam')).toMatchObject({ name: 'sam', open: 1, overdue: 0, waiting: 0 });
+    expect(by('sam')).toMatchObject({ name: 'Sam', open: 1, overdue: 0, waiting: 0 });
     expect(by('pat')).toMatchObject({ open: 0, notes: 1 });
     expect(by('lonely')).toMatchObject({ open: 0, notes: 0 });
     expect(by('dana').notes).toBe(3); // the meeting, the idea and the note with her tasks; not her own note, not email addresses
@@ -65,7 +65,7 @@ describe('person notes without a type', () => {
     await index.scan();
     const people = buildPeople(index, '2026-11-23');
     // Dana says she is a person. Ken sits in people/ but his file does not say so; he is still listed because a note names him.
-    expect(people.people.map((p) => p.name).sort()).toEqual(['Dana', 'ken-moore']);
+    expect(people.people.map((p) => p.name).sort()).toEqual(['Dana', 'Ken Moore']);
     const ken = people.people.find((p) => p.key === 'ken-moore')!;
     expect(ken.note).toBeUndefined(); // no person page: his file in people/ is an untended note
     expect(ken.notes).toBe(1); // the 1x1 that names them
@@ -135,5 +135,84 @@ describe('mentionLine: the line that names a person', () => {
     const index = new VaultIndex(new MemoryStorage({ 'c.md': 'Nothing here\n' }));
     await index.scan();
     expect(mentionLine(index.notes.get('c.md')!, () => true)).toEqual({ line: 1, context: '' });
+  });
+});
+
+describe('the People layout: names, groups, filters and card tasks', () => {
+  const G: Record<string, string> = {
+    'people/dana.md': '---\ntitle: Dana Ortiz\ntype: person\naliases: [dana-o]\n---\n',
+    'a.md': [
+      '- [ ] Late one @adam-beltz due:2026-11-01',
+      '- [ ] Later late @adam-beltz due:2026-11-10',
+      '- [ ] Nothing late @busy due:2026-12-01',
+      '- [ ] Waiting for @pat #waiting',
+      '- [ ] Dana task @dana-o due:2026-11-20',
+      '- [ ] Dana soon @dana due:2026-11-30',
+      '- [ ] Dana no date @dana',
+      '- [x] Done @idle',
+      'Met @idle and @newbie',
+    ].join('\n'),
+  };
+  async function build() {
+    // Notes were last touched on the day itself, so nobody counts as quiet unless a test makes it so.
+    const index = new VaultIndex(new MemoryStorage(G, { clockStart: Date.parse('2026-11-21T12:00:00Z') }));
+    await index.scan();
+    return buildPeople(index, TODAY);
+  }
+
+  it('shows a name written in a note as a name, and leaves real names alone', async () => {
+    expect(humanName('adam-beltz')).toBe('Adam Beltz');
+    expect(humanName('@sam')).toBe('Sam');
+    expect(humanName('ken_moore')).toBe('Ken Moore');
+    expect(humanName('Dana O')).toBe('Dana O');
+    expect(humanName('McDonald')).toBe('McDonald');
+    const p = await build();
+    expect(p.people.find((x) => x.key === 'adam-beltz')?.name).toBe('Adam Beltz');
+    expect(p.people.find((x) => x.key === 'dana')?.name).toBe('Dana Ortiz'); // a person note keeps its title
+  });
+
+  it('groups by what needs doing, most overdue first, and leaves out the one you set aside', async () => {
+    const g = groupPeople((await build()).people, TODAY);
+    expect(g.attention.map((x) => x.key)).toEqual(['adam-beltz', 'dana', 'pat']); // 2 overdue, 1 overdue, then waiting only
+    expect(g.active.map((x) => x.key)).toEqual(['busy']); // open, nothing late or waiting
+    expect(g.rest.map((x) => x.key).sort()).toEqual(['idle', 'newbie']);
+    expect(groupPeople((await build()).people, TODAY, 'adam-beltz').attention.map((x) => x.key)).toEqual(['dana', 'pat']);
+  });
+
+  it('puts someone with open work into attention once nobody has mentioned them for three weeks', async () => {
+    const g = groupPeople((await build()).people, '2028-01-01');
+    expect(g.active).toEqual([]);
+    expect(g.attention.map((x) => x.key)).toContain('busy');
+    expect(g.rest.map((x) => x.key).sort()).toEqual(['idle', 'newbie']); // nothing open: never urgent however quiet
+  });
+
+  it('filters by chip and by any part of a name', async () => {
+    const { people } = await build();
+    expect(
+      filterPeople(people, 'open', '')
+        .map((x) => x.key)
+        .sort(),
+    ).toEqual(['adam-beltz', 'busy', 'dana', 'pat']);
+    expect(filterPeople(people, 'waiting', '').map((x) => x.key)).toEqual(['pat']);
+    expect(filterPeople(people, 'noprofile', '').every((x) => !x.note)).toBe(true);
+    expect(filterPeople(people, 'noprofile', '').map((x) => x.key)).not.toContain('dana');
+    expect(filterPeople(people, 'all', 'ORTI').map((x) => x.key)).toEqual(['dana']);
+    expect(filterPeople(people, 'all', 'beltz').map((x) => x.key)).toEqual(['adam-beltz']);
+    expect(filterPeople(people, 'open', 'zzz')).toEqual([]);
+  });
+
+  it('lists the late tasks first, then by due date with no date last, and says how many are left', async () => {
+    const p = await build();
+    const r = previewTasks(p, 'dana', TODAY, 2);
+    expect(r.tasks.map((t) => t.item.title)).toEqual(['Dana task', 'Dana soon']);
+    expect(r.more).toBe(1);
+    expect(previewTasks(p, 'dana', TODAY, 5).more).toBe(0);
+    expect(previewTasks(p, 'nobody', TODAY).tasks).toEqual([]);
+  });
+
+  it('finds every spelling their tasks use, so a Tasks filter finds them all', async () => {
+    expect((await build()).people.length).toBeGreaterThan(0);
+    expect(taskSpellings(await build(), 'dana').sort()).toEqual(['dana', 'dana-o']);
+    expect(taskSpellings(await build(), 'adam-beltz')).toEqual(['adam-beltz']);
   });
 });

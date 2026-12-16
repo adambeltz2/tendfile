@@ -19,6 +19,20 @@ export const slugName = (s: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
 
+/**
+ * A name as written in a note, shown as a name: `adam-beltz` and `sam` become "Adam Beltz" and "Sam". A name that already has a capital
+ * or a space ("Dana O") was typed as a name and is left alone, and a person note's title is always used as it is.
+ */
+export function humanName(s: string): string {
+  const t = s.replace(/^@/, '').trim();
+  if (/\s/.test(t) || t !== t.toLowerCase()) return t;
+  return t
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 const MENTION = /(?:^|[\s(])@([\p{L}\p{N}_][\p{L}\p{N}_-]*)/gu;
 
 export interface Person {
@@ -84,7 +98,7 @@ export function buildPeople(index: VaultIndex, today: string): PeopleIndex {
   }
   const see = (name: string): string => {
     const k = resolve(name);
-    if (k && !display.has(k)) display.set(k, name.replace(/^@/, ''));
+    if (k && !display.has(k)) display.set(k, humanName(name));
     return k;
   };
   const tasks = new Map<string, HubTask[]>();
@@ -247,4 +261,67 @@ export function notesNaming(index: VaultIndex, path: string): Naming[] {
   out.sort((a, b) => b.when.localeCompare(a.when) || a.title.localeCompare(b.title));
   cached.byPath.set(path, out);
   return out;
+}
+
+/** People with open work and nothing mentioned them for this many days are listed as needing attention. */
+export const QUIET_DAYS = 21;
+
+export interface PeopleGroups {
+  /** Overdue tasks, tasks waiting on them, or open work with no mention for QUIET_DAYS: most overdue first, then most recently mentioned. */
+  attention: Person[];
+  /** Open work, and nothing late or waiting. */
+  active: Person[];
+  /** Nothing open. Most recently mentioned first. */
+  rest: Person[];
+}
+
+const lastSeenDay = (p: Person): string | undefined => (p.lastSeen ? new Date(p.lastSeen).toISOString().slice(0, 10) : undefined);
+
+/** Whole days since they last appeared in a note, or undefined if never. */
+export function quietDays(p: Person, today: string): number | undefined {
+  return daysSince(lastSeenDay(p), today);
+}
+
+/** Group people by what needs doing. `skip` is a person to leave out (you), shown on your own. */
+export function groupPeople(people: Person[], today: string, skip?: string): PeopleGroups {
+  const out: PeopleGroups = { attention: [], active: [], rest: [] };
+  for (const p of people) {
+    if (p.key === skip) continue;
+    const quiet = quietDays(p, today);
+    if (p.overdue > 0 || p.waiting > 0 || (p.open > 0 && quiet !== undefined && quiet >= QUIET_DAYS)) out.attention.push(p);
+    else if (p.open > 0) out.active.push(p);
+    else out.rest.push(p);
+  }
+  const byName = (a: Person, b: Person): number => a.name.localeCompare(b.name);
+  out.attention.sort((a, b) => b.overdue - a.overdue || b.lastSeen - a.lastSeen || byName(a, b));
+  out.active.sort((a, b) => b.open - a.open || b.lastSeen - a.lastSeen || byName(a, b));
+  out.rest.sort((a, b) => b.lastSeen - a.lastSeen || byName(a, b));
+  return out;
+}
+
+export type PeopleFilter = 'all' | 'open' | 'waiting' | 'noprofile';
+
+/** The people a filter chip and the find box leave in. The find box matches any part of the name, in any case. */
+export function filterPeople(people: Person[], filter: PeopleFilter, text: string): Person[] {
+  const q = text.trim().toLowerCase();
+  return people.filter(
+    (p) =>
+      (filter === 'all' || (filter === 'open' && p.open > 0) || (filter === 'waiting' && p.waiting > 0) || (filter === 'noprofile' && !p.note)) &&
+      (!q || p.name.toLowerCase().includes(q) || p.key.includes(q)),
+  );
+}
+
+/** Their open tasks as a card shows them: late first (oldest due date first), then the rest by due date, no date last. `more` is how many are not listed. */
+export function previewTasks(p: PeopleIndex, key: string, today: string, n = 2): { tasks: HubTask[]; more: number } {
+  const open = (p.tasks.get(key) ?? []).filter((t) => t.status !== 'done');
+  const late = (t: HubTask): boolean => !!t.due && t.due < today;
+  open.sort((a, b) => Number(late(b)) - Number(late(a)) || (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.item.title.localeCompare(b.item.title));
+  return { tasks: open.slice(0, n), more: Math.max(0, open.length - n) };
+}
+
+/** The names a person's tasks use for them (`@dana`, `dana-ortiz`), so a Tasks filter finds every one of their tasks. */
+export function taskSpellings(p: PeopleIndex, key: string): string[] {
+  const out = new Set<string>();
+  for (const t of p.tasks.get(key) ?? []) for (const w of t.people) if (p.resolve(w) === key) out.add(w);
+  return [...out];
 }

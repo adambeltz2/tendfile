@@ -1,9 +1,23 @@
 import { fmtDate, localDateOf } from '../src/dates';
-import { buildPeople, mentionLine, personPage, type PeopleIndex } from '../src/people';
+import type { HubTask } from '../src/hub';
+import {
+  buildPeople,
+  filterPeople,
+  groupPeople,
+  mentionLine,
+  personPage,
+  previewTasks,
+  quietDays,
+  taskSpellings,
+  type PeopleFilter,
+  type PeopleIndex,
+  type Person,
+} from '../src/people';
 import { applyPersonRename, planPersonRename, undoPersonRename, type PersonRenamePlan } from '../src/people-rename';
 import { openTemplate } from './newmenu';
 import { errorMessage, rescan, render, state, today, writeFailure } from './store';
 import { openedRenamed } from './opened';
+import { openTasks } from './project';
 import { agoDay as ago, builtPeople as built } from './people-index';
 import type { PersonFrom } from './person-nav';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
@@ -24,11 +38,48 @@ export const peopleState = {
   last: undefined as undefined | { plan: PersonRenamePlan; text: string },
   /** The note this person's page was opened from (the card on an @name, or the people in Properties), so there is a way back. */
   from: undefined as undefined | PersonFrom,
+  /** Cards (grouped by what needs doing) or Table (sortable columns). Remembered on this device. */
+  view: ((): 'cards' | 'table' => {
+    try {
+      return localStorage.getItem('plainfile.peopleview') === 'table' ? 'table' : 'cards';
+    } catch {
+      return 'cards';
+    }
+  })(),
+  filter: 'all' as PeopleFilter,
+  find: '',
+  showAllAttention: false,
+  showAllRest: false,
 };
+
+/** Who you are, chosen on a person's page. It is kept on this device only (nothing is written to a note). */
+const meKey = (): string => `plainfile:me:${state.name}`;
+const meMemory = new Map<string, string>();
+function getMe(): string {
+  try {
+    return localStorage.getItem(meKey()) ?? meMemory.get(meKey()) ?? '';
+  } catch {
+    return meMemory.get(meKey()) ?? '';
+  }
+}
+function setMe(key: string): void {
+  meMemory.set(meKey(), key);
+  try {
+    if (key) localStorage.setItem(meKey(), key);
+    else localStorage.removeItem(meKey());
+  } catch {
+    // Storage can be blocked; the choice then lasts until the page is closed.
+  }
+}
+const me = getMe;
 
 /** Back to the list of everyone (what choosing People in the header shows). */
 export function openList(): void {
   peopleState.key = '';
+  peopleState.find = '';
+  peopleState.filter = 'all';
+  peopleState.showAllAttention = false;
+  peopleState.showAllRest = false;
   peopleState.from = undefined;
   peopleState.rename = undefined;
   peopleState.last = undefined;
@@ -45,7 +96,7 @@ export function openPerson(key: string, from?: PersonFrom): void {
   render();
 }
 
-function table(p: PeopleIndex): string {
+function table(p: PeopleIndex, list: Person[] = p.people): string {
   if (!p.people.length)
     return '<div class="empty">No people yet. Write <code>@dana</code> on a task, add <code>people: [dana]</code> to a note, or make a note of <code>type: person</code> (+ New, Person).</div>';
   const key: Record<string, (x: (typeof p.people)[number]) => string | number> = {
@@ -57,7 +108,7 @@ function table(p: PeopleIndex): string {
     seen: (x) => x.lastSeen,
   };
   const k = key[peopleState.sort] ?? key.open!;
-  const rows = [...p.people].sort((a, b) => {
+  const rows = [...list].sort((a, b) => {
     const x = k(a);
     const y = k(b);
     const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
@@ -77,10 +128,126 @@ function table(p: PeopleIndex): string {
     rows
       .map(
         (r) =>
-          `<tr><td><button class="link" data-person="${esc(r.key)}"><b>${esc(r.name)}</b></button>${r.note ? '' : ' <span class="chip quiet" title="They have no profile page of their own (a person note). They are still listed because notes mention them. Make one from their page.">no profile</span>'}</td><td>${r.open}</td><td>${r.waiting}</td><td>${r.overdue ? `<span class="chip late">${r.overdue}</span>` : '0'}</td><td>${r.notes}</td><td>${esc(ago(r.lastSeen))}</td></tr>`,
+          `<tr data-person="${esc(r.key)}"><td><button class="link" data-person="${esc(r.key)}"><b>${esc(r.name)}</b></button>${r.note ? '' : ' <span class="chip quiet" title="They have no profile page of their own (a person note). They are still listed because notes mention them. Make one from their page.">no profile</span>'}</td><td>${r.open}</td><td>${r.waiting}</td><td>${r.overdue ? `<span class="chip late">${r.overdue}</span>` : '0'}</td><td>${r.notes}</td><td>${esc(ago(r.lastSeen))}</td></tr>`,
       )
       .join('') +
     '</tbody></table></div>'
+  );
+}
+
+const CARD_ATTENTION = 6;
+const CARD_REST = 8;
+
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** The date on a card's task line: "Nov 23 · 22 days late", "today", or the date. */
+function dueLabel(t: HubTask): string {
+  if (t.status === 'waiting') return 'Waiting';
+  if (!t.due) return 'No date';
+  const days = Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${t.due}T00:00:00Z`)) / 86400000);
+  if (days > 0) return `${fmtDate(t.due)} · ${plural(days, 'day')} late`;
+  return days === 0 ? 'Due today' : fmtDate(t.due);
+}
+
+const initials = (name: string): string =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('') || '?';
+
+function card(p: PeopleIndex, x: Person): string {
+  const { tasks, more } = previewTasks(p, x.key, today(), 2);
+  const quiet = quietDays(x, today());
+  const chips =
+    (x.overdue ? `<span class="chip late">${x.overdue} overdue</span>` : '') +
+    (x.waiting ? `<span class="chip dashed">${x.waiting} waiting</span>` : '') +
+    (x.open - x.waiting > 0 ? `<span class="chip">${x.open - x.waiting} open</span>` : '') +
+    (!x.note
+      ? '<span class="chip quiet" title="They have no profile page of their own (a person note). They are still listed because notes mention them.">no profile</span>'
+      : '');
+  return (
+    `<li class="ppl-card${x.overdue ? ' late' : ''}"><button class="ppl-btn" data-person="${esc(x.key)}">` +
+    `<span class="ppl-top"><span class="ppl-av${x.note ? '' : ' none'}" aria-hidden="true">${esc(initials(x.name))}</span><span class="ppl-name">${esc(x.name)}</span></span>` +
+    `<span class="ppl-chips">${chips}</span>` +
+    (tasks.length
+      ? `<span class="ppl-tasks">${tasks.map((t) => `<span class="ppl-task"><span class="ppl-tt">${esc(t.item.title)}</span><span class="ppl-due${t.due && t.due < today() && t.status !== 'waiting' ? ' late' : ''}">${esc(dueLabel(t))}</span></span>`).join('')}${more ? `<span class="ppl-more">+${more} more open</span>` : ''}</span>`
+      : '<span class="ppl-none">Nothing open</span>') +
+    `<span class="ppl-seen">${quiet === undefined ? 'Not in a note yet' : `Last in a note ${esc(ago(x.lastSeen))}`}</span>` +
+    '</button></li>'
+  );
+}
+
+function cardGroups(p: PeopleIndex, people: Person[], filtered: boolean): string {
+  if (!people.length) return '<div class="empty">No one matches. Clear the find box or choose All.</div>';
+  const grid = (xs: Person[]): string => `<ul class="ppl-grid">${xs.map((x) => card(p, x)).join('')}</ul>`;
+  if (filtered) return `<section class="ppl-group"><h3>Matches <span class="n">${people.length}</span></h3>${grid(people)}</section>`;
+  const g = groupPeople(people, today(), me());
+  const sec = (title: string, hint: string, xs: Person[], body: string): string =>
+    xs.length ? `<section class="ppl-group"><h3>${title} <span class="n">${xs.length}</span></h3><p class="muted small">${hint}</p>${body}</section>` : '';
+  const att = peopleState.showAllAttention ? g.attention : g.attention.slice(0, CARD_ATTENTION);
+  const rest = peopleState.showAllRest ? g.rest : g.rest.slice(0, CARD_REST);
+  return (
+    sec(
+      'Needs attention',
+      'Overdue, waiting on them, or open work and quiet for three weeks.',
+      g.attention,
+      grid(att) +
+        (g.attention.length > att.length
+          ? `<button class="btn small" data-people-more="attention">Show ${g.attention.length - att.length} more: ${esc(
+              g.attention
+                .slice(att.length, att.length + 3)
+                .map((x) => x.name)
+                .join(', '),
+            )}${g.attention.length - att.length > 3 ? '…' : ''}</button>`
+          : ''),
+    ) +
+    sec('Active', 'Open work, nothing late.', g.active, grid(g.active)) +
+    sec(
+      'Everyone else',
+      'Nothing open right now.',
+      g.rest,
+      grid(rest) + (g.rest.length > rest.length ? `<button class="btn small" data-people-more="rest">Show all ${g.rest.length}</button>` : ''),
+    )
+  );
+}
+
+/** The cards or the table, for whatever the chips and the find box leave in. */
+function listBody(p: PeopleIndex): string {
+  const people = filterPeople(p.people, peopleState.filter, peopleState.find);
+  const filtered = peopleState.filter !== 'all' || !!peopleState.find.trim();
+  return peopleState.view === 'table' ? table(p, people) : cardGroups(p, people, filtered);
+}
+
+/** You, set apart from everyone else: what is open on you, and a way to your page and your tasks. */
+function youStrip(p: PeopleIndex): string {
+  const mine = p.people.find((x) => x.key === me());
+  if (!mine)
+    return p.people.length
+      ? '<p class="muted small ppl-hint">Which one is you? Open your page and choose <b>This is me</b>, and your own work is set apart here.</p>'
+      : '';
+  const names = JSON.stringify(taskSpellings(p, mine.key));
+  return (
+    `<section class="ppl-you" aria-label="You"><div><span class="ppl-av" aria-hidden="true">${esc(initials(mine.name))}</span> <b>${esc(mine.name)}</b> <span class="chip">You</span></div>` +
+    `<div class="ppl-chips">${mine.overdue ? `<span class="chip late">${mine.overdue} overdue</span>` : ''}<span class="chip">${mine.open} open</span>${mine.waiting ? `<span class="chip dashed">${mine.waiting} waiting</span>` : ''}</div>` +
+    `<div class="row-gap"><button class="btn small" data-person="${esc(mine.key)}">Open my page</button><button class="btn small" data-tasks-for="${esc(names)}">Open my tasks</button></div></section>`
+  );
+}
+
+function listScreen(p: PeopleIndex): string {
+  const count = (f: PeopleFilter): number => filterPeople(p.people, f, '').length;
+  const chip = (f: PeopleFilter, label: string): string =>
+    `<button class="chip ex${peopleState.filter === f ? ' on' : ''}" data-people-filter="${f}" aria-pressed="${peopleState.filter === f}">${label} ${count(f)}</button>`;
+  return (
+    `<h2 class="title">People</h2><p class="meta">${plural(p.people.length, 'person', 'people')} in your notes, from <code>@mentions</code> and <code>people:</code> fields</p>` +
+    (p.people.length
+      ? youStrip(p) +
+        `<div class="ppl-bar"><input id="people-find" class="inp" type="search" autocomplete="off" placeholder="Find a person" aria-label="Find a person" value="${esc(peopleState.find)}">` +
+        `<span class="ppl-chips">${chip('all', 'All')}${chip('open', 'With open work')}${chip('waiting', 'Waiting on')}${chip('noprofile', 'No profile')}</span>` +
+        `<span class="seg" role="group" aria-label="View"><button data-people-view="cards" aria-pressed="${peopleState.view === 'cards'}">Cards</button><button data-people-view="table" aria-pressed="${peopleState.view === 'table'}">Table</button></span></div>`
+      : '') +
+    `<div id="people-list">${p.people.length ? listBody(p) : table(p, [])}</div>`
   );
 }
 
@@ -137,7 +304,7 @@ function page(p: PeopleIndex, key: string): string {
   return (
     `<div class="row-gap" style="margin:0 0 8px">${from ? `<button class="btn" data-open="${esc(from.path)}"${from.line ? ` data-line="${from.line}"` : ''} data-people-from>← Back to ${esc(from.title)}</button>` : ''}<button class="btn" data-people-back>All people</button></div>` +
     `<div class="ed-head"><div style="min-width:0"><h2 class="title">${esc(person.name)}</h2><div class="meta">${person.note ? esc(String(person.note.frontmatter.company ?? '')) || 'Person note' : 'No person note yet'}${pg.quietDays !== undefined ? ` · last in a note ${pg.quietDays === 0 ? 'today' : `${pg.quietDays} day${pg.quietDays === 1 ? '' : 's'} ago`}` : ''}${pg.quietDays !== undefined && pg.quietDays >= 21 ? ' · <b>worth a follow-up</b>' : ''}</div></div>` +
-    `<div class="ed-actions">${person.note ? `<button class="btn" data-open="${esc(person.note.path)}">Open note</button>` : `<button class="btn primary" data-people-make="${esc(person.key)}">Make a person note</button>`}<button class="btn" data-people-rename>Rename person</button><button class="btn" data-search-q="@${esc(person.key)}">Search @${esc(person.key)}</button></div></div>` +
+    `<div class="ed-actions">${person.note ? `<button class="btn" data-open="${esc(person.note.path)}">Open note</button>` : `<button class="btn primary" data-people-make="${esc(person.key)}">Make a person note</button>`}<button class="btn" data-people-rename>Rename person</button><button class="btn" data-people-me="${me() === person.key ? '' : esc(person.key)}" aria-pressed="${me() === person.key}">${me() === person.key ? 'Not me' : 'This is me'}</button><button class="btn" data-search-q="@${esc(person.key)}">Search @${esc(person.key)}</button></div></div>` +
     renamePanel(person.name) +
     (peopleState.last
       ? `<div class="notice ok small" role="status">${esc(peopleState.last.text)} <button class="btn small" data-people-rename-undo>Undo the note changes</button></div>`
@@ -166,9 +333,7 @@ function page(p: PeopleIndex, key: string): string {
 export function html(): string {
   const p = built();
   if (!p) return '';
-  const body = peopleState.key
-    ? page(p, peopleState.key)
-    : `<h2 class="title">People</h2><p class="meta">${p.people.length} ${p.people.length === 1 ? 'person' : 'people'} in your notes, from <code>@mentions</code> and <code>people:</code> fields</p>${table(p)}`;
+  const body = peopleState.key ? page(p, peopleState.key) : listScreen(p);
   return `<div class="frame" style="grid-template-columns:minmax(0,1fr)"><section class="main people">${body}</section></div>`;
 }
 
@@ -196,6 +361,13 @@ async function refreshPlan(): Promise<void> {
 /** Typing the new name, and the alias box, in the Rename person panel. */
 export function input(e: Event): boolean {
   const t = e.target as HTMLInputElement;
+  if (t.id === 'people-find') {
+    peopleState.find = t.value;
+    const p = built();
+    const list = document.getElementById('people-list');
+    if (p && list) list.innerHTML = listBody(p);
+    return true;
+  }
   const r = peopleState.rename;
   if (!r) return false;
   if (t.id === 'person-new-name') {
@@ -277,6 +449,47 @@ export async function click(target: HTMLElement): Promise<boolean> {
   }
   if (target.closest('[data-people-rename-undo]')) {
     await undoRename();
+    return true;
+  }
+  const pf = target.closest<HTMLElement>('[data-people-filter]')?.dataset.peopleFilter as PeopleFilter | undefined;
+  if (pf) {
+    peopleState.filter = pf;
+    render();
+    return true;
+  }
+  const pv = target.closest<HTMLElement>('[data-people-view]')?.dataset.peopleView;
+  if (pv) {
+    peopleState.view = pv === 'table' ? 'table' : 'cards';
+    try {
+      localStorage.setItem('plainfile.peopleview', peopleState.view);
+    } catch {
+      // Not remembered, still switched.
+    }
+    render();
+    return true;
+  }
+  const more = target.closest<HTMLElement>('[data-people-more]')?.dataset.peopleMore;
+  if (more) {
+    if (more === 'attention') peopleState.showAllAttention = true;
+    else peopleState.showAllRest = true;
+    render();
+    return true;
+  }
+  const mine = target.closest<HTMLElement>('[data-people-me]');
+  if (mine) {
+    setMe(mine.dataset.peopleMe ?? '');
+    render();
+    return true;
+  }
+  const tf = target.closest<HTMLElement>('[data-tasks-for]')?.dataset.tasksFor;
+  if (tf) {
+    let names: string[] = [];
+    try {
+      names = JSON.parse(tf) as string[];
+    } catch {
+      names = [];
+    }
+    openTasks('all', undefined, names);
     return true;
   }
   const person = target.closest<HTMLElement>('[data-person]')?.dataset.person;

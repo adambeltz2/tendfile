@@ -40,7 +40,7 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
     name: 'People, person page task',
     go: async (p) => {
       await nav(p, 'People').click();
-      await p.locator('.portfolio [data-person]').first().click();
+      await p.locator('.people [data-person]').first().click();
     },
     click: 'li.task .t',
     expect: '',
@@ -49,7 +49,7 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
     name: 'People, person page note',
     go: async (p) => {
       await nav(p, 'People').click();
-      await p.locator('.portfolio [data-person]').first().click();
+      await p.locator('.people [data-person]').first().click();
     },
     click: '.pnotes .res-btn, .pnotes button',
     expect: '',

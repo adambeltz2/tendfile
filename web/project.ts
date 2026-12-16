@@ -26,10 +26,11 @@ export function openProject(path: string): void {
 }
 
 /** The Tasks screen: every task from every project, opened on a quick view (Today unless asked for another). */
-export function openTasks(view: QuickView = 'all', due?: 'now'): void {
+export function openTasks(view: QuickView = 'all', due?: 'now', people?: string[]): void {
   hub.resetFor(ALL_PROJECTS);
   hub.hubState.filters = filtersForView(newFilters(), view);
   if (due) hub.hubState.filters.due = due;
+  if (people?.length) hub.hubState.filters.people = [...people];
   hub.hubState.tab = 'tasks';
   hub.hubState.groupBy = 'due';
   hub.hubState.limits.clear();

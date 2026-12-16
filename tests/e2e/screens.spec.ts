@@ -522,6 +522,9 @@ test.describe('phone layout (2.21.2)', () => {
       await page.locator('.more-sheet').getByRole('button', { name: n }).click();
     };
     await more('People');
+    const cards = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(cards, 'the People cards fit').toBeLessThanOrEqual(0);
+    await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Table' }).click();
     const table = await page
       .locator('.table-wrap')
       .first()
