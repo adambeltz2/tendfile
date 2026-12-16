@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { applyOutsideRename, applyRename, planOutsideRename, planRename } from '../src/rename';
+import { listVersions, snapshot } from '../src/history';
+import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameKind } from '../src/rename';
 import { ConflictError } from '../src/storage';
 import { StaleError } from '../src/writeback';
 
@@ -145,5 +146,42 @@ describe('renamed outside the app', () => {
     expect(await store.read('notes/new-name.md')).toBe('---\naliases: [old-name]\n---\nSame text');
     expect(await store.read('b.md')).toBe('Unrelated [[other]]');
     expect(index.backlinks('notes/new-name.md')).toHaveLength(2); // the wiki link and the markdown link on that line
+  });
+
+  it('carries the version history to the new path, for a rename and for a plain move', async () => {
+    const { store, index } = await setup({ 'notes/old-name.md': 'Same text', 'x/Plan.md': 'Plan text' });
+    await snapshot(store, 'notes/old-name.md', 'older\n', '2026-11-20T10-00-00');
+    await snapshot(store, 'x/Plan.md', 'older plan\n', '2026-11-20T10-00-00');
+    store.externalRemove('notes/old-name.md');
+    store.external('notes/new-name.md', 'Same text');
+    store.externalRemove('x/Plan.md');
+    store.external('y/Plan.md', 'Plan text');
+    await index.scan();
+    for (const [from, to] of [
+      ['notes/old-name.md', 'notes/new-name.md'],
+      ['x/Plan.md', 'y/Plan.md'],
+    ] as const) {
+      const plan = planOutsideRename(index, from, to);
+      await applyOutsideRename(store, index, plan, all(plan));
+      expect(await listVersions(store, from)).toEqual([]);
+      expect((await listVersions(store, to)).length).toBe(1);
+    }
+  });
+
+  it('leaves a note that only changed folder byte for byte as it was: no alias to itself', async () => {
+    const { store, index } = await setup({ 'x/Plan.md': '---\ntitle: Plan\n---\nBody\r\n' });
+    store.externalRemove('x/Plan.md');
+    store.external('y/z/Plan.md', '---\ntitle: Plan\n---\nBody\r\n');
+    await index.scan();
+    const plan = planOutsideRename(index, 'x/Plan.md', 'y/z/Plan.md');
+    await applyOutsideRename(store, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: true });
+    expect(await store.read('y/z/Plan.md')).toBe('---\ntitle: Plan\n---\nBody\r\n');
+  });
+
+  it('calls a change of folder a move and any change of name a rename', () => {
+    expect(renameKind('a/Plan.md', 'b/c/Plan.md')).toBe('moved');
+    expect(renameKind('a/Plan.md', 'a/plan.md')).toBe('moved');
+    expect(renameKind('a/Plan.md', 'a/Plan 2.md')).toBe('renamed');
+    expect(renameKind('a/Plan.md', 'b/Plan 2.md')).toBe('renamed');
   });
 });

@@ -212,18 +212,26 @@ export function planOutsideRename(index: VaultIndex, oldPath: string, newPath: s
   return { from: oldPath, to: newPath, oldName, newName, edits, warnings, nameClash: clash };
 }
 
+/** A file that has the same name in another folder was moved; any other change of name is a rename. */
+export function renameKind(from: string, to: string): 'moved' | 'renamed' {
+  return baseName(from).toLowerCase() === baseName(to).toLowerCase() ? 'moved' : 'renamed';
+}
+
 export async function applyOutsideRename(storage: VaultStorage, index: VaultIndex, plan: RenamePlan, opts: RenameOptions): Promise<RenameResult> {
   const changes = await applyEdits(
     storage,
     index,
     plan.edits.filter((e) => opts.include.has(e.id)),
   );
-  if (opts.keepAlias) {
+  // A note that only changed folder keeps its name, so there is no old name to keep as an alias, and the file is not touched.
+  if (opts.keepAlias && renameKind(plan.from, plan.to) === 'renamed') {
     const stat = await storage.stat(plan.to);
     const text = await storage.read(plan.to);
     const next = addFrontmatterListItem(text, 'aliases', plan.oldName);
     if (next !== text) await storage.write(plan.to, next, stat.mtime);
   }
+  // The saved versions were kept under the old path; carry them to the new one, as every move and rename made in the app does.
+  await moveHistory(storage, plan.from, plan.to);
   await index.scan();
   return { from: plan.from, to: plan.to, changes };
 }

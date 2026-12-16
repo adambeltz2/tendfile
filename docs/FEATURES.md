@@ -106,8 +106,10 @@ Everything tendfile does, by area. Back to the [README](../README.md).
 - **Explore connections** (the ⋯ menu, or the Explore switch at the top of Search): related notes (shared tags, links, project, similar text) and a graph. On a person's note it also lists every note that names them (a `people`, `attendees`, `owner` or `assignee` field, or `@name` in the text, any spelling from their `aliases`), newest first with the line that names them, and draws the newest 12 as dotted neighbours in the graph. On a meeting it lists the other meetings in its series (`series:`, else the same title), newest first with their day and first line, draws the 6 nearest in time as dotted neighbours, and leaves other series out of Related.
 - **Templates:** markdown files in `.plainfile/templates/`, with questions, date variables and a
   cursor position. Built in: Quick note, Task, Project, Meeting (people and project), Journal, Person. A note with a title of your choosing is made from Go to…: type its name and choose New note.
-- **Rename and links:** renaming a note rewrites every link to it, with a preview. Renames made
-  outside the app are detected and offered as a one-click fix.
+- **Rename and links:** renaming a note rewrites every link to it, with a preview. A note renamed or moved to another folder
+  outside the app is spotted by its identical text and offered as a one-click fix: the banner and the review page say **moved**
+  when only the folder changed and **renamed** when the name did, name broken links only when there are some, and accepting carries
+  the note's Version history to its new path. A note that only moved is left exactly as it was (no alias is added).
 - **Vault health:** broken links, duplicates, orphans and unused attachments, with one-click fixes. An `index.md` repeating across project folders is not a duplicate, and an orphan is a note with no links in or out and no tag, project or type. **In a project folder only** lists typed notes that sit in a project's folder without naming it, with **Add project** (one note) or **Add project to all N**, which write one `project:` line each and move nothing. **Ignore note** (on orphan and broken-link rows) adds `health: ignore` to a note's frontmatter, which leaves it out of every check; delete the line to bring it back.
   It never blocks your work.
 - **Fast reopening:** a saved copy of the parsed notes (only a cache) means a big folder, local or Dropbox, reads

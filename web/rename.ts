@@ -1,5 +1,5 @@
 import { dirname } from '../src/index';
-import { applyOutsideRename, applyRename, planOutsideRename, planRename, type RenamePlan, type RenameResult } from '../src/rename';
+import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameKind, type RenamePlan, type RenameResult } from '../src/rename';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
 import { flush, notes, openNote } from './notes';
@@ -58,7 +58,7 @@ function planHtml(plan: RenamePlan, boxes: boolean): string {
       : `<div class="fcard">${body}</div>`;
   }
   if (!plan.edits.length) h += '<p class="muted small">No other notes link to this one by name.</p>';
-  if (rn.alias) {
+  if (rn.alias && plan.oldName.toLowerCase() !== plan.newName.toLowerCase()) {
     h += `<div class="fcard"><span class="mono small">${esc(plan.to)} · frontmatter</span><div class="diff plain-box"><div class="add"><span class="sg">+</span><span>aliases: [${esc(plan.oldName)}]</span></div></div></div>`;
   }
   const skipped = plan.edits.length - chosen.length;
@@ -74,13 +74,14 @@ function planHtml(plan: RenamePlan, boxes: boolean): string {
 function previewHtml(): string {
   if (rn.result) {
     const r = rn.result;
-    let h = `<div class="notice ok"><b>Renamed to ${esc(r.to)}</b><br>${r.changes.length} link${r.changes.length === 1 ? '' : 's'} updated${rn.alias ? ', old name kept as an alias' : ''}. To undo, rename it back.</div>`;
+    const moved = renameKind(r.from, r.to) === 'moved';
+    let h = `<div class="notice ok"><b>${moved ? 'Moved' : 'Renamed'} to ${esc(r.to)}</b><br>${r.changes.length} link${r.changes.length === 1 ? '' : 's'} updated${rn.alias && !moved ? ', old name kept as an alias' : ''}. To undo, ${moved ? 'move' : 'rename'} it back.</div>`;
     h += '<div class="diff"><div class="cap">What changed on disk</div>';
     h += `<div class="del"><span class="sg">−</span><span>${esc(r.from)}</span></div><div class="add"><span class="sg">+</span><span>${esc(r.to)}</span></div>`;
     for (const c of r.changes) {
       h += `<div class="muted">${esc(c.path)}:${c.line}</div><div class="del"><span class="sg">−</span><span>${esc(c.before)}</span></div><div class="add"><span class="sg">+</span><span>${esc(c.after)}</span></div>`;
     }
-    h += `</div><div class="row-gap"><button class="btn primary" data-open="${esc(r.to)}">Open the renamed note</button></div>`;
+    h += `</div><div class="row-gap"><button class="btn primary" data-open="${esc(r.to)}">Open the ${moved ? 'moved' : 'renamed'} note</button></div>`;
     return h;
   }
   let h = '';
@@ -101,11 +102,12 @@ function outsideHtml(): string {
   let h = '';
   for (const pair of state.renames) {
     const plan = planOutsideRename(idx, pair.from, pair.to);
+    const verb = renameKind(pair.from, pair.to) === 'moved' ? 'moved' : 'renamed';
     h +=
       `<div class="notice" style="margin-top:12px"><b>Found during rescan.</b> <span class="mono">${esc(pair.from)}</span> is gone and <span class="mono">${esc(pair.to)}</span> appeared.` +
-      '<ul style="margin:8px 0 0;padding-left:18px"><li>The text is identical</li><li>No <span class="mono">id:</span> in the file, so it was matched by content only</li></ul></div>' +
+      `<ul style="margin:8px 0 0;padding-left:18px"><li>The text is identical, so it looks like the same note, ${verb}.</li></ul></div>` +
       planHtml(plan, false) +
-      `<div class="row-gap"><button class="btn primary" data-out-fix="${esc(pair.from)}">Yes, it was renamed. Fix ${plan.edits.length} link${plan.edits.length === 1 ? '' : 's'}</button>` +
+      `<div class="row-gap"><button class="btn primary" data-out-fix="${esc(pair.from)}">Yes, it was ${verb}${plan.edits.length ? `. Fix ${plan.edits.length} link${plan.edits.length === 1 ? '' : 's'}` : ''}</button>` +
       `<button class="btn" data-out-dismiss="${esc(pair.from)}">No, different note</button></div>`;
   }
   return h;
