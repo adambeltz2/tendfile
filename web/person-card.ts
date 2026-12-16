@@ -39,7 +39,7 @@ export function openPersonCard(name: string, chip: HTMLElement, line: number): v
     ? `${person.note ? 'Person note' : 'No person note'} · last in a note ${agoDay(person.lastSeen)}`
     : 'Not in your notes yet. It appears here once the note is saved.';
   const el = document.createElement('div');
-  el.className = 'pcard';
+  el.className = 'mention-card';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', shown);
   const stat = (n: number, label: string, cls = ''): string => `<span class="pc-stat ${cls}"><b>${n}</b><span>${label}</span></span>`;

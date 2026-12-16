@@ -1285,7 +1285,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .pal-dot[data-p='plum'] { background: var(--sw-plum); }
 
 /* The card on an @name in a note. */
-.pcard { position: fixed; z-index: 60; width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; background: var(--soft); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 14px; box-shadow: var(--shadow); }
+.mention-card { position: fixed; z-index: 60; width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; background: var(--soft); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 14px; box-shadow: var(--shadow); }
 .pc-head { display: flex; align-items: center; gap: 12px; }
 .pc-av { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--sel); font-weight: 700; font-size: 13px; }
 .pc-av.dashed { border-style: dashed; }
