@@ -64,8 +64,22 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The browser download is kept between runs (keyed on the lock file, which pins the Playwright version). The system packages it
+      # needs are installed every time, because they live outside the cached folder.
+      - name: Cache browser
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - name: Install browser
+        if: steps.browser-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install browser system packages
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Browser tests (half)
         run: npx playwright test --shard=${{ matrix.shard }}/2
