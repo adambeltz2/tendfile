@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.102.0] - 2026-12-16
+
+### Added
+- **The address bar names the note you are on.** Opening a note puts `#/note/<path>` in the address, so the browser's **Back and Forward** (and the phone's back gesture) step through the notes you opened, and a reload or a bookmark comes back to the note. Going to another screen clears the address, and Back returns to the note. If the address is in the bar before a folder is open (a reload, a bookmark, the installed app), it waits and opens that note once the folder is open; a local folder asks to be reopened first, as it always did. An address for a note the folder does not have is dropped quietly. The part after `#` is never sent to a server, and nothing is written to your folder.
+
 ## [2.101.0] - 2026-12-16
 
 ### Changed
