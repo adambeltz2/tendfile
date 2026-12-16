@@ -117,7 +117,7 @@ Nothing goes to any server of ours. The browser holds, per device:
 - **The Dropbox sign-in** in `localStorage` under `plainfile:dropbox` (the app key, the folder, and the access and refresh tokens; see `web/cloud.ts`).
   An app key is public by design (PKCE has no client secret); the tokens are not, and are never written into the code, a log or a file.
 - **A saved copy of the parsed notes** in IndexedDB (`plainfile-index`, see `web/index-cache.ts`). It includes note text, so it is as private as the notes. It is only a cache.
-- **Small choices**: the folder that was open last, the theme, the text width, the folder location you typed.
+- **Small choices**: the folder that was open last, the theme, the text width.
 
 **Sign out of Dropbox** (the header's ⋯ menu while a Dropbox folder is open, the More sheet on a phone, and the first screen) asks Dropbox to end the
 token (`auth/token/revoke`, best effort and capped at a few seconds so being offline does not hold it up), then removes the tokens, the

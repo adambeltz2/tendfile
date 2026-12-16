@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.99.0] - 2026-12-16
+
+### Removed
+- **Copy path is gone.** The **Copy path** button beside a note's path, the **Copy file path** and **Folder location…** items in the ⋯ More menu, and the "Where is this folder" question are removed. A browser cannot tell the app where a folder is on the computer, so the full path could never be right without being typed in. The note's path inside the folder is still shown under its title, and **Copy link** is unchanged. A folder location you typed earlier stays in this browser's storage and is no longer used.
+
 ## [2.98.0] - 2026-12-15
 
 ### Added

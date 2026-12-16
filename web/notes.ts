@@ -10,7 +10,6 @@ import { addFrontmatterListItem, setFrontmatterField, setProjects, titleFrontmat
 import { kindIcon } from './kind-icon';
 import { hooks as treeHooks, treeHtml } from './folder-tree';
 import { pinnedNotes as pinned } from '../src/pins';
-import { dropboxPath, fullPath } from '../src/filepath';
 import { localDateOf } from '../src/dates';
 import { changedToday } from '../src/home';
 import { saveImage, mimeFor } from '../src/attachments';
@@ -329,43 +328,6 @@ export async function createLinked(): Promise<void> {
   }
 }
 
-export const baseKey = (): string => `plainfile.base:${state.name}`;
-function savedBase(): string {
-  try {
-    return localStorage.getItem(baseKey()) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export async function copyText(text: string, what: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    notes.status = `Copied ${what}`;
-  } catch {
-    notes.status = `${what}: ${text}`;
-  }
-  setStatus(notes.status);
-}
-
-/**
- * Copy where the open note is. Dropbox: its path in Dropbox. A folder on this computer: the full path, once the app has
- * been told where the folder is (it cannot know). Otherwise, or on request, the path inside the folder.
- */
-export async function copyFilePath(path = notes.path, forceAsk = false): Promise<void> {
-  if (!path) return;
-  if (state.name.startsWith('Dropbox')) return copyText(dropboxPath(state.name.replace(/^Dropbox:?\s*/, ''), path), 'the Dropbox path');
-  if (state.demo) return copyText(path, 'the path');
-  const base = savedBase();
-  if (!base || forceAsk) {
-    notes.pathPrompt = true;
-    refreshBanner();
-    document.getElementById('vault-base')?.focus();
-    return;
-  }
-  return copyText(fullPath(base, path), 'the file path');
-}
-
 /** Counts note loads, so a load that a newer one has replaced does nothing when it finishes. */
 let loadSeq = 0;
 
@@ -662,15 +624,6 @@ function statsText(): string {
 }
 
 function bannerHtml(): string {
-  if (notes.pathPrompt) {
-    return (
-      '<div class="notice" role="group" aria-label="Where is this folder">Browsers do not tell tendfile where this folder is on your computer, so tell it once and it will be remembered here. ' +
-      '<div class="row-gap" style="margin:8px 0"><label class="small" for="vault-base">Folder location</label><input id="vault-base" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="C:\\Users\\you\\Notes  or  /Users/you/Notes" value="' +
-      esc(savedBase()) +
-      '"></div>' +
-      '<button class="btn primary" data-act="path-save">Save and copy</button> <button class="btn" data-act="path-relative">Copy the path inside the folder</button> <button class="btn" data-act="path-cancel">Cancel</button></div>'
-    );
-  }
   if (notes.missingLink) {
     const m = notes.missingLink;
     return `<div class="notice">There is no note called “${esc(m.title)}” yet. <button class="btn primary" data-act="link-create">Create ${esc(m.path)}</button> <button class="btn" data-act="link-cancel">Cancel</button></div>`;
@@ -735,7 +688,7 @@ export function html(): string {
   } else {
     const n = idx.notes.get(notes.path);
     main =
-      `<div class="ed-head"><div style="min-width:0"><input id="note-title" class="title title-input" type="text" value="${esc(n?.title ?? notes.path)}" aria-label="Note title (click to change)" title="Click to change the title" spellcheck="true" autocomplete="off"><div class="pathrow"><div class="mono muted small path">${esc(notes.path)}</div><button class="plain-btn small" data-act="copy-path" title="Copy where this file is, to paste somewhere else">Copy path</button></div><div class="statsrow"><div id="note-stats" class="muted small">${statsText()}</div><span id="note-status" class="status" role="status" data-state="${statusState(notes.status)}">${esc(notes.status)}</span></div></div>` +
+      `<div class="ed-head"><div style="min-width:0"><input id="note-title" class="title title-input" type="text" value="${esc(n?.title ?? notes.path)}" aria-label="Note title (click to change)" title="Click to change the title" spellcheck="true" autocomplete="off"><div class="pathrow"><div class="mono muted small path">${esc(notes.path)}</div></div><div class="statsrow"><div id="note-stats" class="muted small">${statsText()}</div><span id="note-status" class="status" role="status" data-state="${statusState(notes.status)}">${esc(notes.status)}</span></div></div>` +
       `<div class="ed-actions">${n && isMeetingNote(n) ? `<span id="meeting-nav" style="display:contents">${meetingButtons(n.path)}</span>` : ''}${notes.cameFrom && !(n && noteKind(n) === 'journal' && notes.cameFrom.screen === 'calendar') ? '<button class="btn hide-in-focus" data-note-back title="Back to the screen you opened this from, as you left it">‹ Back</button>' : n && noteKind(n) === 'journal' ? '<button class="btn hide-in-focus" data-nav="calendar" title="Back to the calendar">‹ Calendar</button>' : ''}<button class="btn only-narrow hide-in-focus" data-act="note-close">All notes</button>` +
       `<span class="ed-cluster" role="group" aria-label="Editor tools">` +
       `<button class="btn ic" id="note-undo" data-act="note-undo" aria-label="Undo" title="Undo (${MOD}Z)" disabled>↶</button><button class="btn ic" id="note-redo" data-act="note-redo" aria-label="Redo" title="Redo (${MOD}Y)" disabled>↷</button>` +

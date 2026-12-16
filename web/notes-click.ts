@@ -2,7 +2,6 @@ import { bestLinkTarget } from '../src/fixes';
 import { pinnedLine, pinToTopic } from '../src/topicpin';
 import { addMissingColonSpaces } from '../src/fmfix';
 import { listTrash, purgeTrashItem } from '../src/delete';
-import { fullPath } from '../src/filepath';
 import { addDefaultFrontmatter, addFrontmatterListItem, removeFrontmatterListItem, setProjects } from '../src/frontmatter';
 import { readVersion } from '../src/history';
 import { parseNote } from '../src/parse';
@@ -13,9 +12,6 @@ import { refreshTrash } from './notes-trash';
 import { updateHistoryButtons } from './notes-history';
 import {
   applyProperty,
-  baseKey,
-  copyFilePath,
-  copyText,
   createLinked,
   doDelete,
   closeNote,
@@ -104,31 +100,6 @@ export async function click(target: HTMLElement): Promise<boolean> {
       refreshSide();
       return true;
     }
-    case 'copy-path':
-      await copyFilePath();
-      return true;
-    case 'path-save': {
-      const v = (document.getElementById('vault-base') as HTMLInputElement | null)?.value.trim() ?? '';
-      if (!v) return true;
-      try {
-        localStorage.setItem(baseKey(), v);
-      } catch {
-        /* it is just not remembered */
-      }
-      notes.pathPrompt = false;
-      refreshBanner();
-      if (notes.path) await copyText(fullPath(v, notes.path), 'the file path');
-      return true;
-    }
-    case 'path-relative':
-      notes.pathPrompt = false;
-      refreshBanner();
-      if (notes.path) await copyText(notes.path, 'the path inside the folder');
-      return true;
-    case 'path-cancel':
-      notes.pathPrompt = false;
-      refreshBanner();
-      return true;
     case 'project-remove': {
       const h = notes.handle;
       if (!h || !notes.path) return true;
