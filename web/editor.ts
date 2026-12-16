@@ -316,6 +316,18 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
       items.push(mark('cm-chip cm-status').range(base + s, base + e));
     });
   }
+  // The day a task was added, in any of the three ways it is read (`created:2026-11-21`, Obsidian Tasks' ➕ date, Dataview's [created:: date]).
+  if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
+    scan(/(^|\s)(created:\s?\d{4}-\d{2}-\d{2})(?![\w-])/gi, (_m, s, e) => {
+      items.push(mark('cm-chip cm-created').range(base + s, base + e));
+    });
+    scan(/(➕\s*\d{4}-\d{2}-\d{2})(?![\w-])/g, (_m, s, e) => {
+      items.push(mark('cm-chip cm-created').range(base + s, base + e));
+    });
+    scan(/(\[created::\s*\d{4}-\d{2}-\d{2}\])/gi, (_m, s, e) => {
+      items.push(mark('cm-chip cm-created').range(base + s, base + e));
+    });
+  }
   // `+website` on a checkbox line is the project it belongs to.
   if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
     scan(/(^|\s)(\+[A-Za-z][\w-]*)(?![\w-])/g, (_m, s, e) => {
