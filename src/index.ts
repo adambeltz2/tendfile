@@ -117,7 +117,7 @@ export interface IndexCache {
 }
 
 /** Bump when parsing changes in a way that makes saved notes wrong, so every cache is dropped. */
-export const PARSER_VERSION = 16; // 16: tasks carry the day they started waiting; 15: a task's title has no markdown marks; 14: a frontmatter line missing the space after its colon is read as meant; 13: tasks carry +project names; 12: a meeting's previous: link is a link; 11: a task note's source: link is a link; 10: tasks carry a start date; 9: a checkbox line with no text is not a task; 8: a digits-only title is a title; 7: open tasks tagged #followup are follow-ups too; 6: tasks carry a repeat rule; 5: tasks carry a completion date; 4: inline tasks carry status:doing/waiting; 3: tasks carry a priority; 2: inline tasks carry nested-checkbox counts
+export const PARSER_VERSION = 17; // 17: an inline task with no created date has its note's created: date; 16: tasks carry the day they started waiting; 15: a task's title has no markdown marks; 14: a frontmatter line missing the space after its colon is read as meant; 13: tasks carry +project names; 12: a meeting's previous: link is a link; 11: a task note's source: link is a link; 10: tasks carry a start date; 9: a checkbox line with no text is not a task; 8: a digits-only title is a title; 7: open tasks tagged #followup are follow-ups too; 6: tasks carry a repeat rule; 5: tasks carry a completion date; 4: inline tasks carry status:doing/waiting; 3: tasks carry a priority; 2: inline tasks carry nested-checkbox counts
 
 export class VaultIndex {
   /** Increases every time the index changes, so derived results can be cached. */

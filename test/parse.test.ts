@@ -66,6 +66,17 @@ describe('parseNote', () => {
     ]);
   });
 
+  it('gives a task with no date of its own the created date of its note, and lets the task keep its own', () => {
+    const n = parse('a.md', '---\ncreated: 2026-12-01\n---\n- [ ] Plain\n- [ ] Own created:2026-12-07\n- [ ] Obsidian ➕ 2026-12-08');
+    expect(n.tasks.map((t) => [t.title, t.created])).toEqual([
+      ['Plain', '2026-12-01'],
+      ['Own', '2026-12-07'],
+      ['Obsidian', '2026-12-08'],
+    ]);
+    expect(parse('b.md', '- [ ] No frontmatter').tasks[0]?.created).toBeUndefined();
+    expect(parse('c.md', '---\ncreated: last week\n---\n- [ ] Not a date').tasks[0]?.created).toBeUndefined();
+  });
+
   it('ignores checkboxes, links and tags inside code fences and code spans', () => {
     const n = parse('a.md', '```\n- [ ] fenced [[nope]] #nope\n```\nInline `[[also-nope]] #nope` and [[real]].');
     expect(n.tasks).toEqual([]);

@@ -359,6 +359,15 @@ describe('the created-date filter and searching', () => {
   };
   const titles = (xs: { item: { title: string } }[]) => xs.map((t) => t.item.title).sort();
 
+  it("counts a task with no date of its own by its note's created date", async () => {
+    const index = await setup({ 'n.md': '---\ncreated: 2026-11-28\n---\n- [ ] From the note\n- [ ] Own date created:2026-01-05\n', 'm.md': '- [ ] Nothing\n' });
+    const all = hubTasks(index, '*');
+    const by = (c: 'today' | 'week' | 'older' | 'none') => titles(applyFilters(all, { ...newFilters(), created: c }, undefined, T));
+    expect(by('week')).toEqual(['From the note']);
+    expect(by('older')).toEqual(['Own date']);
+    expect(by('none')).toEqual(['Nothing']);
+  });
+
   it('groups tasks by when they were created, counting back from today', async () => {
     const index = await setup(files);
     const all = hubTasks(index, '*');

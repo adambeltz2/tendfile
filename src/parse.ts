@@ -315,6 +315,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
   }
   const embeds: EmbedRef[] = [];
   const tasks: InlineTask[] = [];
+  const noteCreated = toIsoDate(fm.created);
   const followups: Note['followups'] = [];
   const previewLines: string[] = [];
   const headings: Note['headings'] = [];
@@ -370,7 +371,8 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
         linkTarget: linkLineTarget(cleanTitle(rest, false)),
         due: extractDue(rest),
         start: extractStart(rest),
-        created: extractCreated(rest),
+        // A task with no date of its own was added when its note was: the note's `created:` stands in for it.
+        created: extractCreated(rest) ?? noteCreated,
         waiting: extractWaiting(rest),
         priority: extractPriority(rest),
         status: extractInlineStatus(rest),
