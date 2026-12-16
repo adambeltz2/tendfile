@@ -24,6 +24,7 @@ import { installDiagnostics } from './diagnostics';
 import { install, installButton, listenForInstall } from './install';
 import { ALL_PROJECTS } from '../src/projects';
 import * as rename from './rename';
+import { planOutsideRename, renameKind } from '../src/rename';
 import * as search from './search';
 import * as suggest from './suggest';
 import { searchState } from './search';
@@ -391,7 +392,8 @@ function shell(): string {
   }
   if (state.renames.length && state.screen !== 'rename') {
     const r = state.renames[0]!;
-    h += `<div class="notice">Found during rescan: <span class="mono">${esc(r.from)}</span> was renamed to <span class="mono">${esc(r.to)}</span> outside tendfile, so links to it are broken. <button class="btn small" data-act="review-renames">Review${state.renames.length > 1 ? ` (${state.renames.length})` : ''}</button></div>`;
+    const broken = state.index ? planOutsideRename(state.index, r.from, r.to).edits.length : 0;
+    h += `<div class="notice">Found during rescan: <span class="mono">${esc(r.from)}</span> was ${renameKind(r.from, r.to)} to <span class="mono">${esc(r.to)}</span> outside tendfile${broken ? `, so ${broken} link${broken === 1 ? '' : 's'} to it ${broken === 1 ? 'is' : 'are'} broken` : ''}. <button class="btn small" data-act="review-renames">Review${state.renames.length > 1 ? ` (${state.renames.length})` : ''}</button></div>`;
   }
   switch (state.screen) {
     case 'people':

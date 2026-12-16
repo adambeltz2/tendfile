@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.102.1] - 2026-12-16
+
+### Fixed
+- **A note moved outside the app keeps its Version history.** Accepting **Yes, it was moved** (or renamed) now carries the saved versions to the new path, as moves and renames made inside the app already did. Before, the History tab started empty and the old versions were left under the old path.
+- **A note that only changed folder is not edited.** It no longer gets an alias naming itself added; the file is left exactly as it was.
+
+### Changed
+- **Clearer wording for notes changed outside the app.** The banner and the review page say **moved** when only the folder changed and **renamed** when the name changed. They mention broken links only when some exist, the button says **Yes, it was moved** (adding "Fix N links" only when there are links to fix), and the "No `id:` in the file" line is replaced by "The text is identical, so it looks like the same note."
+
 ## [2.102.0] - 2026-12-16
 
 ### Added

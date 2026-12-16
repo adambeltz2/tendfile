@@ -82,6 +82,21 @@ test.describe('rename', () => {
     await expect(page.getByRole('button', { name: /^Renamed outside/ })).toHaveCount(0);
   });
 
+  test('a note moved to another folder outside the app says moved, names no broken links, and is left exactly as it was', async ({ page }) => {
+    const dir = await openVault(page, VAULT);
+    const content = VAULT['notes/pricing-research.md'];
+    await removeFileExternally(page, dir, 'notes/pricing-research.md');
+    await addFileExternally(page, dir, 'archive/pricing-research.md', content);
+    await rescanApp(page);
+    const banner = page.locator('.notice', { hasText: 'Found during rescan' });
+    await expect(banner).toContainText('was moved to');
+    await page.getByRole('button', { name: /^Review/ }).click();
+    await expect(page.locator('#rn-out')).toContainText('moved');
+    await page.getByRole('button', { name: /^Yes, it was moved/ }).click();
+    await expect(page.locator('.notice.ok')).toContainText('Moved to archive/pricing-research.md');
+    expect(await readFile(page, dir, 'archive/pricing-research.md')).toBe(content);
+  });
+
   test('"No, different note" dismisses the banner and changes nothing', async ({ page }) => {
     const dir = await openVault(page, VAULT);
     await removeFileExternally(page, dir, 'notes/pricing-research.md');
