@@ -14,13 +14,15 @@ npm run serve        # http://127.0.0.1:4173
 
 ```bash
 npm run format       # Prettier: run it, and your code matches the rest
+npm run check        # format check, type check and unit tests together: what to run before pushing
 npm run typecheck
-npm test             # unit tests (Vitest)
+npm test             # unit tests (Vitest; the files share one worker, so they must not rely on state left by another file)
 npm run test:e2e     # browser tests (Playwright); run `npx playwright install chromium` once
+npm run e2e:quick    # only the browser specs that changed since main
 npm run coverage     # optional: how much of src/ the unit tests reach (about 89% of lines today)
 ```
 
-The browser tests include an accessibility scan (axe) of every main screen in light and dark; a new screen should be added to `tests/e2e/a11y.spec.ts`.
+The browser tests include an accessibility scan (axe) of every main screen in light and dark, and of the busiest screens in each palette; a new screen should be added to the `screens` list in `tests/e2e/a11y.spec.ts`. The scan opens one folder per colour set and visits the screens in turn, reporting each screen's violations by name, so adding a screen costs one scan, not one folder load.
 
 CI runs the format check, type check, unit tests and browser tests on every push. A red run is fixed before merging.
 

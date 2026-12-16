@@ -37,31 +37,46 @@ const screens: { name: string; go: (p: Page) => Promise<void> }[] = [
   },
   { name: 'Search', go: (p) => nav(p, 'Search').click() },
   { name: 'Calendar', go: (p) => nav(p, 'Calendar').click() },
+  { name: 'Inbox', go: (p) => nav(p, 'Inbox').click() },
   { name: 'People', go: (p) => nav(p, 'People').click() },
   { name: 'Vault health', go: (p) => nav(p, /^Vault health/).click() },
 ];
 
+/**
+ * One folder is opened for each colour set and every screen is visited in turn, so a run does not read the folder again for each
+ * screen. Each screen's violations are checked on their own (`expect.soft`), so a failure still names the screen.
+ */
+async function scan(page: Page, palette: string | undefined, names: string[]): Promise<void> {
+  await page.goto('/');
+  if (palette) await page.evaluate((p) => document.documentElement.setAttribute('data-palette', p), palette);
+  await openVault(page, VAULT, true, 'home');
+  for (const s of screens.filter((x) => names.includes(x.name))) {
+    await s.go(page);
+    await settled(page);
+    await page.waitForFunction(() => document.getAnimations().length === 0); // a button's 0.12s colour transition would read as a mid-colour
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.cm-editor').analyze();
+    const summary = results.violations.map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.nodes.length} × ${v.help}\n   ${v.nodes
+          .slice(0, 3)
+          .map((n) => n.target.join(' '))
+          .join('\n   ')}`,
+    );
+    expect.soft(summary, `${s.name}\n${summary.join('\n')}`).toEqual([]);
+  }
+}
+
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessibility (${scheme})`, () => {
     test.use({ colorScheme: scheme });
-    for (const s of screens) {
-      test(s.name, async ({ page }) => {
-        await page.goto('/');
-        await openVault(page, VAULT, true, 'home');
-        await s.go(page);
-        await settled(page);
-        await page.waitForFunction(() => document.getAnimations().length === 0); // a button's 0.12s colour transition would read as a mid-colour
-        const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.cm-editor').analyze();
-        const summary = results.violations.map(
-          (v) =>
-            `${v.id} (${v.impact}): ${v.nodes.length} × ${v.help}\n   ${v.nodes
-              .slice(0, 3)
-              .map((n) => n.target.join(' '))
-              .join('\n   ')}`,
-        );
-        expect(summary, summary.join('\n')).toEqual([]);
-      });
-    }
+    test('every screen', async ({ page }) => {
+      test.setTimeout(60_000);
+      await scan(
+        page,
+        undefined,
+        screens.map((s) => s.name),
+      );
+    });
   });
 }
 
@@ -71,25 +86,10 @@ for (const palette of ['ocean', 'forest', 'clay', 'plum']) {
   for (const scheme of ['light', 'dark'] as const) {
     test.describe(`accessibility (${palette}, ${scheme})`, () => {
       test.use({ colorScheme: scheme });
-      for (const s of screens.filter((x) => PALETTE_SCREENS.includes(x.name))) {
-        test(s.name, async ({ page }) => {
-          await page.goto('/');
-          await page.evaluate((p) => document.documentElement.setAttribute('data-palette', p), palette);
-          await openVault(page, VAULT, true, 'home');
-          await s.go(page);
-          await settled(page);
-          await page.waitForFunction(() => document.getAnimations().length === 0);
-          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.cm-editor').analyze();
-          const summary = results.violations.map(
-            (v) =>
-              `${v.id} (${v.impact}): ${v.nodes.length} × ${v.help}\n   ${v.nodes
-                .slice(0, 3)
-                .map((n) => n.target.join(' '))
-                .join('\n   ')}`,
-          );
-          expect(summary, summary.join('\n')).toEqual([]);
-        });
-      }
+      test('the busiest screens', async ({ page }) => {
+        test.setTimeout(40_000);
+        await scan(page, palette, PALETTE_SCREENS);
+      });
     });
   }
 }
