@@ -323,7 +323,7 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
     });
   }
   scan(/(^|\s)(@[\w-]+)/g, (_m, s, e) => {
-    items.push(mark('cm-chip').range(base + s, base + e));
+    items.push(mark('cm-chip cm-mention').range(base + s, base + e));
   });
   scan(/(^|\s)(#[\w/-]*[A-Za-z_][\w/-]*)(?![\w/-]|:\d)/g, (_m, s, e) => {
     items.push(mark('cm-chip').range(base + s, base + e));
@@ -793,6 +793,8 @@ function nest(view: EditorView, change: (v: EditorView) => boolean): boolean {
 
 export function createEditor(o: {
   openLink?: (link: LinkAt) => void;
+  /** A click on an `@name`: the screen shows who they are (a card), with the chip it was drawn on and the line it sits on. */
+  onMention?: (name: string, chip: HTMLElement, line: number) => void;
   text: string;
   crlf: boolean;
   today: () => string;
@@ -890,6 +892,12 @@ export function createEditor(o: {
           if (el.classList?.contains('cm-due')) {
             e.preventDefault();
             openDateMenu(view, el, o.today);
+            return true;
+          }
+          if (o.onMention && el.classList?.contains('cm-mention') && e.button === 0 && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            const pos = view.posAtDOM(el);
+            o.onMention((el.textContent ?? '').replace(/^@/, ''), el, view.state.doc.lineAt(pos).number);
             return true;
           }
           return false;

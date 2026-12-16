@@ -193,7 +193,7 @@ const OPERATORS: [string, string][] = [
   ],
   ['modified:today  modified:week  modified:<2026-11-01', 'Notes changed on a day, in the last week, or before a date'],
   ['created:today  created:2026-11-21', 'Notes and tasks by their created date'],
-  ['@dana', 'A person on a task, or a name in the text'],
+  ['@dana', 'A person on a task, or a name in the text. Click it in a note for a card with Open person'],
   ['"exact phrase"', 'Words in that order. Case, accents and the difference between - . _ / do not matter: 2026-12-11 finds 2026.12.11, cafe finds Café'],
 ];
 

@@ -12,6 +12,7 @@ import { state, today } from './store';
 import { esc } from './util';
 import { notes } from './notes-state';
 import { historyHtml } from './notes-history';
+import { builtPeople } from './people-index';
 
 /**
  * The right-hand side of the Notes screen: Properties (the title, type, status, due, priority, projects, people and tags of the open
@@ -108,6 +109,7 @@ function propsHtml(): string {
     rows.push(`<dt>${esc(k)}</dt><dd>${val}</dd>`);
   }
   const who = listOf(fm.people).map((x) => x.replace(/^@/, ''));
+  const people = who.length ? builtPeople() : undefined;
   const SHOWN = 4;
   const allWho = notes.peopleAll === notes.path;
   const seen = allWho || who.length <= SHOWN + 1 ? who : who.slice(0, SHOWN);
@@ -122,7 +124,7 @@ function propsHtml(): string {
     `<dt>people</dt><dd class="projrow">${seen
       .map(
         (name) =>
-          `<span class="chip projchip"><span>${esc(name.replace(/-/g, ' '))}</span><button class="plain-btn x" data-act="person-remove" data-name="${esc(name)}" aria-label="Remove ${esc(name.replace(/-/g, ' '))}">×</button></span>`,
+          `<span class="chip projchip"><button class="plain-btn pname" data-person="${esc(people?.resolve(name) ?? name)}" title="Open ${esc(name.replace(/-/g, ' '))}'s page">${esc(name.replace(/-/g, ' '))} ↗</button><button class="plain-btn x" data-act="person-remove" data-name="${esc(name)}" aria-label="Remove ${esc(name.replace(/-/g, ' '))}">×</button></span>`,
       )
       .join(
         '',

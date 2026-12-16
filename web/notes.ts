@@ -11,6 +11,7 @@ import { kindIcon } from './kind-icon';
 import { hooks as treeHooks, treeHtml } from './folder-tree';
 import { pinnedNotes as pinned } from '../src/pins';
 import { localDateOf } from '../src/dates';
+import { openPersonCard } from './person-card';
 import { changedToday } from '../src/home';
 import { saveImage, mimeFor } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
@@ -378,6 +379,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       pasteImage,
       loadImage,
       openLink,
+      onMention: openPersonCard,
       frontmatterOpen: at.foldProperties ? notes.fmOpen.has(path) : !notes.fmClosed.has(path),
       onFrontmatter: (open) => {
         if (at.foldProperties) {
