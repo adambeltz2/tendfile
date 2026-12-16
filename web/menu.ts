@@ -4,7 +4,7 @@ import { copyFormatted, printDocument } from './export';
 import { MOD } from './keys';
 import { loadScreen, screens } from './lazy-screens';
 import * as move from './move';
-import { applyProperty, copyFilePath, flush, notes, openNote } from './notes';
+import { applyProperty, flush, notes, openNote } from './notes';
 import { click as notesClick } from './notes-click';
 import { setStatus as setNoteStatus } from './notes-state';
 import { makeOwn } from './today';
@@ -29,8 +29,6 @@ export type NoteAction =
   | 'duplicate'
   | 'pin'
   | 'copylink'
-  | 'copypath'
-  | 'setbase'
   | 'frontmatter'
   | 'maketask'
   | 'textwidth'
@@ -101,8 +99,6 @@ export function itemsFor(path: string, inNote: boolean, line?: number): (Item | 
     { action: 'duplicate', label: 'Duplicate' },
     { action: 'pin', label: isPinned(path) ? 'Unpin' : 'Pin to top' },
     { action: 'copylink', label: 'Copy link' },
-    { action: 'copypath', label: 'Copy file path' },
-    { action: 'setbase', label: 'Folder location…' },
     '-',
     { action: 'copyrich', label: 'Copy as formatted text' },
     { action: 'print', label: 'Print or save as PDF' },
@@ -173,7 +169,7 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
     else if (state.log && 'message' in state.log) setNoteStatus(state.log.message);
     return render();
   }
-  const noOpen = new Set<NoteAction>(['textwidth', 'copylink', 'copypath', 'setbase', 'open', 'copyrich', 'print']);
+  const noOpen = new Set<NoteAction>(['textwidth', 'copylink', 'open', 'copyrich', 'print']);
   if (!noOpen.has(action) && notes.path !== path) await openNote(path);
   switch (action) {
     case 'open':
@@ -224,12 +220,6 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       notes.status = action === 'copyrich' ? await copyFormatted(md, path) : await printDocument(md, title, path);
       return render();
     }
-    case 'copypath':
-      await copyFilePath(path);
-      return render();
-    case 'setbase':
-      await copyFilePath(path, true);
-      return render();
     case 'copylink': {
       const n = state.index?.notes.get(path);
       if (!n) return;

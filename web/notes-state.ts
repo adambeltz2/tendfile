@@ -47,8 +47,6 @@ export const notes = {
   status: '',
   diff: undefined as LineChange | undefined,
   xray: false,
-  /** Asking where the folder is on this computer, so a note's full path can be copied. */
-  pathPrompt: false,
   /** In focus mode, the side panel that is showing over the note, if any. */
   peek: undefined as undefined | 'list' | 'details',
   yaml: false,
