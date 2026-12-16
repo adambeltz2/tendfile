@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.103.0] - 2026-12-16
+
+### Added
+- **The added date on a task line is a chip.** `created:2026-12-07` (and `➕ 2026-12-07`, `[created:: 2026-12-07]`) on a checkbox line now shows as a quiet dashed chip beside the due date, instead of plain text. Only the way it is drawn changes; the file and how the date is read are the same.
+
 ## [2.102.1] - 2026-12-16
 
 ### Fixed
