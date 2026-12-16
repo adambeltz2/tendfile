@@ -1,9 +1,11 @@
 import { fmtDate, localDateOf } from '../src/dates';
-import { buildPeople, personPage, type PeopleIndex } from '../src/people';
+import { buildPeople, mentionLine, personPage, type PeopleIndex } from '../src/people';
 import { applyPersonRename, planPersonRename, undoPersonRename, type PersonRenamePlan } from '../src/people-rename';
 import { openTemplate } from './newmenu';
 import { errorMessage, rescan, render, state, today, writeFailure } from './store';
 import { openedRenamed } from './opened';
+import { agoDay as ago, builtPeople as built } from './people-index';
+import type { PersonFrom } from './person-nav';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
 import { esc } from './util';
 
@@ -20,40 +22,28 @@ export const peopleState = {
   rename: undefined as undefined | { name: string; keepAlias: boolean; plan?: PersonRenamePlan; busy: boolean; error: string },
   /** The last rename, so its text changes can be undone. */
   last: undefined as undefined | { plan: PersonRenamePlan; text: string },
+  /** The note this person's page was opened from (the card on an @name, or the people in Properties), so there is a way back. */
+  from: undefined as undefined | PersonFrom,
 };
-
-let cache: { version: number; today: string; built: PeopleIndex } | undefined;
-function built(): PeopleIndex | undefined {
-  const idx = state.index;
-  if (!idx) return undefined;
-  if (cache?.version !== idx.version || cache.today !== today()) cache = { version: idx.version, today: today(), built: buildPeople(idx, today()) };
-  return cache.built;
-}
 
 /** Back to the list of everyone (what choosing People in the header shows). */
 export function openList(): void {
   peopleState.key = '';
+  peopleState.from = undefined;
   peopleState.rename = undefined;
   peopleState.last = undefined;
   state.log = undefined;
 }
 
-export function openPerson(key: string): void {
+export function openPerson(key: string, from?: PersonFrom): void {
   peopleState.key = key;
+  peopleState.from = from;
   peopleState.rename = undefined;
   peopleState.last = undefined;
   state.screen = 'people';
   state.log = undefined;
   render();
 }
-
-const ago = (ms: number): string => {
-  if (!ms) return '–';
-  const d = localDateOf(ms);
-  if (d === today()) return 'today';
-  const days = Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`)) / 86400000);
-  return days < 0 ? fmtDate(d) : days === 1 ? 'yesterday' : days < 45 ? `${days} days ago` : fmtDate(d);
-};
 
 function table(p: PeopleIndex): string {
   if (!p.people.length)
@@ -133,16 +123,19 @@ function page(p: PeopleIndex, key: string): string {
   if (!pg) return '<div class="empty">That person is not in your notes any more. <button class="btn" data-people-back>All people</button></div>';
   const { person } = pg;
   const list = (title: string, n: number, body: string): string => `<section class="psec"><h3>${esc(title)} <span class="n">${n}</span></h3>${body}</section>`;
+  // Each note shows the line that names them, and opens at that line.
+  const is = (name: string): boolean => p.resolve(name) === key;
+  const from = peopleState.from;
   const noteList = (notes: typeof pg.notes): string =>
     `<ul class="plain pnotes">${notes
       .slice(0, 25)
-      .map(
-        (n) =>
-          `<li><button class="res-btn" data-open="${esc(n.path)}"><span class="rt">${esc(n.title)}</span><span class="chips"><span class="chip quiet">${esc(fmtDate(localDateOf(n.mtime)))}</span><span class="chip src mono">${esc(n.path)}</span></span></button></li>`,
-      )
+      .map((n) => {
+        const m = mentionLine(n, is);
+        return `<li><button class="res-btn" data-open="${esc(n.path)}" data-line="${m.line}"><span class="rt">${esc(n.title)}</span><span class="chips"><span class="chip quiet">${esc(fmtDate(localDateOf(n.mtime)))}</span><span class="chip src mono">${esc(n.path)}</span>${from?.path === n.path ? '<span class="chip">You came from here</span>' : ''}<span class="chip quiet">line ${m.line}</span></span>${m.context ? `<span class="sn mono">${esc(m.context)}</span>` : ''}</button></li>`;
+      })
       .join('')}</ul>`;
   return (
-    `<div class="row-gap" style="margin:0 0 8px"><button class="btn" data-people-back>All people</button></div>` +
+    `<div class="row-gap" style="margin:0 0 8px">${from ? `<button class="btn" data-open="${esc(from.path)}"${from.line ? ` data-line="${from.line}"` : ''} data-people-from>← Back to ${esc(from.title)}</button>` : ''}<button class="btn" data-people-back>All people</button></div>` +
     `<div class="ed-head"><div style="min-width:0"><h2 class="title">${esc(person.name)}</h2><div class="meta">${person.note ? esc(String(person.note.frontmatter.company ?? '')) || 'Person note' : 'No person note yet'}${pg.quietDays !== undefined ? ` · last in a note ${pg.quietDays === 0 ? 'today' : `${pg.quietDays} day${pg.quietDays === 1 ? '' : 's'} ago`}` : ''}${pg.quietDays !== undefined && pg.quietDays >= 21 ? ' · <b>worth a follow-up</b>' : ''}</div></div>` +
     `<div class="ed-actions">${person.note ? `<button class="btn" data-open="${esc(person.note.path)}">Open note</button>` : `<button class="btn primary" data-people-make="${esc(person.key)}">Make a person note</button>`}<button class="btn" data-people-rename>Rename person</button><button class="btn" data-search-q="@${esc(person.key)}">Search @${esc(person.key)}</button></div></div>` +
     renamePanel(person.name) +

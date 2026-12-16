@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { buildPeople, personPage, slugName } from '../src/people';
+import { buildPeople, mentionLine, personPage, slugName } from '../src/people';
 
 const TODAY = '2026-11-21';
 const FILES: Record<string, string> = {
@@ -104,5 +104,36 @@ describe('journal entries are not meetings', () => {
     expect(page.meetings.map((n) => n.title)).toEqual(['Kickoff']);
     expect(page.journals.map((n) => n.path)).toEqual(['journal/2026-11-25.md', 'journal/2026-11-24.md']);
     expect(page.notes).toEqual([]);
+  });
+});
+
+describe('mentionLine: the line that names a person', () => {
+  it('finds the field line in frontmatter, then the first @name in the text, and skips code', async () => {
+    const index = new VaultIndex(new MemoryStorage(FILES));
+    await index.scan();
+    const people = buildPeople(index, TODAY);
+    const is = (name: string): boolean => people.resolve(name) === 'dana';
+    // a people/attendees field names her on its own line
+    const kick = index.notes.get('meetings/Kickoff.md')!;
+    expect(mentionLine(kick, (n) => people.resolve(n) === 'pat')).toEqual({ line: 4, context: 'attendees: [dana, pat]' });
+    // an @name in the text, with that line as context, one-based
+    expect(mentionLine(index.notes.get('a.md')!, is)).toEqual({ line: 1, context: '- [ ] Send logos @dana due:2026-11-19' });
+    expect(mentionLine(index.notes.get('notes/Idea.md')!, is).line).toBe(1);
+    // the first line only; an alias counts
+    expect(mentionLine(index.notes.get('tasks/T.md')!, is)).toEqual({ line: 5, context: 'people: [Dana O]' });
+  });
+
+  it('does not take an @handle inside a code block', () => {
+    const index = new VaultIndex(new MemoryStorage({ 'c.md': 'Intro\n```\n@dana in code\n```\nReal @dana here\n' }));
+    return index.scan().then(() => {
+      const n = index.notes.get('c.md')!;
+      expect(mentionLine(n, (name) => slugName(name) === 'dana')).toEqual({ line: 5, context: 'Real @dana here' });
+    });
+  });
+
+  it('gives line 1 and no context for a note that does not name them', async () => {
+    const index = new VaultIndex(new MemoryStorage({ 'c.md': 'Nothing here\n' }));
+    await index.scan();
+    expect(mentionLine(index.notes.get('c.md')!, () => true)).toEqual({ line: 1, context: '' });
   });
 });

@@ -16,6 +16,8 @@ import * as notes from './notes';
 import * as notesClick from './notes-click';
 import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown } from './folder-tree';
 import * as palette from './palette';
+import { cardActions } from './person-card';
+import { currentNoteAsFrom, openPersonPage } from './person-nav';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
 import { install, installButton, listenForInstall } from './install';
@@ -529,6 +531,14 @@ app.addEventListener('focusout', (e) => {
 
 /* ---------- events ---------- */
 
+// The card on an @name sits outside the app's own click handling, so the app tells it what its buttons do.
+cardActions.person = (key, line) => void openPersonPage(key, currentNoteAsFrom(line));
+cardActions.note = (path) => void notes.openNote(path);
+cardActions.search = (q) => {
+  searchState.q = q;
+  void go('search');
+};
+
 app.addEventListener('click', (e) => {
   void (async () => {
     const target = e.target as HTMLElement;
@@ -543,10 +553,8 @@ app.addEventListener('click', (e) => {
     if (state.modal && (await newmenu.click(target))) return;
 
     const who = target.closest<HTMLElement>('[data-person]')?.dataset.person;
-    if (who && state.screen !== 'people') {
-      await loadScreen('people');
-      return screens.people?.openPerson(who);
-    }
+    if (who && state.screen !== 'people')
+      return openPersonPage(who, currentNoteAsFrom(Number(target.closest<HTMLElement>('[data-from-line]')?.dataset.fromLine) || undefined));
     const pj = target.closest<HTMLElement>('[data-open-project]')?.dataset.openProject;
     if (pj) return projectScreen.openProject(pj);
     const cp = target.closest<HTMLElement>('[data-copy]');

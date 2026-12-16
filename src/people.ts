@@ -168,6 +168,48 @@ export interface Naming {
   when: string;
 }
 
+/** The fields that name a person in frontmatter. */
+const NAMING_FIELDS = ['people', 'attendees', 'owner', 'assignee'];
+
+/**
+ * The first line of a note that names a person: the people, attendees, owner or assignee field, or an `@name` in the text
+ * (not in code). `is` says whether a name is that person. Line is 1-based, and 1 when the note names them nowhere on a line
+ * of its own; the context is that line, trimmed, or empty.
+ */
+export function mentionLine(n: Note, is: (name: string) => boolean): { line: number; context: string } {
+  const fields = NAMING_FIELDS;
+  const lines = n.text.split('\n');
+  let fmEnd = 0;
+  if ((lines[0] ?? '').replace(/\r$/, '') === '---') {
+    const e = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\r?$/.test(l));
+    if (e > 0) fmEnd = e;
+  }
+  let line = 0;
+  if (fmEnd) {
+    const named = fields.some((k) => listOf(n.frontmatter[k]).some(is));
+    if (named) {
+      const at = lines.findIndex(
+        (l, i) => i > 0 && i < fmEnd && new RegExp(`^(${fields.join('|')})\\s*:`, 'i').test(l) && fields.some((k) => listOf(n.frontmatter[k]).some(is)),
+      );
+      line = at >= 0 ? at + 1 : 0;
+    }
+  }
+  if (!line) {
+    let inFence = false;
+    for (let i = fmEnd ? fmEnd + 1 : 0; i < lines.length && !line; i++) {
+      const raw = (lines[i] ?? '').replace(/\r$/, '');
+      if (/^\s*(```|~~~)/.test(raw)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      for (const m of raw.matchAll(MENTION)) if (is(m[1] as string)) line = i + 1;
+    }
+  }
+  const context = line ? (lines[line - 1] ?? '').replace(/\r$/, '').trim().slice(0, 200) : '';
+  return { line: line || 1, context };
+}
+
 const namingCache = new WeakMap<VaultIndex, { version: number; byPath: Map<string, Naming[]> }>();
 
 /**
@@ -189,44 +231,15 @@ export function notesNaming(index: VaultIndex, path: string): Naming[] {
   const alias = aliasMap(index);
   const key = slugName(me.name);
   const is = (name: string): boolean => (alias.get(slugName(name)) ?? slugName(name)) === key;
-  const fields = ['people', 'attendees', 'owner', 'assignee'];
   const out: Naming[] = [];
   for (const n of index.notes.values()) {
     if (n.path === path) continue;
     if (!namesIn(n).some(is)) continue;
-    const lines = n.text.split('\n');
-    let fmEnd = 0;
-    if ((lines[0] ?? '').replace(/\r$/, '') === '---') {
-      const e = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\r?$/.test(l));
-      if (e > 0) fmEnd = e;
-    }
-    let line = 0;
-    if (fmEnd) {
-      const named = fields.some((k) => listOf(n.frontmatter[k]).some(is));
-      if (named) {
-        const at = lines.findIndex(
-          (l, i) => i > 0 && i < fmEnd && new RegExp(`^(${fields.join('|')})\\s*:`, 'i').test(l) && fields.some((k) => listOf(n.frontmatter[k]).some(is)),
-        );
-        line = at >= 0 ? at + 1 : 0;
-      }
-    }
-    if (!line) {
-      let inFence = false;
-      for (let i = fmEnd ? fmEnd + 1 : 0; i < lines.length && !line; i++) {
-        const raw = (lines[i] ?? '').replace(/\r$/, '');
-        if (/^\s*(```|~~~)/.test(raw)) {
-          inFence = !inFence;
-          continue;
-        }
-        if (inFence) continue;
-        for (const m of raw.matchAll(MENTION)) if (is(m[1] as string)) line = i + 1;
-      }
-    }
-    const context = line ? (lines[line - 1] ?? '').replace(/\r$/, '').trim().slice(0, 200) : '';
+    const { line, context } = mentionLine(n, is);
     out.push({
       path: n.path,
       title: n.title,
-      line: line || 1,
+      line,
       context,
       when: normalizeDate(n.frontmatter.date) ?? new Date(n.mtime).toISOString().slice(0, 10),
     });

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.100.0] - 2026-12-16
+
+### Added
+- **Click an `@name` in a note.** A small card shows who they are: open, waiting and overdue, whether they have a person note, and when they last turned up in a note, with **Open person**, **Open note** and **Search**. Esc closes it. You stay on the note until you choose, and nothing is written to the file.
+- **From a person back to the note.** A person's page opened from a note has **← Back to that note**, which puts the cursor on the line you clicked. The people in a note's Properties panel are links to their pages as well (underlined, with an arrow).
+- **Each mention shows its line.** On a person's page every note that names them now shows the line that does (a `people:` field or the `@name`) and its number, and opens at that line. The note you came from is marked. **‹ Back** on that note returns to the person.
+
 ## [2.99.0] - 2026-12-16
 
 ### Removed
