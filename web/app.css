@@ -590,6 +590,33 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .pstat span { font-size: 12px; color: var(--mute); }
 .pstat.late { border: 2px solid var(--late); }
 .pstat.late b { text-decoration: underline; }
+/* People: the grouped cards, the find bar and your own strip. Every colour comes from the tokens. */
+.ppl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.ppl-bar .inp { flex: 0 1 220px; min-width: 140px; }
+.ppl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ppl-hint { margin: 8px 0 0; }
+.ppl-you { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--soft); }
+.ppl-group { margin: 0 0 22px; }
+.ppl-group h3 { margin: 0 0 2px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+.ppl-group h3 .n { font-weight: 400; color: var(--mute); }
+.ppl-group > p { margin: 0 0 8px; }
+.ppl-grid { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+.ppl-card { margin: 0; }
+.ppl-card.late .ppl-btn { border-left: 4px solid var(--late); }
+.ppl-btn { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: left; background: var(--bg); color: inherit; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); cursor: pointer; }
+.ppl-btn:hover { border-color: var(--accent); }
+.ppl-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ppl-name { font-weight: 600; overflow-wrap: anywhere; }
+.ppl-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--fg); background: var(--soft); font-size: 12px; font-weight: 600; }
+.ppl-av.none { border-style: dashed; color: var(--mute); border-color: var(--mute); }
+.ppl-tasks { display: flex; flex-direction: column; gap: 4px; }
+.ppl-task { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ppl-tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppl-due { flex: none; color: var(--mute); }
+.ppl-due.late { color: var(--fg); font-weight: 600; text-decoration: underline; }
+.ppl-more, .ppl-none, .ppl-seen { font-size: 12px; color: var(--mute); }
+.people-t tbody tr[data-person] { cursor: pointer; }
+.people-t tbody tr[data-person]:hover { background: var(--soft); }
 
 /* ---------- project hub ---------- */
 .hubwrap { display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(230px, 270px); gap: 18px; align-items: start; }

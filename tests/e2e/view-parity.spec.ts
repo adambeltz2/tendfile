@@ -48,7 +48,7 @@ const views: { name: string; files?: Record<string, string>; path?: string; go: 
     name: 'People, person page',
     go: async (p) => {
       await nav(p, 'People').click();
-      await p.locator('.portfolio [data-person]').first().click();
+      await p.locator('.people [data-person]').first().click();
     },
   },
   {

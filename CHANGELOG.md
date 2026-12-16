@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.101.0] - 2026-12-16
+
+### Changed
+- **People opens as cards, grouped by what needs doing.** **Needs attention** (overdue, waiting on them, or open work and quiet for three weeks), **Active**, and **Everyone else**. Each card shows their initials, overdue, waiting and open chips, their two most pressing tasks with how late they are, and when they last turned up in a note. The whole card opens their page. Long groups show the first few and **Show N more**.
+- **Find a person, narrow by chip.** A find box and chips for All, With open work, Waiting on and No profile (with counts). **Cards | Table** switches to the sortable table, and the choice is remembered on this device. Whole rows in the table open the person too.
+- **Names read like names.** `@adam-beltz`, `@ken_moore` and `@sam` are listed as Adam Beltz, Ken Moore and Sam when nothing gives a better name (a person note's title always wins). Your notes are not changed.
+
+### Added
+- **This is me.** On a person's page, choose **This is me** and a **You** strip appears above the cards with your overdue, open and waiting work, **Open my page** and **Open my tasks** (the Tasks screen filtered to every spelling of your name). Kept on this device only; nothing is written to a note.
+
 ## [2.100.0] - 2026-12-16
 
 ### Added
