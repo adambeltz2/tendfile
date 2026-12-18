@@ -262,7 +262,7 @@ test.describe('vault health', () => {
     await page.getByRole('button', { name: /^Fix all 2/ }).click();
     await page.getByRole('button', { name: 'Apply all 2' }).click();
     await expect.poll(() => readFile(page, dir, 'a.md')).toBe('One [[pricing-research]] here.\n');
-    expect(await readFile(page, dir, 'b.md')).toBe('Two [[kickoff-call|call]] there.\n');
+    await expect.poll(() => readFile(page, dir, 'b.md')).toBe('Two [[kickoff-call|call]] there.\n'); // the files are written one after another
     expect(await readFile(page, dir, 'c.md')).toBe(C); // no close match: left alone
     await expect(page.locator('.res')).toHaveCount(1);
   });

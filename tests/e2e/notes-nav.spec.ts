@@ -355,7 +355,7 @@ test.describe('quick note', () => {
       .poll(() => readFileOrEmpty(page, dir, path), { timeout: 5000 })
       .toMatch(
         new RegExp(
-          `^---\\ntitle: "${stamp.slice(0, 10)} \\d\\d:\\d\\d"\\ncreated: ${stamp.slice(0, 10)}\\nproject:\\ntags: \\[\\]\\npeople: \\[\\]\\n---\\n\\nCalled Dana about the launch\\n$`,
+          `^---\\ntitle: "${stamp.slice(0, 10)} \\d\\d:\\d\\d"\\ntype:\\ncreated: ${stamp.slice(0, 10)}\\nproject:\\ntags: \\[\\]\\npeople: \\[\\]\\n---\\n\\nCalled Dana about the launch\\n$`,
         ),
       );
     await expect(page.locator('.ed-head .title')).toHaveValue(new RegExp('^' + stamp.slice(0, 10)));

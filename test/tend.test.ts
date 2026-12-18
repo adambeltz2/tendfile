@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { ConflictError } from '../src/storage';
-import { planTend, tendMany, tendNote, tendText } from '../src/tend';
+import { isUntended } from '../src/note-kind';
+import { parseNote } from '../src/parse';
+import { planTend, retypeText, tendMany, tendNote, tendText } from '../src/tend';
 
 async function setup(files: Record<string, string>) {
   const store = new MemoryStorage(files);
@@ -92,5 +94,37 @@ describe('tendNote and tendMany', () => {
     const { store, index } = await setup(FILES);
     await planTend(store, index, ['people/Ken.md'], { type: 'person' });
     expect(await store.read('people/Ken.md')).toBe(FILES['people/Ken.md']);
+  });
+});
+
+describe('saying what a note is from its Properties', () => {
+  const quick = '---\ntitle: "2026-12-18 10:00"\ntype:\ncreated: 2026-12-18\nproject:\ntags: []\npeople: []\n---\n\nBody\n';
+  const noteOf = (text: string) => parseNote('inbox/a.md', text, { mtime: 0, size: 0 });
+
+  it('a quick note has an empty type line, and is still untended until one is chosen', () => {
+    expect(isUntended(noteOf(quick))).toBe(true);
+    expect(noteOf(quick).type).toBeUndefined();
+    expect(isUntended(noteOf(retypeText(quick, 'note')))).toBe(false);
+  });
+
+  it('fills the empty type line in place and changes nothing else', () => {
+    expect(retypeText(quick, 'meeting')).toBe(quick.replace('type:\n', 'type: meeting\n'));
+  });
+
+  it('replaces a type that is already there, and keeps line endings', () => {
+    expect(retypeText('---\ntype: note\n---\nx', 'person')).toBe('---\ntype: person\n---\nx');
+    expect(retypeText('---\r\ntype: note\r\n---\r\nx', 'topic')).toBe('---\r\ntype: topic\r\n---\r\nx');
+  });
+
+  it('makes a task a real task note by adding a status when it has none, and keeps the one it has', () => {
+    const t = noteOf(retypeText(quick, 'task'));
+    expect(t.fileTask?.status).toBe('todo');
+    expect(retypeText('---\ntitle: A\nstatus: doing\n---\n', 'task')).toBe('---\ntitle: A\nstatus: doing\ntype: task\n---\n');
+  });
+
+  it('refuses anything that is not a plain word, and adds frontmatter to a note that has none', () => {
+    expect(retypeText(quick, 'a b: c')).toBe(quick);
+    expect(retypeText(quick, '')).toBe(quick);
+    expect(retypeText('Just text', 'note')).toBe('---\ntype: note\n---\nJust text');
   });
 });

@@ -1,5 +1,5 @@
 import type { VaultIndex } from './index';
-import { setFrontmatterField, setProjects, addFrontmatterListItem } from './frontmatter';
+import { frontmatterText, setFrontmatterField, setProjects, addFrontmatterListItem } from './frontmatter';
 import { fieldOf, listOf } from './fields';
 import type { VaultStorage } from './storage';
 import type { ChangeResult } from './writeback';
@@ -14,6 +14,19 @@ export interface TendOptions {
   type?: string;
   project?: string;
   tags?: string[];
+}
+
+/**
+ * The note's text after saying what it is from its Properties: `type:` is written (replacing the one it has, or filling the
+ * empty one), and a task also gets `status: todo` when it has none, since a task note needs both. Nothing else changes.
+ * A value that is not a plain word is refused (the text comes back as it was).
+ */
+export function retypeText(text: string, type: string): string {
+  const t = type.trim().toLowerCase();
+  if (!/^[a-z][a-z0-9-]*$/.test(t)) return text;
+  let next = setFrontmatterField(text, 'type', t);
+  if (t === 'task' && !/^status\s*:/m.test(frontmatterText(next) ?? '')) next = setFrontmatterField(next, 'status', 'todo');
+  return next;
 }
 
 /** The text of one note after tending, worked out from its text and written nowhere. */

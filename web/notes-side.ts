@@ -63,6 +63,16 @@ function meetingRows(n: Note): string[] {
   ];
 }
 
+/** The kinds a note can be said to be: the same list the Inbox offers. */
+const NOTE_TYPES: [string, string][] = [
+  ['note', 'Note'],
+  ['person', 'Person'],
+  ['meeting', 'Meeting'],
+  ['topic', 'Topic'],
+  ['task', 'Task'],
+  ['journal', 'Journal'],
+];
+
 function propsHtml(): string {
   const h = notes.handle;
   if (!h || !notes.path) return '';
@@ -82,6 +92,14 @@ function propsHtml(): string {
   if (n.frontmatterError)
     out += `<div class="notice err small">The frontmatter has a problem: ${esc(n.frontmatterError)}${n.frontmatterFixLines?.length ? `<div class="row-gap"><button class="btn small primary" data-act="fix-colon">Add the missing space${n.frontmatterFixLines.length > 1 ? 's' : ''}</button></div>` : ''}</div>`;
   const rows: string[] = [];
+  // What the note is. Empty means it has not been said yet (it waits in the Inbox); any note can be changed from here.
+  const curType = typeof fm.type === 'string' ? fm.type.trim().toLowerCase() : '';
+  const knownTypes = NOTE_TYPES.map(([v]) => v);
+  const typeOpts =
+    (curType ? '' : '<option value="" selected>Not set</option>') +
+    (curType && !knownTypes.includes(curType) ? `<option value="${esc(curType)}" selected>${esc(curType)}</option>` : '') +
+    NOTE_TYPES.map(([v, l]) => `<option value="${v}"${v === curType ? ' selected' : ''}>${l}</option>`).join('');
+  rows.push(`<dt><label for="prop-type">type</label></dt><dd><select id="prop-type" class="inp">${typeOpts}</select></dd>`);
   const hasStatus = fm.status !== undefined;
   const hasDue = fm.due !== undefined;
   if (hasStatus) {

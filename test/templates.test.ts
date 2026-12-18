@@ -234,7 +234,7 @@ describe('Quick note', () => {
     expect(t.prompts).toEqual([]);
     const r = renderTemplate(t, { time: '14:35', timefile: '1435' }, '2026-11-21');
     expect(r.path).toBe('inbox/2026-11-21 1435.md');
-    expect(r.content).toBe('---\ntitle: "2026-11-21 14:35"\ncreated: 2026-11-21\nproject:\ntags: []\npeople: []\n---\n\n\n');
+    expect(r.content).toBe('---\ntitle: "2026-11-21 14:35"\ntype:\ncreated: 2026-11-21\nproject:\ntags: []\npeople: []\n---\n\n\n');
     expect(r.cursor).toBe(r.content.length - 1);
     expect(clock(new Date(2026, 10, 21, 9, 5))).toBe('09:05');
     expect(clock(new Date(2026, 10, 21, 9, 5), true)).toBe('0905');
