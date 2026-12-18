@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.106.0] - 2026-12-18
+
+### Added
+- **`start:` and `waiting:` dates on a task line are chips.** `start:2026-11-25` (also todo.txt's `t:`, Obsidian Tasks' 🛫 and Dataview's `[start:: …]`) and `waiting:2026-12-08` now draw as dashed chips in the editor, the same quiet style as the added date. Only checkbox lines get them, and the file is not touched.
+
 ## [2.105.1] - 2026-12-18
 
 ### Fixed

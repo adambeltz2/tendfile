@@ -316,17 +316,21 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
       items.push(mark('cm-chip cm-status').range(base + s, base + e));
     });
   }
-  // The day a task was added, in any of the three ways it is read (`created:2026-11-21`, Obsidian Tasks' ➕ date, Dataview's [created:: date]).
+  // The quieter dates of a task: when it was added (`created:2026-11-21`, Obsidian Tasks' ➕, Dataview's [created:: …]), when it
+  // becomes relevant (`start:`, todo.txt's `t:`, 🛫, [start:: …]) and the day it began waiting (`waiting:`). Each is a dashed chip.
   if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
-    scan(/(^|\s)(created:\s?\d{4}-\d{2}-\d{2})(?![\w-])/gi, (_m, s, e) => {
-      items.push(mark('cm-chip cm-created').range(base + s, base + e));
-    });
-    scan(/(➕\s*\d{4}-\d{2}-\d{2})(?![\w-])/g, (_m, s, e) => {
-      items.push(mark('cm-chip cm-created').range(base + s, base + e));
-    });
-    scan(/(\[created::\s*\d{4}-\d{2}-\d{2}\])/gi, (_m, s, e) => {
-      items.push(mark('cm-chip cm-created').range(base + s, base + e));
-    });
+    const D = String.raw`\d{4}-\d{2}-\d{2}`;
+    const quiet: [string, RegExp][] = [
+      ['cm-created', new RegExp(String.raw`(^|\s)(created:\s?${D})(?![\w-])`, 'gi')],
+      ['cm-created', new RegExp(String.raw`(➕\s*${D})(?![\w-])`, 'g')],
+      ['cm-created', new RegExp(String.raw`(\[created::\s*${D}\])`, 'gi')],
+      ['cm-start', new RegExp(String.raw`(^|\s)(start:\s?${D})(?![\w-])`, 'gi')],
+      ['cm-start', new RegExp(String.raw`(^|\s)(t:${D})(?![\w-])`, 'g')],
+      ['cm-start', new RegExp(String.raw`(🛫\s*${D})(?![\w-])`, 'g')],
+      ['cm-start', new RegExp(String.raw`(\[start::\s*${D}\])`, 'gi')],
+      ['cm-waiting', new RegExp(String.raw`(^|\s)(waiting:\s?${D})(?![\w-])`, 'gi')],
+    ];
+    for (const [cls, re] of quiet) scan(re, (_m, s, e) => items.push(mark(`cm-chip ${cls}`).range(base + s, base + e)));
   }
   // `+website` on a checkbox line is the project it belongs to.
   if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
