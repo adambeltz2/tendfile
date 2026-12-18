@@ -7,6 +7,7 @@ import { merge3 } from '../src/merge';
 import { freePath } from '../src/templates';
 import { bestLinkTarget } from '../src/fixes';
 import { addFrontmatterListItem, setFrontmatterField, setProjects, titleFrontmatter } from '../src/frontmatter';
+import { retypeText } from '../src/tend';
 import { kindIcon } from './kind-icon';
 import { hooks as treeHooks, treeHtml } from './folder-tree';
 import { pinnedNotes as pinned } from '../src/pins';
@@ -840,6 +841,14 @@ export function change(e: Event): boolean {
   }
   if (t.id === 'note-title') {
     commitTitle(t as HTMLInputElement);
+    return true;
+  }
+  if (t.id === 'prop-type') {
+    const h = notes.handle;
+    if (h && t.value) {
+      h.applyText(retypeText(h.getText(), t.value));
+      refreshSide();
+    }
     return true;
   }
   if (t.id === 'prop-status') {

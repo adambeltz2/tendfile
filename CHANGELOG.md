@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.105.0] - 2026-12-18
+
+### Added
+- **Say what a note is from its Properties.** Every note has a **type** row at the top of its Properties panel (Note, Person, Meeting, Topic, Task, Journal). **Not set** means the note has no type yet and waits in the Inbox. Choosing one writes only the `type:` line; Task also adds `status: todo` if there is none, so the note appears in Tasks. A type the list does not know (`recipe`) is kept and shown, and any note can be changed.
+- **A new Quick note has an empty `type:` line**, so there is a visible place to fill in later. It is still untended until you choose, so it still waits in the Inbox.
+
 ## [2.104.0] - 2026-12-16
 
 ### Changed

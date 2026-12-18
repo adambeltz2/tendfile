@@ -132,11 +132,12 @@ export const BUILT_IN: Template[] = [
   },
   {
     name: 'Quick note',
-    description: 'No questions: named with the date and time, ready to type. It waits in the Inbox until you say what it is.',
+    description:
+      'No questions: named with the date and time, ready to type. Its type is left empty, so it waits in the Inbox until you say what it is (in the Inbox, or the type in Properties).',
     folder: 'inbox',
     filename: '{{date}} {{timefile}}',
     prompts: [],
-    fm: 'title: "{{date}} {{time}}"\ncreated: {{date}}\nproject:\ntags: []\npeople: []',
+    fm: 'title: "{{date}} {{time}}"\ntype:\ncreated: {{date}}\nproject:\ntags: []\npeople: []',
     body: '\n{{cursor}}\n',
     source: 'built-in',
   },
