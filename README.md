@@ -62,13 +62,14 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 | **Project board**: the same tasks by status columns | ![Project board](docs/screenshots/project-board.png) |
 | **Calendar, agenda**: journals, notes and tasks in one list, with a switch for each kind | ![Calendar agenda](docs/screenshots/calendar-agenda.png) |
 | **Calendar, month** (where it opens): the same, by day; tasks run from start to due, and a task can be dragged to reschedule | ![Calendar](docs/screenshots/calendar.png) |
-| **Notes**: a live editor with X-ray, a properties panel, history and focus mode | ![Notes](docs/screenshots/notes.png) |
+| **Notes**: a live editor with X-ray, a properties panel (including what the note is: Note, Person, Meeting, Topic, Task or Journal), history and focus mode, and an address for every note so Back and bookmarks work | ![Notes](docs/screenshots/notes.png) |
 | **Notes home**: pinned, modified today, recent and folders | ![Notes home](docs/screenshots/notes-home.png) |
 | **⋯ More menu**: move, rename, duplicate, pin, delete | ![More menu](docs/screenshots/notes-menu.png) |
 | **Move**: a preview of the links it fixes, then Undo | ![Move](docs/screenshots/move.png) |
 | **Go to…**: the command palette | ![Palette](docs/screenshots/palette.png) |
 | **Search**: operators, plus `modified:today` and other date chips | ![Search](docs/screenshots/search.png) |
 | **Explore** (a switch inside Search): related notes and a neighbourhood graph | ![Explore](docs/screenshots/explore.png) |
+| **People** (⋯ menu): cards grouped by what needs doing, with overdue, waiting and open chips, their most pressing tasks and when they last turned up; a Table switch keeps the sortable columns | ![People](docs/screenshots/people.png) |
 | **Dark mode**: Light, Dark or Auto on every screen | ![Dark mode](docs/screenshots/today-dark.png) |
 | **Palettes**: Greyscale, Ocean, Forest, Clay or Plum, each with a light and a dark set, chosen next to Light, Dark and Auto | ![Palettes](docs/screenshots/palettes.png) |
 

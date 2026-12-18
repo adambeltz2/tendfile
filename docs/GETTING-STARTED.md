@@ -39,7 +39,7 @@ A task can be a line inside a note or a note of its own; both show up in the sam
 
 - **Go to…** (top bar) jumps to any note, task or screen by typing a few letters.
 - **Home**: what needs you today. **Tasks**: every task in every project. **Projects**: one page per project. **Notes**: the editor, with all your notes in a list. **Calendar** (the icon in the header): journals, notes and tasks by day. **Search** (the magnifier icon): words, plus filters like `tag:launch` or `due:today`.
-- The header has five places (**Home**, **Inbox**, **Tasks**, **Projects**, **Notes**), a **Search** icon, a **Calendar** icon, **Go to…** and **+ New**. The **⋯** menu (the **More** tab on a phone) holds Journal, People, Explore connections (the graph of linked notes), Vault health, the cheat sheet, Check for changes, Change folder or service, and the Light | Dark | Auto switch.
+- The header has five places (**Home**, **Inbox**, **Tasks**, **Projects**, **Notes**), a **Search** icon, a **Calendar** icon, **Go to…** and **+ New**. The **⋯** menu (the **More** tab on a phone) holds People, Topics, Explore connections (the graph of linked notes), Vault health, the cheat sheet, Check for changes, Change folder or service, and the Light | Dark | Auto switch.
 - The cheat sheet of keys and search filters is in the **⋯** menu. **What is new** in the footer lists changes by version.
 - On a phone the header becomes a bar at the bottom, and the filters open as a panel from the left.
 

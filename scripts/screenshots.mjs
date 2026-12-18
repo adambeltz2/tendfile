@@ -95,6 +95,9 @@ await page
 await page.locator('#explore-list button').first().click(); // a well connected note, so the related notes and the graph show
 await page.locator('.graph').waitFor();
 await shot(page, 'explore');
+await nav(page, 'People');
+await page.locator('.people [data-person]').first().waitFor();
+await shot(page, 'people');
 // The theme switch is in the header's ⋯ menu; it stays open while a choice is made.
 await page.locator('.hdr-menu-wrap > button').click();
 await page.getByRole('group', { name: 'Color theme' }).getByRole('button', { name: 'Dark' }).click();
