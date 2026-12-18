@@ -85,6 +85,15 @@ test.describe('the Inbox', () => {
     expect(await readFile(page, dir, 'inbox/plain.md')).toBe('---\ntype: note\n---\nA loose thought');
   });
 
+  test('It is a: Task on an untended note writes the status too, so Tasks lists it', async ({ page }) => {
+    const dir = await openInbox(page);
+    const c = card(page, 'plain');
+    await c.locator('select[data-inbox-type]').selectOption('task');
+    await c.getByRole('button', { name: 'File' }).click();
+    await expect(card(page, 'plain')).toHaveCount(0);
+    expect(await readFile(page, dir, 'inbox/plain.md')).toBe('---\ntype: task\nstatus: todo\n---\nA loose thought');
+  });
+
   test('Do it sets a due date on a task and takes it out; Not now puts it off with a start date', async ({ page }) => {
     const dir = await openInbox(page);
     await card(page, 'Buy bulbs').getByRole('button', { name: 'Tomorrow' }).first().click();

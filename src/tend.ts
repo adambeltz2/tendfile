@@ -10,7 +10,7 @@ import type { ChangeResult } from './writeback';
  * way to pick many notes; once a note says what it is, the folder is irrelevant.
  */
 export interface TendOptions {
-  /** A `type:` value. Written only for notes that have none, so tending never overwrites what a note already says. */
+  /** A `type:` value. Written only for notes that have none, so tending never overwrites what a note already says. `task` also adds `status: todo` when there is none. */
   type?: string;
   project?: string;
   tags?: string[];
@@ -33,7 +33,11 @@ export function retypeText(text: string, type: string): string {
 export function tendText(text: string, opts: TendOptions, existing: { type?: string; projects: string[] }): { changed: boolean; next: string } {
   let next = text;
   const type = (opts.type ?? '').trim().toLowerCase();
-  if (type && /^[a-z][a-z0-9-]*$/.test(type) && !(existing.type ?? '').trim()) next = setFrontmatterField(next, 'type', type);
+  if (type && /^[a-z][a-z0-9-]*$/.test(type) && !(existing.type ?? '').trim()) {
+    next = setFrontmatterField(next, 'type', type);
+    // A task note needs a status as well as the type, or Tasks would still not list it.
+    if (type === 'task' && !/^status\s*:/m.test(frontmatterText(next) ?? '')) next = setFrontmatterField(next, 'status', 'todo');
+  }
   if (opts.project && !existing.projects.some((x) => x.toLowerCase() === opts.project?.toLowerCase()))
     next = setProjects(next, [...existing.projects, opts.project]);
   for (const t of opts.tags ?? []) {
