@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.105.1] - 2026-12-18
+
+### Fixed
+- **The Inbox's "It is a: Task" now writes `status: todo` as well as `type: task`**, for one note or many (Tend N…), unless the note already has a status. Before, the note was typed but still did not reach Tasks.
+
 ## [2.105.0] - 2026-12-18
 
 ### Added

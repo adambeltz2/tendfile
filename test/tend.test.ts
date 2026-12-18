@@ -30,6 +30,13 @@ describe('tendText', () => {
     expect(tendText('body', { type: 'two words' }, { projects: [] }).changed).toBe(false);
   });
 
+  it('tending as a task also writes status: todo, but never over a status the note has', () => {
+    expect(tendText('# Call\n', { type: 'task' }, { projects: [] }).next).toBe('---\ntype: task\nstatus: todo\n---\n# Call\n');
+    const had = '---\nstatus: doing\n---\nbody\n';
+    expect(tendText(had, { type: 'task' }, { projects: [] }).next).toBe('---\nstatus: doing\ntype: task\n---\nbody\n');
+    expect(tendText('x', { type: 'note' }, { projects: [] }).next).not.toContain('status');
+  });
+
   it('names a project once, whatever the capitals', () => {
     const once = tendText('body', { project: 'site' }, { projects: [] });
     expect(once.next).toBe('---\nproject: site\n---\nbody');
@@ -52,6 +59,12 @@ describe('tendNote and tendMany', () => {
     expect(await store.read('meetings/Sync.md')).toBe(FILES['meetings/Sync.md']);
     expect((await store.list()).map((f) => f.path).sort()).toEqual(Object.keys(FILES).sort());
     expect(index.notes.get('people/Ken.md')!.type).toBe('person');
+  });
+
+  it('a note tended as a task is listed in the tasks, not only typed', async () => {
+    const { store, index } = await setup({ 'loose.md': '# Call Dana\n' });
+    await tendNote(store, index, 'loose.md', { type: 'task' });
+    expect(index.tasks().map((t) => t.path)).toEqual(['loose.md']);
   });
 
   it('is guarded by the modified time and refuses a file that changed after it was read', async () => {
