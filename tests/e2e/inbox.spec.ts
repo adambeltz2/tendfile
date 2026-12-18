@@ -90,8 +90,8 @@ test.describe('the Inbox', () => {
     const c = card(page, 'plain');
     await c.locator('select[data-inbox-type]').selectOption('task');
     await c.getByRole('button', { name: 'File' }).click();
-    await expect(card(page, 'plain')).toHaveCount(0);
-    expect(await readFile(page, dir, 'inbox/plain.md')).toBe('---\ntype: task\nstatus: todo\n---\nA loose thought');
+    // It is a task note now, with no project, date or tags, so it stays in the Inbox as a task to place.
+    await expect.poll(() => readFile(page, dir, 'inbox/plain.md')).toBe('---\ntype: task\nstatus: todo\n---\nA loose thought');
   });
 
   test('Do it sets a due date on a task and takes it out; Not now puts it off with a start date', async ({ page }) => {
