@@ -1327,3 +1327,14 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .pc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .projchip .pname { color: var(--accent); text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; }
 .projchip .pname:hover, .projchip .pname:focus-visible { color: var(--fg); }
+
+/* ---------- the keyboard bar on a phone: one-tap writing shortcuts above the soft keyboard ---------- */
+.kbd-bar { position: fixed; left: 0; right: 0; bottom: var(--kb-covered, 0px); z-index: 36; background: var(--bg); border-top: 2px solid var(--fg); padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)); }
+.kbd-bar[hidden], .kb-row[hidden] { display: none; }
+.kb-row { display: flex; gap: 4px; }
+.kb-b { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; font: inherit; font-size: 16px; color: var(--fg); background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.kb-b.kb-wide { flex: 1.8 1 0; font-weight: 600; }
+.kb-b:active { background: var(--accent); color: var(--on-accent); }
+.kb-due .kb-b { font-size: 14px; }
+.kb-date { flex: 1.6 1 0; min-width: 0; min-height: 44px; font: inherit; font-size: 14px; color: var(--fg); background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); padding: 0 4px; }
+html[data-kbbar] body { padding-bottom: 56px; }

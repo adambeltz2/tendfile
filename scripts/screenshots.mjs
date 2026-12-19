@@ -126,4 +126,25 @@ await shot(page, 'phone-filters');
 await page.locator('.fpane .ff').getByRole('button').click();
 await page.locator('li.task .t').first().click();
 await shot(page, 'phone-sheet');
+await page.context().close();
+
+// The keyboard bar shows for a touch screen while the soft keyboard is up; a screenshot cannot raise one, so the flag the app sets is set here.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage();
+  await p.goto(BASE);
+  await p.getByRole('button', { name: 'Try the sample vault' }).click();
+  await p.locator('.wrap').waitFor();
+  await p
+    .locator('.tabbar')
+    .getByRole('button', { name: /^Notes/ })
+    .click();
+  await p.locator('.note-item', { hasText: 'Kickoff' }).first().click();
+  await p.locator('.cm-content').waitFor();
+  await p.locator('.cm-content').focus();
+  await p.evaluate(() => document.documentElement.setAttribute('data-kb', ''));
+  await p.locator('.kbd-bar').waitFor();
+  await shot(p, 'phone-keyboard-bar');
+  await ctx.close();
+}
 await browser.close();
