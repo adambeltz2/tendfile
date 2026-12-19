@@ -346,7 +346,7 @@ export function html(): string {
   h += section(
     'shortcuts',
     'Quick keys and menus',
-    '<p>On a phone, use <b>Go to…</b> in the header and the <b>⋯ More</b> menu on a note. Pin a note to keep it at the top of the list (it writes <code>pinned: true</code>). Moving a note updates the links that would break and offers Undo.</p><div class="table-wrap"><table><tbody>' +
+    '<p>On a phone, a row of buttons above the keyboard writes a task for you: <b>☐ Task</b> (a checkbox on the line), <b>Due</b> (a day), indent and outdent, <b>#</b>, <b>@</b> and Undo. Use <b>Go to…</b> in the header and the <b>⋯ More</b> menu on a note. Pin a note to keep it at the top of the list (it writes <code>pinned: true</code>). Moving a note updates the links that would break and offers Undo.</p><div class="table-wrap"><table><tbody>' +
       SHORTCUTS.map(([k, d]) => `<tr><td class="mono small">${esc(k)}</td><td>${esc(d)}</td></tr>`).join('') +
       '</tbody></table></div>',
   );

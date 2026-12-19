@@ -369,6 +369,8 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
     notes.missingLink = undefined;
     // CodeMirror is loaded on first use, so the app opens without it.
     const { createEditor } = await import('./editor');
+    // On a touch screen the keyboard bar (a task box, a due day, indent, tag, person) sits above the soft keyboard.
+    if (window.matchMedia('(pointer: coarse)').matches) void import('./kbd-bar').then((m) => m.installKeyboardBar(today));
     if (seq !== loadSeq) return 'ok';
     notes.handle = createEditor({
       text: raw,

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.0] - 2026-12-19
+
+### Added
+- **A keyboard bar for writing on a phone.** On a touch screen, while the keyboard is up and the cursor is in a note, a row of one-tap buttons sits above the keyboard: **☐ Task** (make the line a task, or take the box off), **Due** (Today, Tomorrow, next Monday, +1 week or a date, written as `due:YYYY-MM-DD`), indent and outdent, **#**, **@** (open the tag and people suggestions) and Undo. A task no longer needs a trip to the symbol keys. Each button is one ordinary editor change, so Undo takes it back; the front matter is left alone; a mouse never shows the bar.
+
 ## [2.106.0] - 2026-12-18
 
 ### Added

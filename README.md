@@ -73,9 +73,9 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 | **Dark mode**: Light, Dark or Auto on every screen | ![Dark mode](docs/screenshots/today-dark.png) |
 | **Palettes**: Greyscale, Ocean, Forest, Clay or Plum, each with a light and a dark set, chosen next to Light, Dark and Auto | ![Palettes](docs/screenshots/palettes.png) |
 
-**On a phone** (installable, works offline): Home, then Tasks with its filters flyout, then a task's sheet.
+**On a phone** (installable, works offline): Home, then Tasks with its filters flyout, a task's sheet, and a note with the keyboard bar (a task box, a due day, indent, tag, person and undo, one tap each, above the keyboard).
 
-<img src="docs/screenshots/phone-today.png" alt="Home on a phone" width="200"> <img src="docs/screenshots/phone-tasks.png" alt="Tasks on a phone" width="200"> <img src="docs/screenshots/phone-filters.png" alt="The filters flyout on a phone" width="200"> <img src="docs/screenshots/phone-sheet.png" alt="A task's sheet on a phone" width="200">
+<img src="docs/screenshots/phone-today.png" alt="Home on a phone" width="200"> <img src="docs/screenshots/phone-tasks.png" alt="Tasks on a phone" width="200"> <img src="docs/screenshots/phone-filters.png" alt="The filters flyout on a phone" width="200"> <img src="docs/screenshots/phone-sheet.png" alt="A task's sheet on a phone" width="200"> <img src="docs/screenshots/phone-keyboard-bar.png" alt="A note on a phone with the keyboard bar above the keyboard" width="200">
 
 ## Highlights
 

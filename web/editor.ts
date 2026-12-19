@@ -482,6 +482,17 @@ const normalizeMarkers = EditorState.transactionFilter.of((tr) => {
 
 /* ---------- date chip menu ---------- */
 
+/** The quick days offered for a due date: today, tomorrow, next Monday and a week on, as [label, YYYY-MM-DD]. */
+export function dueChoices(t: string): [string, string][] {
+  const dow = new Date(`${t}T00:00:00Z`).getUTCDay();
+  return [
+    ['Today', t],
+    ['Tomorrow', addDays(t, 1)],
+    ['Next Monday', addDays(t, (8 - dow) % 7 || 7)],
+    ['In a week', addDays(t, 7)],
+  ];
+}
+
 function openDateMenu(view: EditorView, chip: HTMLElement, today: () => string): void {
   document.querySelector('.date-menu')?.remove();
   const pos = view.posAtDOM(chip);
@@ -494,15 +505,7 @@ function openDateMenu(view: EditorView, chip: HTMLElement, today: () => string):
   }
   if (!found) return;
   const range = found;
-  const t = today();
-  const dow = new Date(`${t}T00:00:00Z`).getUTCDay();
-  const nextMon = addDays(t, (8 - dow) % 7 || 7);
-  const options: [string, string][] = [
-    ['Today', t],
-    ['Tomorrow', addDays(t, 1)],
-    ['Next Monday', nextMon],
-    ['In a week', addDays(t, 7)],
-  ];
+  const options = dueChoices(today());
   const menu = document.createElement('div');
   menu.className = 'date-menu';
   menu.setAttribute('role', 'menu');
@@ -787,13 +790,13 @@ function toggleMark(view: EditorView, mark: '**' | '*'): boolean {
 }
 
 /** Whether the cursor is on a bullet, numbered or task line, where Tab and Shift+Tab change the nesting. */
-function onListLine(view: EditorView): boolean {
+export function onListLine(view: EditorView): boolean {
   const line = view.state.doc.lineAt(view.state.selection.main.head).text;
   return /^\s*(?:[-*+]|\d+[.)])\s/.test(line);
 }
 
 /** Nest or un-nest the list item under the cursor, then put the numbers of its numbered list back in order. */
-function nest(view: EditorView, change: (v: EditorView) => boolean): boolean {
+export function nest(view: EditorView, change: (v: EditorView) => boolean): boolean {
   if (!change(view)) return false;
   const doc = view.state.doc;
   const lines = doc.toString().split(view.state.lineBreak);
@@ -879,6 +882,8 @@ export function createEditor(o: {
       }),
       EditorView.contentAttributes.of({ 'aria-label': 'Note text', spellcheck: 'true' }),
       normalizeMarkers,
+      // The keyboard bar on a phone covers the foot of the screen: keep the cursor above it.
+      EditorView.scrollMargins.of(() => ({ bottom: document.documentElement.hasAttribute('data-kbbar') ? 56 : 0 })),
       ...(o.suggest
         ? [
             autocompletion({ override: [suggestSource(o.suggest, o.today)], icons: false, maxRenderedOptions: 40 }),
