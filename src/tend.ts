@@ -14,6 +14,8 @@ export interface TendOptions {
   type?: string;
   project?: string;
   tags?: string[];
+  /** Names added to `people:` (written as given, never twice). */
+  people?: string[];
 }
 
 /**
@@ -43,6 +45,10 @@ export function tendText(text: string, opts: TendOptions, existing: { type?: str
   for (const t of opts.tags ?? []) {
     const tag = t.replace(/^#/, '').trim().replace(/\s+/g, '-');
     if (tag) next = addFrontmatterListItem(next, 'tags', tag);
+  }
+  for (const p of opts.people ?? []) {
+    const name = p.replace(/^@/, '').trim();
+    if (name) next = addFrontmatterListItem(next, 'people', name);
   }
   return { changed: next !== text, next };
 }
