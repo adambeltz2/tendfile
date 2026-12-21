@@ -95,6 +95,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 - [Principles and interface design](docs/DESIGN.md): what the app will not do and why.
 - [Connecting Dropbox](docs/DROPBOX.md): setup for your own app key.
 - [Google Drive](docs/GOOGLE-DRIVE.md): why it is not built yet, and the choices.
+- [Importing notes](docs/IMPORT.md): bring in a pile of markdown (from SilverBullet, say), with Claude Code deciding the type, project, tags and folder for each.
 - [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [BACKLOG.md](BACKLOG.md), and `CLAUDE.md` for the engineering conventions.
 
 ## Develop and run it locally

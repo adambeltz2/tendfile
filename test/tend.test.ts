@@ -37,6 +37,12 @@ describe('tendText', () => {
     expect(tendText('x', { type: 'note' }, { projects: [] }).next).not.toContain('status');
   });
 
+  it('adds people to the people list, once each, without the @', () => {
+    const once = tendText('body\n', { people: ['@dana', 'ken'] }, { projects: [] });
+    expect(once.next).toBe('---\npeople: [dana, ken]\n---\nbody\n');
+    expect(tendText(once.next, { people: ['Dana'] }, { projects: [] }).changed).toBe(false);
+  });
+
   it('names a project once, whatever the capitals', () => {
     const once = tendText('body', { project: 'site' }, { projects: [] });
     expect(once.next).toBe('---\nproject: site\n---\nbody');
