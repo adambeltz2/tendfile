@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adambeltz2.github.io/tendfile/sitemap.xml

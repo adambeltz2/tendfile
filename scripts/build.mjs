@@ -44,7 +44,7 @@ await build({
   logLevel: 'info',
 });
 
-for (const f of ['index.html', 'theme.js', 'app.css', 'manifest.json']) copyFileSync(join(root, 'web', f), join(root, 'dist', f));
+for (const f of ['index.html', 'theme.js', 'app.css', 'manifest.json', 'robots.txt', 'sitemap.xml']) copyFileSync(join(root, 'web', f), join(root, 'dist', f));
 cpSync(join(root, 'web', 'icons'), join(root, 'dist', 'icons'), { recursive: true });
 
 // The service worker's cache name carries the app version, so each release replaces the old cache.

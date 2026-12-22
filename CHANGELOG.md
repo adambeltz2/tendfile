@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.1] - 2026-12-22
+
+### Changed
+- **The site is easier to find.** The page has a descriptive title and description, a canonical address, preview tags for shared links, a short readable introduction that search engines can read before the app loads, a `robots.txt` and a `sitemap.xml`. Nothing changes in the app itself.
+
 ## [2.107.0] - 2026-12-19
 
 ### Added
