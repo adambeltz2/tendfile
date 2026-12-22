@@ -2,11 +2,12 @@
 //   npx tsx scripts/import-tool.ts taxonomy <vault> <staging-folder> [--out taxonomy.md]
 //   npx tsx scripts/import-tool.ts template <vault> <staging-folder> [--out manifest.json]
 //   npx tsx scripts/import-tool.ts check    <vault> <staging-folder> <manifest.json>
-//   npx tsx scripts/import-tool.ts apply    <vault> <staging-folder> <manifest.json> [--write] [--limit 50] [--include-low]
+//   npx tsx scripts/import-tool.ts apply    <vault> <staging-folder> <manifest.json> [--write] [--limit 50] [--include-low] [--no-attachments]
 // See docs/IMPORT.md.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { VaultIndex } from '../src/index';
+import { unreferencedFiles } from '../src/import-attachments';
 import { HideFolder, applyEntries, checkEntries, manifestTemplate, notesIn, parseManifest, taxonomyReport } from '../src/import-manifest';
 import { NodeStorage } from '../src/node-storage';
 
@@ -62,7 +63,7 @@ if (command === 'taxonomy') {
   } catch (e) {
     fail(e instanceof Error ? e.message : String(e));
   }
-  const rows = await checkEntries(storage, index, before, entries);
+  const rows = await checkEntries(storage, index, before, entries, flag('no-attachments') ? undefined : staging);
   const left = staged.filter((p) => !entries.some((e) => e.path === p));
   let blocked = 0;
   const fresh = new Map<string, Set<string>>();
@@ -75,6 +76,7 @@ if (command === 'taxonomy') {
       lines.push(
         `  writes: ${[e.type && `type: ${e.type}`, e.project && `project: ${e.project}`, e.tags?.length && `tags: ${e.tags.join(', ')}`, e.people?.length && `people: ${e.people.join(', ')}`].filter(Boolean).join('; ')}`,
       );
+    if (r.attachments?.copy) lines.push(`  copies ${r.attachments.copy} file${r.attachments.copy === 1 ? '' : 's'} to _attachments/`);
     if (r.move) lines.push(`  moves to ${r.move.to}${r.move.links ? ` (rewrites ${r.move.links} link line${r.move.links === 1 ? '' : 's'})` : ''}`);
     if (r.problems.length) blocked++;
     for (const t of r.newTerms) fresh.set(t.kind, (fresh.get(t.kind) ?? new Set()).add(t.name));
@@ -84,6 +86,11 @@ if (command === 'taxonomy') {
   for (const [kind, names] of fresh) console.log(`New ${kind}s the vault does not use yet (approve or change): ${[...names].sort().join(', ')}`);
   if (left.length)
     console.log(`${left.length} note${left.length === 1 ? '' : 's'} in ${staging}/ are not in the manifest, for example ${left.slice(0, 3).join(', ')}`);
+  const loose = flag('no-attachments') ? [] : unreferencedFiles(index, staging, staged);
+  if (loose.length)
+    console.log(
+      `${loose.length} file${loose.length === 1 ? '' : 's'} in ${staging}/ ${loose.length === 1 ? 'is' : 'are'} not used by any note and would be left behind, for example ${loose.slice(0, 3).join(', ')}`,
+    );
   console.log(`${rows.length} rows, ${rows.length - blocked} ready, ${blocked} blocked.`);
 
   if (command === 'apply') {
@@ -96,7 +103,12 @@ if (command === 'taxonomy') {
         );
       }
       const limit = option('limit');
-      const report = await applyEntries(storage, index, entries, { includeLow: flag('include-low'), limit: limit ? Number(limit) : undefined });
+      const report = await applyEntries(storage, index, entries, {
+        includeLow: flag('include-low'),
+        staging,
+        attachments: !flag('no-attachments'),
+        limit: limit ? Number(limit) : undefined,
+      });
       for (const a of report.applied) console.log(`done: ${a.path}${a.to ? ` -> ${a.to}` : ''}`);
       for (const s of report.skipped) console.log(`skipped: ${s.path} (${s.reason})`);
       console.log(`${report.applied.length} applied, ${report.skipped.length} skipped.`);
