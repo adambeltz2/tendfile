@@ -50,7 +50,7 @@ test.describe('on a phone', () => {
   });
 });
 
-test('on a wide screen the Notes tab still reopens the last note', async ({ page }) => {
+test('on a wide screen the Notes tab opens the list with the last note as Continue', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
   await openVault(page, FILES);
@@ -58,6 +58,9 @@ test('on a wide screen the Notes tab still reopens the last note', async ({ page
   await (await noteItem(page, 'Beta')).first().click();
   await goTo(page, 'Home');
   await goTo(page, 'Notes');
+  await expect(page.locator('.cm-content')).toHaveCount(0);
+  await expect(page.locator('#note-list')).toBeVisible();
+  await expect(page.locator('.continue-note')).toContainText('Beta');
+  await page.locator('.continue-note').click();
   await expect(page.locator('.cm-content')).toContainText('second');
-  await expect(page.locator('.continue-note')).toBeHidden();
 });

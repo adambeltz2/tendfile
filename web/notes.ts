@@ -276,7 +276,7 @@ export async function closeNote(): Promise<void> {
   notes.confirmDelete = undefined;
 }
 
-/** On a phone, the top of the Notes list: the note you were last in, one tap away. It is hidden on a wide screen, which reopens that note itself. */
+/** The top of the Notes list: the note you were last in, one click away. */
 function continueHtml(): string {
   const last = lastOpened();
   if (!last || last === notes.path) return '';

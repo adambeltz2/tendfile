@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.2] - 2026-12-22
+
+### Changed
+- **The Notes tab opens the list, not the last note.** With hundreds of notes, landing on one you did not pick meant going back to the list or searching. Notes now shows the list (and the Notes home) first on every screen, with the note you were last in on top as **Continue**. A note that is open is closed (its edit is saved) rather than brought back.
+
 ## [2.107.1] - 2026-12-22
 
 ### Changed

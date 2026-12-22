@@ -17,7 +17,7 @@ async function open(page: Page, title: string): Promise<void> {
 }
 
 test.describe('landing', () => {
-  test('Notes opens on a home with what changed today and folders, and reopens the last note', async ({ page }) => {
+  test('Notes opens on a home with what changed today and folders, and offers the last note as Continue', async ({ page }) => {
     await openVault(page, VAULT);
     await nav(page, 'Notes').click();
     await expect(page.locator('.notes-home')).toContainText('Modified today');
@@ -28,6 +28,9 @@ test.describe('landing', () => {
     await page.locator('.note-item', { hasText: /^Kickoff$/ }).click();
     await nav(page, 'Today').click();
     await nav(page, 'Notes').click();
+    await expect(page.locator('.ed-head .title')).toHaveCount(0); // the list, not the note
+    await expect(page.locator('.continue-note')).toContainText('Kickoff');
+    await page.locator('.continue-note').click();
     await expect(page.locator('.ed-head .title')).toHaveValue('Kickoff');
   });
 });

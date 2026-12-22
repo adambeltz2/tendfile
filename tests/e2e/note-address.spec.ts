@@ -9,7 +9,8 @@ const FILES: Record<string, string> = {
 
 const hash = (page: Page): Promise<string> => page.evaluate(() => location.hash);
 const openFromList = async (page: Page, title: string): Promise<void> => {
-  await nav(page, 'Notes').click();
+  // With a note open the list is beside it on a wide screen; the Notes tab would close the note first.
+  if (!(await page.locator('#note-list').isVisible())) await nav(page, 'Notes').click();
   const item = page.locator('.note-item', { hasText: title }).first();
   await item.click();
   await expect(page.locator('#note-title')).toHaveValue(title);

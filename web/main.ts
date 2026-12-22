@@ -203,14 +203,10 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   state.screen = screen;
   state.modal = undefined;
   if (screen === 'notes') {
-    // On a phone the Notes tab shows the list first, with the last note on top as Continue. A wide screen reopens that note itself.
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      if (notes.notes.path) await notes.closeNote();
-      sideOpen.add('notes'); // the list is open, not behind the All notes button
-    } else if (!notes.notes.path) {
-      const last = notes.lastOpened();
-      if (last) return notes.openNote(last);
-    }
+    // The Notes tab shows the list first, with the note you were last in on top as Continue: with hundreds of notes, landing on one you did not choose only sends you back to the list.
+    // An open note is closed (its edit is saved) so the tab does not bring it back.
+    if (notes.notes.path) await notes.closeNote();
+    if (window.matchMedia('(max-width: 760px)').matches) sideOpen.add('notes'); // on a phone the list is open, not behind the All notes button
   }
   requestRender();
   if (screen === 'search') document.getElementById('search-q')?.focus();
