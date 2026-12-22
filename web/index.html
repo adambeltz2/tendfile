@@ -7,7 +7,16 @@
      (Dropbox). Inline styles are allowed because the editor and the screens set them. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; manifest-src 'self'; worker-src 'self'; frame-src 'self' about:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="theme.js"></script>
-<title>tendfile</title>
+<title>tendfile: local-first notes and tasks in a plain folder of markdown files</title>
+<meta name="description" content="tendfile is a free, local-first app for notes, tasks, projects and links that live in ordinary markdown files in a folder you own. No account, no database, works with any sync tool.">
+<link rel="canonical" href="https://adambeltz2.github.io/tendfile/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tendfile">
+<meta property="og:title" content="tendfile: local-first notes and tasks in plain markdown files">
+<meta property="og:description" content="Notes, tasks, projects and links in a plain folder of markdown files. The folder is the whole repository; the app is a layer on top.">
+<meta property="og:url" content="https://adambeltz2.github.io/tendfile/">
+<meta property="og:image" content="https://adambeltz2.github.io/tendfile/icons/apple-touch-icon.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
@@ -17,7 +26,19 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="app"></div>
+<div id="app">
+<main style="max-width:40rem;margin:0 auto;padding:2rem 1rem;font-family:system-ui,sans-serif;line-height:1.5">
+<h1>tendfile</h1>
+<p>tendfile is a free, local-first app for notes, tasks, projects and links. Everything lives in ordinary markdown files in a folder you own, so it works with any editor and any sync tool (iCloud, Dropbox, Syncthing, git). There is no account and no database: your files are the source of truth and the app is a layer on top.</p>
+<ul>
+<li>Tasks from checkboxes in any note, or one file per task, with due dates, people, tags and projects.</li>
+<li>A live markdown editor with links, back-links, search, a calendar and version history.</li>
+<li>Opens a folder directly in Chrome, Edge and other Chromium browsers; Dropbox sign-in for Safari, Firefox and phones.</li>
+<li>Installable as an app and works offline.</li>
+</ul>
+<p><a href="https://github.com/adambeltz2/tendfile" target="_blank" rel="noopener noreferrer">tendfile on GitHub</a></p>
+</main>
+</div>
 <noscript><p style="padding:1rem">tendfile needs JavaScript to read your folder.</p></noscript>
 <script type="module" src="app.js"></script>
 </body>
