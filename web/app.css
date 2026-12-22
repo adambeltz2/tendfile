@@ -1210,13 +1210,10 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
   #note-side .props dt { align-self: start; padding-top: 6px; }
 }
 
-/* The Notes tab on a phone shows the list first, with the note you were last in on top as Continue. */
-.continue-note { display: none; }
-@media (max-width: 760px) {
-  .continue-note { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; text-align: left; margin: 0 0 10px; padding: 10px 14px; }
-  .continue-note .small { opacity: 0.8; }
-  .continue-note b { overflow-wrap: anywhere; }
-}
+/* The Notes tab shows the list first, with the note you were last in on top as Continue. */
+.continue-note { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; text-align: left; margin: 0 0 10px; padding: 10px 14px; }
+.continue-note .small { opacity: 0.8; }
+.continue-note b { overflow-wrap: anywhere; }
 
 /* A topic's Context tab: the meetings that discussed it, each with what was written under the link. */
 .tmention { padding: 6px 0; border-bottom: 1px solid var(--line); }

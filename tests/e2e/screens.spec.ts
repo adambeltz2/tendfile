@@ -345,6 +345,22 @@ test('on a wide screen the list and the note sit side by side and there is no Al
   await expect(page.getByRole('button', { name: 'All notes' })).toBeHidden();
 });
 
+test('the Notes tab opens the list with the last note as Continue, instead of landing on that note', async ({ page }) => {
+  await page.getByRole('button', { name: 'Try the sample vault' }).click();
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: 'Kickoff call with Dana' }).click();
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await nav(page, 'Home').click();
+  await nav(page, 'Notes').click();
+  await expect(page.locator('.cm-content')).toHaveCount(0); // not that note
+  await expect(page.locator('#note-list')).toBeVisible();
+  const cont = page.locator('.continue-note');
+  await expect(cont).toBeVisible();
+  await expect(cont).toContainText('Kickoff call with Dana');
+  await cont.click();
+  await expect(page.locator('.cm-content')).toBeVisible();
+});
+
 test('a very large folder shows a capped note list with a Show more button, and the filter still finds everything', async ({ page }) => {
   const files: Record<string, string> = {};
   for (let i = 0; i < 650; i++) files[`bulk/note-${String(i).padStart(4, '0')}.md`] = `Note number ${i}\n`;

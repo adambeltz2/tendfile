@@ -322,6 +322,7 @@ test.describe('tagging a note with projects', () => {
     await expect(page.locator('.hub-content')).toContainText('Brand ideas');
 
     await nav(page, 'Notes').click();
+    await page.locator('.continue-note').click(); // the Notes tab lists first; Continue is the note you were in
     await page
       .locator('.projchip', { hasText: 'kitchen' })
       .getByRole('button', { name: /Remove from kitchen/ })
