@@ -1,4 +1,5 @@
 import { fieldOf, listOf } from './fields';
+import { attachmentPlan, fileResolver, importAttachments, retargetFileLinks } from './import-attachments';
 import type { VaultIndex } from './index';
 import { applyMove, cleanFolder, planMove } from './move';
 import type { ListOptions, VaultStorage } from './storage';
@@ -185,6 +186,8 @@ export interface EntryCheck {
   newTerms: { kind: 'type' | 'tag' | 'project' | 'person'; name: string }[];
   /** The first line the tending changes, before and after. */
   edit?: { before: string; after: string; lines: number };
+  /** Files the note points at that are copied to the attachments folder, and links to files that are not in the vault. */
+  attachments?: { copy: number; missing: string[] };
   /** Where the note would move, and how many links in other notes are rewritten when it does. */
   move?: { to: string; links: number };
 }
@@ -196,7 +199,14 @@ const hasTending = (e: ImportEntry): boolean => !!(e.type || e.project || e.tags
  * What applying each row would do, checked against `vocab` (an index of the vault without the notes being imported) and against
  * `index` (the whole vault). Reads files and writes nothing.
  */
-export async function checkEntries(storage: VaultStorage, index: VaultIndex, vocab: VaultIndex, entries: ImportEntry[]): Promise<EntryCheck[]> {
+export async function checkEntries(
+  storage: VaultStorage,
+  index: VaultIndex,
+  vocab: VaultIndex,
+  entries: ImportEntry[],
+  staging?: string,
+): Promise<EntryCheck[]> {
+  const resolve = staging ? fileResolver(index, staging) : undefined;
   const known = {
     type: new Set([...BUILT_IN_TYPES, ...valueNames(vocab, 'type').map((x) => x.name.toLowerCase())]),
     tag: new Set(tagNames(vocab).map((x) => word(x.name))),
@@ -226,6 +236,12 @@ export async function checkEntries(storage: VaultStorage, index: VaultIndex, voc
       c.warnings.push(`already in project ${had.join(', ')}; ${e.project} is added`);
     if ([...index.notes.values()].some((n) => n.path !== e.path && n.name.toLowerCase() === note.name.toLowerCase()))
       c.warnings.push(`another note is also named "${note.name}", so links by name to it are ambiguous`);
+    if (resolve) {
+      const found = attachmentPlan(e.path, await storage.read(e.path), resolve);
+      const files = new Set(found.found.filter((f) => !f.file.startsWith('_attachments/')).map((f) => f.file));
+      if (files.size || found.missing.length) c.attachments = { copy: files.size, missing: [...new Set(found.missing)] };
+      for (const m of c.attachments?.missing ?? []) c.warnings.push(`points at ${m}, which is not in the vault, so it is left as it is`);
+    }
     if (hasTending(e)) {
       const plan = await planTend(storage, index, [e.path], tendOptions(e), 1);
       const item = plan.items[0];
@@ -259,6 +275,9 @@ export interface ApplyOptions {
   includeLow?: boolean;
   /** Stop after this many rows have been applied. */
   limit?: number;
+  /** The staging folder. Given, the files the notes point at are copied to the attachments folder first; `attachments: false` turns that off. */
+  staging?: string;
+  attachments?: boolean;
 }
 
 export interface ApplyReport {
@@ -273,6 +292,7 @@ export interface ApplyReport {
  */
 export async function applyEntries(storage: VaultStorage, index: VaultIndex, entries: ImportEntry[], opts: ApplyOptions = {}): Promise<ApplyReport> {
   const report: ApplyReport = { applied: [], skipped: [] };
+  const copies = new Map<string, string>();
   for (const e of entries) {
     if (opts.limit !== undefined && report.applied.length >= opts.limit) break;
     if (e.confidence === 'low' && !opts.includeLow) {
@@ -289,6 +309,9 @@ export async function applyEntries(storage: VaultStorage, index: VaultIndex, ent
         const r = await tendNote(storage, index, e.path, tendOptions(e));
         if (r.written) changes.push(r);
       }
+      // Files first, while the note is still where its links are written from; the move then keeps them pointing right.
+      if (opts.staging && opts.attachments !== false)
+        changes.push(...(await importAttachments(storage, index, e.path, fileResolver(index, opts.staging), copies)));
       let to: string | undefined;
       if (e.folder) {
         try {
@@ -296,6 +319,7 @@ export async function applyEntries(storage: VaultStorage, index: VaultIndex, ent
           const done = await applyMove(storage, index, plan, new Set(plan.inbound.map((x) => x.id)));
           changes.push(...done.changes);
           to = done.to;
+          if (opts.staging && opts.attachments !== false) changes.push(...(await retargetFileLinks(storage, index, e.path, done.to)));
         } catch (err) {
           if (!(err instanceof Error) || err.message !== 'It is already in that folder.') throw err;
         }
