@@ -38,7 +38,7 @@ Three tools shaped how I want to work:
 
 It also borrows from <a href="https://obsidian.md/" target="_blank" rel="noopener noreferrer">Obsidian</a> (wikilinks, a folder as the vault, reading other people's conventions). The approach differs in a few ways:
 
-- **Tasks are their own thing, and notes can hold tasks too.** A task can be an inline `- [ ]` line or its own note with a `status:`; a project is a note, a note belongs to it by naming it in `project:`, and folders are just where files sit. Home, Tasks (opening on its Today view), the project hub and the weekly review are views over those files, not a second database.
+- **Tasks are their own thing, and notes can hold tasks too.** A task can be an inline `- [ ]` line or its own note with a `status:`; a project is a note, a note belongs to it by naming it in `project:`, and folders are just where files sit. Home, Tasks (opening on All, grouped by date), the project hub and the Inbox are views over those files, not a second database.
 - **Simple by default, detail on demand.** The Tasks list shows a title and one line. Filters live in one panel (docked on a wide screen, a flyout on a phone), and a task's full detail, its exact lines in the file and Reschedule are one tap away.
 - **A deliberately small software stack.** TypeScript compiled into plain static files, served from a web page. There is no server, database, account or plugin system, and nothing to install or run. You can also install it as an app, and it works offline.
 - **It reads other people's conventions without rewriting them.** `due:`, `📅`, Dataview `[due:: …]`, `#tags` and `[[links]]` all work, and writes touch the smallest piece of text possible.
@@ -53,7 +53,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 |---|---|
 | **Home**: a one-line capture bar, week bars, Journal beside the notes changed today, then projects, today, filing, waiting and follow-ups | ![Home](docs/screenshots/home.png) |
 | **Inbox**: what you captured and have not decided about, with File, Do it, Not now, Keep as a note and Discard on each card | ![Inbox](docs/screenshots/inbox.png) |
-| **Tasks**: opens on All, grouped by date. Search, a View menu and a collapsed Overview bar, short rows with "3d late" badges, and one Filters panel on the left (Show, status, project, people, tags, created) | ![Today](docs/screenshots/today.png) |
+| **Tasks**: opens on All, grouped by date. Search, a View menu and a collapsed Overview bar, short rows with "3d late" badges, and one Filters panel on the left (Show, status, project, people, tags, created) | ![Tasks, grouped by date](docs/screenshots/today.png) |
 | **Filters**: pick a tag, person, status or project from the panel; counts say what each choice leaves, and Show done brings finished tasks back | ![Tasks](docs/screenshots/tasks.png) |
 | **Task editor**: click a task and its whole file opens in the editor beside the list; Open in full goes to the Notes page | ![Task editor](docs/screenshots/tasks-split.png) |
 | **Group by project**: the same list grouped under each project, from the View menu | ![Tasks by project](docs/screenshots/tasks-by-project.png) |
@@ -79,7 +79,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 
 ## Highlights
 
-- **One list of tasks** from inline `- [ ]` lines and one-file-per-task notes, with Tasks (opens on All, grouped by date; one filters panel for date views, status, project, people and tags; short rows, detail on demand), a project hub (and a Board of status columns), Calendar and a weekly review.
+- **One list of tasks** from inline `- [ ]` lines and one-file-per-task notes, with Tasks (opens on All, grouped by date; one filters panel for date views, status, project, people and tags; short rows, detail on demand), a project hub (and a Board of status columns) and Calendar.
 - **A live editor** with `[[links]]`, `#tags`, `@people` and type-ahead; click a link to go there, or to create it.
 - **Safe by design:** every write is the smallest edit, guarded by the file's modified time, with history, a trash, and a readout of the exact lines changed.
 - **Yours:** plain files, no account or server; sync with whatever you already use. Copy as formatted text for Word, Docs or email, or print to PDF.
