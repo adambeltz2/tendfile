@@ -1,6 +1,6 @@
 import { matchSuggestions, suggestionsFor, type SuggestKind } from '../src/vocabulary';
 import { state } from './store';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /**
  * A small dropdown for text fields: tags, people, projects and so on that already exist. A field opts
@@ -52,7 +52,7 @@ function draw(): void {
     popup.addEventListener('mousedown', (e) => {
       // Keep the focus in the field while a suggestion is chosen.
       e.preventDefault();
-      const i = (e.target as HTMLElement).closest<HTMLElement>('[data-i]')?.dataset.i;
+      const i = closestEl<HTMLElement>(e.target, '[data-i]')?.dataset.i;
       if (i !== undefined) choose(Number(i));
     });
     document.body.appendChild(popup);

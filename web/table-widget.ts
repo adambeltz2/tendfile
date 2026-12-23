@@ -1,4 +1,5 @@
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { closestEl } from './util';
 import { EditorState, Facet, StateField, type Range } from '@codemirror/state';
 import type { LinkAt } from '../src/linknote';
 import { cellHtml } from '../src/render';
@@ -471,14 +472,14 @@ class TableWidget extends WidgetType {
       }
     });
     table.addEventListener('click', (e) => {
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.wl');
+      const a = closestEl<HTMLAnchorElement>(e.target, 'a.wl');
       if (a) {
         e.preventDefault();
         view.state.facet(tableOptions).openLink?.({ kind: 'wiki', target: a.dataset.wiki ?? '' });
       }
     });
     table.addEventListener('keydown', (e) => {
-      const cv = (e.target as HTMLElement).closest<HTMLElement>('.cv');
+      const cv = closestEl<HTMLElement>(e.target, '.cv');
       if (!cv) return;
       const td = cv.parentElement as HTMLElement;
       const r = Number(td.dataset.r);
@@ -547,7 +548,7 @@ class TableWidget extends WidgetType {
       view.focus();
     };
     wrap.addEventListener('mousedown', (e) => {
-      if ((e.target as HTMLElement).closest('a')) return;
+      if (closestEl(e.target, 'a')) return;
       e.preventDefault();
       edit();
     });

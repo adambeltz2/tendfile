@@ -1,6 +1,6 @@
 import { flush } from './notes';
 import { isNewerVersion, parseSwVersion } from './stale';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /**
  * Notice a new release while the app is open. An installed app or a tab can stay open for days, running code that a newer release has
@@ -38,7 +38,7 @@ function show(live: string): void {
     `<span><b>A new version of tendfile is ready</b> (v${esc(live)}; this tab is v${esc(__APP_VERSION__)}). Reloading keeps your files as they are; anything you typed is saved first.</span> ` +
     '<button class="btn small primary" data-update="reload">Reload</button> <button class="btn small" data-update="later">Later</button>';
   bar.addEventListener('click', async (e) => {
-    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-update]')?.dataset.update;
+    const act = closestEl<HTMLElement>(e.target, '[data-update]')?.dataset.update;
     if (act === 'later') bar.remove();
     else if (act === 'reload') {
       try {

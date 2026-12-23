@@ -8,7 +8,7 @@ import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/re
 import { errorMessage, loadContext, planQuickLine, quickAddLine, render, rescan, state, today, writeFailure } from './store';
 import { around, openNote } from './notes';
 import { logHtml, toggleTask } from './tasks';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /** Set by the Tasks screen: called after a quick add, so it can switch to a view that shows the new task. */
 export const quickHooks: { added?: (due: string | undefined) => void } = {};
@@ -295,7 +295,7 @@ export function listKey(e: KeyboardEvent): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
   const k = e.key.toLowerCase();
   if (!['j', 'k', 'x', 'e', '1', '2', '3', '0'].includes(k)) return false;
-  if ((e.target as HTMLElement | null)?.closest('input, textarea, select, button:not(.cb), [contenteditable="true"]')) return false;
+  if (closestEl(e.target, 'input, textarea, select, button:not(.cb), [contenteditable="true"]')) return false;
   const rows = [...document.querySelectorAll<HTMLElement>('.main li.task[data-id], .hub-content li.task[data-id]')];
   if (!rows.length) return false;
   const at = rows.findIndex((r) => r.dataset.id === state.selected);

@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { closestEl } from './util';
 import { sizedTable } from '../src/tables';
 import { requestTableFocus } from './table-widget';
 
@@ -83,7 +84,7 @@ export function openTablePicker(view: EditorView, from: number, to: number): voi
     paint();
   };
   grid.addEventListener('mouseover', (e) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('i');
+    const el = closestEl<HTMLElement>(e.target, 'i');
     if (!el) return;
     cols = Number(el.dataset.c);
     rows = Number(el.dataset.r);

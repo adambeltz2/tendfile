@@ -4,7 +4,7 @@ import { flush, notes, openNote } from './notes';
 import { renamedFolder } from './folder-tree';
 import { openedRenamed } from './opened';
 import { errorMessage, render, state } from './store';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /** A folder as people say it: `meetings/`. */
 const slash = (folder: string): string => `${folder}/`;
@@ -37,7 +37,7 @@ export async function openFolderRename(path: string): Promise<void> {
 
 /** Right-click, or a long press on a phone, on a folder in the tree. Returns true if it opened the menu. */
 export function contextMenu(e: MouseEvent): boolean {
-  const row = (e.target as HTMLElement).closest<HTMLElement>('#note-list [data-tree-folder]');
+  const row = closestEl<HTMLElement>(e.target, '#note-list [data-tree-folder]');
   const path = row?.dataset.treeFolder;
   if (!path || !state.index) return false;
   e.preventDefault();
