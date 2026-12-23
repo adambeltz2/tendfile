@@ -5,7 +5,7 @@ import { isUntended } from '../src/note-kind';
 import { kindIcon } from './kind-icon';
 import { notes } from './notes-state';
 import { errorMessage, state } from './store';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /**
  * The folder tree in the Notes list: folders and notes in one tree, read from the folder. It is a view of where files sit,
@@ -228,7 +228,7 @@ export function treeKeydown(e: KeyboardEvent): boolean {
     }
     return false; // Enter submits the form
   }
-  const row = (e.target as HTMLElement).closest<HTMLElement>('#note-list [role="treeitem"]');
+  const row = closestEl<HTMLElement>(e.target, '#note-list [role="treeitem"]');
   if (!row || e.ctrlKey || e.metaKey || e.altKey) return false;
   const rows = [...document.querySelectorAll<HTMLElement>('#note-list [role="treeitem"]')];
   const i = rows.indexOf(row);
@@ -317,7 +317,7 @@ export async function createFolder(): Promise<void> {
 /* ---------- dragging a note onto a folder ---------- */
 
 export function treeDragStart(e: DragEvent): void {
-  const path = (e.target as HTMLElement).closest<HTMLElement>('#note-list .tnote')?.dataset.note;
+  const path = closestEl<HTMLElement>(e.target, '#note-list .tnote')?.dataset.note;
   if (!path || !e.dataTransfer) return;
   treeState.dragging = path;
   e.dataTransfer.setData('text/plain', `tree:${path}`);
@@ -328,7 +328,7 @@ const clearOver = (): void => document.querySelectorAll('#note-list .tfolder.ove
 
 export function treeDragOver(e: DragEvent): void {
   if (!treeState.dragging) return;
-  const f = (e.target as HTMLElement).closest<HTMLElement>('#note-list [data-tree-folder]');
+  const f = closestEl<HTMLElement>(e.target, '#note-list [data-tree-folder]');
   if (!f || f.dataset.treeFolder === dirname(treeState.dragging)) return;
   e.preventDefault();
   clearOver();
@@ -343,7 +343,7 @@ export function treeDragEnd(): void {
 /** A drop only opens the Move preview. Nothing moves until it is confirmed there. */
 export function treeDrop(e: DragEvent): void {
   const path = treeState.dragging;
-  const f = (e.target as HTMLElement).closest<HTMLElement>('#note-list [data-tree-folder]')?.dataset.treeFolder;
+  const f = closestEl<HTMLElement>(e.target, '#note-list [data-tree-folder]')?.dataset.treeFolder;
   treeDragEnd();
   if (!path || f === undefined || f === dirname(path)) return;
   e.preventDefault();

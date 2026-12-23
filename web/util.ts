@@ -33,3 +33,12 @@ export function highlight(s: string, words: string[]): string {
 
 /** What the Alt key is called on this computer: the Option key on a Mac. The shortcut works the same way (it is read by key position, so Option+N does not type a symbol). */
 export const altName = (): string => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Option' : 'Alt');
+
+/**
+ * `target.closest(selector)` that also works when the event target is not an element. A long press or a drag on text can name a
+ * text node as the target, which has no `closest`; the nearest element above it is what was meant.
+ */
+export function closestEl<T extends Element = HTMLElement>(target: EventTarget | null, selector: string): T | null {
+  const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+  return (el?.closest(selector) as T | null) ?? null;
+}

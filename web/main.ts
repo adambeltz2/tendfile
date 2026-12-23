@@ -55,7 +55,7 @@ import * as todayScreen from './today';
 import * as nextMeetingUi from './next-meeting';
 import { setStatus as setNoteStatus } from './notes-state';
 import type { QuickView } from '../src/hub';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 import { LOGO_MARK } from './logo';
 
 const app = document.getElementById('app') as HTMLElement;
@@ -887,7 +887,7 @@ document.addEventListener('keydown', (e) => {
   if (!state.index || state.busy) return;
   const mod = e.ctrlKey || e.metaKey;
   const k = e.key.toLowerCase();
-  const typing = (e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]');
+  const typing = closestEl(e.target, 'input, textarea, select, [contenteditable="true"]');
   const path = state.screen === 'notes' ? notes.notes.path : undefined;
   if (mod && !e.shiftKey && k === 'k') {
     e.preventDefault();

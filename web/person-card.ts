@@ -1,6 +1,6 @@
 import { notes } from './notes-state';
 import { agoDay, builtPeople } from './people-index';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /**
  * The card that opens when you click an `@name` in a note: who they are and where they stand (open, waiting, overdue), with a way to
@@ -68,7 +68,7 @@ export function openPersonCard(name: string, chip: HTMLElement, line: number): v
     notes.handle?.focus();
   };
   el.addEventListener('click', (e) => {
-    const what = (e.target as HTMLElement).closest<HTMLElement>('[data-pc]')?.dataset.pc;
+    const what = closestEl<HTMLElement>(e.target, '[data-pc]')?.dataset.pc;
     if (!what) return;
     closePersonCard();
     if (what === 'person' && person) cardActions.person?.(person.key, line);

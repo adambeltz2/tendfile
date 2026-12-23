@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.3] - 2026-12-23
+
+### Fixed
+- **"Something went wrong: e.target.closest is not a function" on a phone.** A long press or drag on text can name a piece of text, not an element, as the target of the event, and the menus and drag handlers asked it for its nearest element and threw. They now look at the element around the text, so a long press on a note opens its menu as intended. Your files were never affected.
+
 ## [2.107.2] - 2026-12-22
 
 ### Changed

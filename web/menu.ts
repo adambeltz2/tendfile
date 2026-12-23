@@ -10,7 +10,7 @@ import { setStatus as setNoteStatus } from './notes-state';
 import { makeOwn } from './today';
 import * as rename from './rename';
 import { errorMessage, render, state } from './store';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /**
  * The actions on a note, in one place: the ⋯ menu in the note's header, the menu on a right-click or
@@ -282,7 +282,7 @@ const TASK_LINE = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\S/;
 export function editorContextMenu(e: MouseEvent): boolean {
   const view = notes.handle?.view;
   const path = notes.path;
-  if (!view || !path || e.shiftKey || !(e.target as HTMLElement).closest('.cm-content')) return false;
+  if (!view || !path || e.shiftKey || !closestEl(e.target, '.cm-content')) return false;
   const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
   if (pos === null) return false;
   const line = view.state.doc.lineAt(pos);
@@ -294,7 +294,7 @@ export function editorContextMenu(e: MouseEvent): boolean {
 
 /** Right-click, or a long press on a phone, on a note in the list. Returns true if it opened a menu. */
 export function contextMenu(e: MouseEvent): boolean {
-  const item = (e.target as HTMLElement).closest<HTMLElement>('.note-item, .note-quick');
+  const item = closestEl<HTMLElement>(e.target, '.note-item, .note-quick');
   const path = item?.dataset.note;
   if (!path || !state.index) return false;
   e.preventDefault();

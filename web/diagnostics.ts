@@ -3,6 +3,7 @@
  * Copy details button to paste into a bug report, and a Reload button. Nothing is sent anywhere and nothing is
  * collected: the details stay on the page until you copy them.
  */
+import { closestEl } from './util';
 import { isStaleBuild } from './stale';
 
 let shown = false;
@@ -48,13 +49,13 @@ function show(message: string, stack: string): void {
       '<button class="btn small" data-fatal="copy">Copy details</button> <button class="btn small" data-fatal="reload">Reload</button> <button class="btn small" data-fatal="dismiss">Dismiss</button>' +
       `<details><summary class="small">Details</summary><textarea readonly rows="8" aria-label="Details to copy">${esc(text)}</textarea></details>`;
   bar.addEventListener('click', async (e) => {
-    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-fatal]')?.dataset.fatal;
+    const act = closestEl<HTMLElement>(e.target, '[data-fatal]')?.dataset.fatal;
     if (act === 'reload') location.reload();
     else if (act === 'dismiss') {
       bar.remove();
       shown = false;
     } else if (act === 'copy') {
-      const btn = (e.target as HTMLElement).closest('button') as HTMLButtonElement;
+      const btn = closestEl(e.target, 'button') as HTMLButtonElement;
       try {
         await navigator.clipboard.writeText(text);
         btn.textContent = 'Copied';

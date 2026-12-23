@@ -5,7 +5,7 @@ import { homeJournal, journalFor, listJournals } from '../src/journal';
 import { addDays } from '../src/query';
 import { errorMessage, quickAddTask, render, rescan, state, today, writeFailure } from './store';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
-import { esc } from './util';
+import { esc, closestEl } from './util';
 
 /**
  * The Calendar screen: a month, a week or an agenda of tasks (by due date) and dated notes (meetings, journal
@@ -285,14 +285,14 @@ export async function submitAdd(): Promise<void> {
 /* ---------- dragging a task to another day ---------- */
 
 export function dragStart(e: DragEvent): void {
-  const id = (e.target as HTMLElement).closest<HTMLElement>('[data-cal-task]')?.dataset.calTask;
+  const id = closestEl<HTMLElement>(e.target, '[data-cal-task]')?.dataset.calTask;
   if (!id || !e.dataTransfer) return;
   e.dataTransfer.setData('text/plain', `cal:${id}`);
   e.dataTransfer.effectAllowed = 'move';
 }
 
 export function dragOver(e: DragEvent): void {
-  const day = (e.target as HTMLElement).closest<HTMLElement>('[data-cal-day]');
+  const day = closestEl<HTMLElement>(e.target, '[data-cal-day]');
   if (!day) return;
   e.preventDefault();
   document.querySelectorAll('.cal-cell.over, .cal-col.over').forEach((c) => c !== day && c.classList.remove('over'));
@@ -304,7 +304,7 @@ export function dragEnd(): void {
 }
 
 export function drop(e: DragEvent): void {
-  const day = (e.target as HTMLElement).closest<HTMLElement>('[data-cal-day]')?.dataset.calDay;
+  const day = closestEl<HTMLElement>(e.target, '[data-cal-day]')?.dataset.calDay;
   const data = e.dataTransfer?.getData('text/plain') ?? '';
   if (!day || !data.startsWith('cal:')) return;
   e.preventDefault();

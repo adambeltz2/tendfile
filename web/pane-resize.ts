@@ -2,6 +2,8 @@
  * The width of the Notes list on a wide screen: drag the thin handle on its right edge (or focus it and use the arrow keys),
  * double-click it to go back to the usual width. The width is remembered on this device. The grid reads it from `--list-w`.
  */
+import { closestEl } from './util';
+
 export const LIST_DEFAULT = 220;
 export const LIST_MIN = 170;
 export const LIST_MAX = 560;
@@ -61,7 +63,7 @@ function apply(handle: HTMLElement, w: number): void {
 
 /** Starts a drag when the pointer goes down on the handle. */
 export function pointerDown(e: PointerEvent): boolean {
-  const handle = (e.target as HTMLElement).closest<HTMLElement>('.list-resize');
+  const handle = closestEl<HTMLElement>(e.target, '.list-resize');
   if (!handle || e.button > 0) return false;
   const frame = handle.closest<HTMLElement>('.frame');
   if (!frame) return false;
@@ -85,7 +87,7 @@ export function pointerDown(e: PointerEvent): boolean {
 
 /** Arrow keys on the focused handle: 16 pixels, or 48 with Shift. Home goes back to the usual width, End to the widest. */
 export function keydown(e: KeyboardEvent): boolean {
-  const handle = (e.target as HTMLElement).closest?.<HTMLElement>('.list-resize');
+  const handle = closestEl<HTMLElement>(e.target, '.list-resize');
   if (!handle) return false;
   const step = e.shiftKey ? 48 : 16;
   if (e.key === 'ArrowLeft') apply(handle, width - step);
@@ -100,7 +102,7 @@ export function keydown(e: KeyboardEvent): boolean {
 
 /** Double-click goes back to the usual width. */
 export function dblclick(e: MouseEvent): boolean {
-  const handle = (e.target as HTMLElement).closest<HTMLElement>('.list-resize');
+  const handle = closestEl<HTMLElement>(e.target, '.list-resize');
   if (!handle) return false;
   apply(handle, LIST_DEFAULT);
   save();
