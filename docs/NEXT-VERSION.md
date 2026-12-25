@@ -92,8 +92,7 @@ readout; it is the trust feature.
 - **Make the first run great.** An empty folder should offer to create `inbox/` and a short README note, and an
   existing vault should get a read-only tour of what tendfile found (tasks, projects, people) before anything is
   written. Today the first run is a landing page with three buttons.
-- **A weekly rhythm, not just a review screen.** The review exists but is hidden. Surface "review due" on the plan
-  view, and save a dated review note when it ends (opt-in).
+- **A weekly rhythm, not just a review screen.** (Written before the Weekly review screen was removed in 2.54.0; the Inbox and the Late and Waiting views in Tasks now do that job.) Surface what needs a look on the plan view, and save a dated review note when it ends (opt-in).
 - **Recurring tasks and priorities** are the two features people expect and the app lacks. Both need a decision on
   syntax first (`🔁 every monday` is what Obsidian Tasks uses; `!high` or `priority: 2`), then the same minimal-edit
   treatment as due dates.
