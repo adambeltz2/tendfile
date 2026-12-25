@@ -7,7 +7,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 **Decisions**
 - Which overlapping screens to cut: Explore graph vs Related, Report vs Export notes, the Tasks quick add, Calendar vs Timeline. Also unsure: Insight, People, Vault health.
 - `index.md` project naming. In another tool every project shows as "index", and `[[index]]` is ambiguous. Options: also read the folder-note convention `projects/site/site.md` and make it the default for new projects with an `aliases: [<title>]`, or leave as is. Existing vaults use `index.md`. `src/projects.ts`, `src/templates.ts`, `src/delete.ts`, `web/hub.ts`, `web/main.ts`, `web/store.ts`, `src/vocabulary.ts`.
-- Phone **Notes** tab: it reopens the last note full screen and the list is behind "All notes". Either show the list first (last note on top as "Continue") or leave it. `web/main.ts` (`go`), `web/notes.ts` (`lastOpened`).
 - Desktop: filters panel docked or flyout; simple rows by default; what the Today count means; whether the Recent block on the Notes page goes on phones; whether a checkbox tagged `#followup` should count as a follow-up (it does today).
 - The final order of the header, More menu and phone bar. Settle it, then leave it.
 - Recurring and scheduling choices that are not built: separate start/scheduled dates, task dependencies, time estimates and a day planner (see Tasks below).
@@ -168,4 +167,4 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 
 - `[FEATURE]` `repeat:` on a checkbox line is still plain text in the editor, while `due:`, `status:`, `created:`, `start:` and `waiting:` are chips. Draw it as one too. `web/editor.ts`.
 - `[BUG]` Vault health counts a file as used only when a note embeds it (`![](x.pdf)`, `![[x.png]]`). A plain link to a file (`[ticket](x.pdf)`) is not read as a use, so the file is listed under Unused attachments, and a broken link to a file is not reported as a missing file. Read non-note file links as uses and missing files too, without flagging links to folders or web-style pages. `src/parse.ts`, `src/health.ts`.
-- `[DEBT]` Stale mentions of the removed Weekly review (gone in 2.54.0) outside the README: `docs/NEXT-VERSION.md` line 95 ("The review exists but is hidden") and `docs/ROADMAP.md` line 24 ("weekly-review refinements"). Also `web/guide.ts` line 136 says a task `due:` appears "on the Today view", while Tasks opens on All with a Today date filter; reword when the guide is next touched (in-app text, needs a version bump).
+- `[DEBT]` `web/guide.ts` line 136 says a task `due:` appears "on the Today view", while Tasks opens on All with a Today date filter; reword when the guide is next touched (in-app text, needs a version bump).
