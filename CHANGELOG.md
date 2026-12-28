@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.6] - 2026-12-28
+
+### Fixed
+- **A web address ending in a bracket keeps it.** `https://en.wikipedia.org/wiki/Foo_(bar)` typed in a note lost its last `)` when it was drawn or opened, so the link went to the wrong page. A closing bracket now stays when it closes one opened inside the address, and is still dropped when it ends the sentence around it (`(see https://x.com/page)`). The same rule is used in the editor, on click and in copies and exports. Nothing in your notes is changed.
+
 ## [2.107.5] - 2026-12-28
 
 ### Fixed

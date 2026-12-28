@@ -175,3 +175,12 @@ describe('markdown in a table cell', () => {
     expect(cellHtml('see [[Pricing research|the research]]')).toBe('see <a class="wl" href="#" data-wiki="Pricing research">the research</a>');
   });
 });
+
+describe('a bare web address with brackets', () => {
+  it('keeps the bracket that closes one inside the address and drops the one that ends the sentence', () => {
+    const html = toHtml('Read https://en.wikipedia.org/wiki/Foo_(bar). Also https://y.com/a_(b)) and https://x.com/page).\n');
+    expect(html).toContain('href="https://en.wikipedia.org/wiki/Foo_(bar)"');
+    expect(html).toContain('href="https://x.com/page"');
+    expect(html).toContain('href="https://y.com/a_(b)"');
+  });
+});

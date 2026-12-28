@@ -4,7 +4,7 @@
  * Docs or email) or plain text. By default it makes the note "clean": no frontmatter, no
  * `#tags`, `@people` or `due:` markers, `[[links]]` as plain words and tasks as ☐ and ☑.
  */
-import { ADDRESS, INSIDE } from './link-syntax';
+import { ADDRESS, INSIDE, trimUrl } from './link-syntax';
 
 export type Inline =
   | { t: 'text'; s: string }
@@ -90,7 +90,7 @@ function parseInline(src: string, o: RenderOptions): Inline[] {
     {
       re: /(?<![\w"'=(\[])https?:\/\/[^\s<>\]]+/,
       make: (m) => {
-        const url = m[0].replace(/[.,;:!?'")]+$/, '');
+        const url = trimUrl(m[0]);
         return [
           { t: 'link', href: url, c: [{ t: 'text', s: url }] } as Inline,
           ...(url.length < m[0].length ? [{ t: 'text', s: m[0].slice(url.length) } as Inline] : []),

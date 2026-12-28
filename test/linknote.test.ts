@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkAt, newNoteForLink } from '../src/linknote';
+import { linkAt, newNoteForLink, trimUrl } from '../src/linknote';
 
 describe('links in the editor', () => {
   it('finds the link under the cursor', () => {
@@ -28,5 +28,30 @@ describe('web addresses', () => {
     expect(linkAt(line, line.indexOf('x.test') + 1)).toEqual({ kind: 'url', target: 'https://x.test/y' });
     expect(linkAt(line, 1)).toBeUndefined();
     expect(linkAt('click at the end https://a.test', 'click at the end https://a.test'.length)).toBeUndefined(); // end of the line is for the cursor
+  });
+});
+
+describe('trimUrl and brackets', () => {
+  it('keeps a closing bracket that closes one inside the address', () => {
+    expect(trimUrl('https://en.wikipedia.org/wiki/Foo_(bar)')).toBe('https://en.wikipedia.org/wiki/Foo_(bar)');
+    expect(trimUrl('https://en.wikipedia.org/wiki/Foo_(bar).')).toBe('https://en.wikipedia.org/wiki/Foo_(bar)');
+    expect(trimUrl('https://en.wikipedia.org/wiki/Foo_(bar)),')).toBe('https://en.wikipedia.org/wiki/Foo_(bar)');
+    expect(trimUrl('https://x.com/a_(b)_(c)')).toBe('https://x.com/a_(b)_(c)');
+  });
+
+  it('drops a bracket and punctuation that belong to the sentence', () => {
+    expect(trimUrl('https://x.com/a)')).toBe('https://x.com/a');
+    expect(trimUrl('https://x.com/a).')).toBe('https://x.com/a');
+    expect(trimUrl('https://x.com/a,')).toBe('https://x.com/a');
+    expect(trimUrl('https://x.com/a?!')).toBe('https://x.com/a');
+    expect(trimUrl('https://x.com/a')).toBe('https://x.com/a');
+  });
+
+  it('a bare address with brackets is one link in the editor, and is whole when clicked', () => {
+    const line = 'Read https://en.wikipedia.org/wiki/Foo_(bar) now, or (https://x.com/page) later.';
+    expect(linkAt(line, line.indexOf('Foo') + 1)).toEqual({ kind: 'url', target: 'https://en.wikipedia.org/wiki/Foo_(bar)' });
+    expect(linkAt(line, line.indexOf('x.com') + 1)).toEqual({ kind: 'url', target: 'https://x.com/page' });
+    // The closing bracket of the sentence is not part of the second link.
+    expect(linkAt(line, line.indexOf('page)') + 4)).toBeUndefined();
   });
 });
