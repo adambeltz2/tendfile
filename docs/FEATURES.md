@@ -140,7 +140,7 @@ Design mockups are in [`mockups.html`](mockups.html).
 | Storage interface (browser, server and in-memory all implement it) | `src/storage.ts` |
 | Parser: frontmatter, inline tasks, tags, links, embeds | `src/parse.ts` |
 | Index: incremental scan, link resolution, back-links, rename detection | `src/index.ts` |
-| Today view and search operators | `src/query.ts` |
+| Task date views and search operators | `src/query.ts` |
 | Safe checkbox and status write-back | `src/writeback.ts` |
 | Vault health checks | `src/health.ts` |
 | Folder storage (tests and the local server) | `src/node-storage.ts` |

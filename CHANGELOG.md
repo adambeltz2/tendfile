@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.7] - 2026-12-28
+
+### Fixed
+- **The cheat sheet says where a task's `due:` date shows.** It said "on the Today view", which does not exist; Tasks opens on All, grouped by date. A new test keeps the README, the Features list, the guide and the cheat sheet from naming removed screens or the wrong default view again.
+
 ## [2.107.6] - 2026-12-28
 
 ### Fixed
