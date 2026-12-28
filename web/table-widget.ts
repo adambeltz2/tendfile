@@ -10,6 +10,7 @@ import {
   insertCol,
   insertRow,
   parseTable,
+  roomBelowTable,
   setAlign,
   setCell,
   writeTable,
@@ -145,7 +146,14 @@ class TableWidget extends WidgetType {
     addRow.type = 'button';
     addRow.className = 'tadd';
     addRow.textContent = '+ Add a row';
-    wrap.append(tb, scroll, addRow);
+    // A table with no line of its own below it (at the end of the note, or straight before text or a code fence) gives the cursor nowhere to go: this makes room.
+    const below = document.createElement('button');
+    below.type = 'button';
+    below.className = 'tadd tbelow';
+    below.textContent = '+ Add a line below';
+    below.setAttribute('aria-label', 'Add a line below the table to keep writing');
+    if (view.state.doc.line(Math.min(this.t.end + 1, view.state.doc.lines)).to >= view.state.doc.length) wrap.classList.add('last'); // nothing follows: always offered
+    wrap.append(tb, scroll, addRow, below);
     scroll.appendChild(table);
 
     const cellEl = (r: number, c: number): HTMLElement | null => table.querySelector(`[data-r="${r}"][data-c="${c}"]`);
@@ -428,6 +436,25 @@ class TableWidget extends WidgetType {
       commit();
       deactivate();
       view.dispatch({ selection: { anchor: view.state.doc.line(ctl.t.start + 1).from }, scrollIntoView: true });
+      view.focus();
+    });
+
+    below.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      commit();
+      deactivate();
+      const doc = view.state.doc;
+      const last = doc.line(Math.min(ctl.t.end + 1, doc.lines));
+      const next = last.number < doc.lines ? doc.line(last.number + 1) : undefined;
+      const room = roomBelowTable(next?.text);
+      if (room.toNext && next) view.dispatch({ selection: { anchor: next.from }, scrollIntoView: true });
+      else
+        view.dispatch({
+          changes: { from: last.to, insert: room.insert },
+          selection: { anchor: last.to + room.insert.length },
+          scrollIntoView: true,
+          userEvent: 'input',
+        });
       view.focus();
     });
 

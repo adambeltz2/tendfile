@@ -152,3 +152,15 @@ export function sizedTable(columns: number, rows: number): string[] {
   const blank = `|${Array.from({ length: n }, () => '  ').join('|')}|`;
   return [head, sep, ...Array.from({ length: body }, () => blank)];
 }
+
+/**
+ * Room to write after a table. A table that ends the note, or is followed straight away by text or a code fence, has no line of
+ * its own below it, so the cursor can only land inside its last row (or on the next block). `nextLine` is the line after the
+ * table, or undefined at the end of the note. A blank next line is room already: nothing is added and the cursor goes there.
+ * Otherwise a blank line and an empty line are added after the last row (the blank line keeps the table a table), and the cursor
+ * goes on the empty one.
+ */
+export function roomBelowTable(nextLine: string | undefined): { insert: string; toNext: boolean } {
+  if (nextLine !== undefined && nextLine.trim() === '') return { insert: '', toNext: true };
+  return { insert: '\n\n', toNext: false };
+}

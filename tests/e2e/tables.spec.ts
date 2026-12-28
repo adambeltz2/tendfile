@@ -176,4 +176,50 @@ test.describe('tables', () => {
     await open(page, 'Code');
     await expect(page.locator('.cm-table')).toHaveCount(0);
   });
+
+  test.describe('room to write after a table', () => {
+    const head = '---\ntitle: Alpha\n---\n';
+    const T = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+
+    test('a table at the very end of the note offers "Add a line below", and typing goes below it, not into its last row', async ({ page }) => {
+      const dir = await openVault(page, { 'a.md': `${head}${T}` }, true, 'home');
+      await open(page, 'Alpha');
+      const add = page.locator('.cm-table .tbelow');
+      await expect(add).toBeVisible(); // nothing follows the table, so it is always offered
+      await add.click();
+      await page.keyboard.type('After the table');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}${T}\n\nAfter the table`);
+    });
+
+    test('a table followed straight away by a code fence gets a blank line and an empty line, and the fence is untouched', async ({ page }) => {
+      const dir = await openVault(page, { 'a.md': `${head}${T}\n\`\`\`\nSELECT 1\n\`\`\`\n` }, true, 'home');
+      await open(page, 'Alpha');
+      await page.locator('.cm-table .cv', { hasText: '1' }).first().click(); // editing a cell shows the same button
+      await page.locator('.cm-table .tbelow').click();
+      await page.keyboard.type('Notes');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}${T}\n\nNotes\n\`\`\`\nSELECT 1\n\`\`\`\n`);
+    });
+
+    test('with a blank line below already, nothing is added: the cursor just goes there', async ({ page }) => {
+      const text = `${head}${T}\n\nAfter\n`;
+      const dir = await openVault(page, { 'a.md': text }, true, 'home');
+      await open(page, 'Alpha');
+      await page.locator('.cm-table .cv', { hasText: '1' }).first().click();
+      await page.locator('.cm-table .tbelow').click();
+      await page.keyboard.type('X');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}${T}\nX\nAfter\n`);
+    });
+
+    test('a cell edited just before is saved first, and Undo takes the added lines back', async ({ page }) => {
+      const dir = await openVault(page, { 'a.md': `${head}${T}` }, true, 'home');
+      await open(page, 'Alpha');
+      await page.locator('.cm-table .cv', { hasText: '2' }).click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('22');
+      await page.locator('.cm-table .tbelow').click();
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}| A | B |\n| --- | --- |\n| 1 | 22 |\n\n`);
+      await page.keyboard.press('Control+z');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}| A | B |\n| --- | --- |\n| 1 | 22 |`);
+    });
+  });
 });

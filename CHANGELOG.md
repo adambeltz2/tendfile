@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.110.1] - 2026-12-28
+
+### Fixed
+- **You can keep writing after a table.** A table at the end of a note, or followed straight away by text or a code fence, had no line of its own below it, so the cursor could only land inside its last row (typing there added text to the row) or jump into the next block. The table now offers **+ Add a line below** (always shown when nothing follows it, and while you are editing a cell otherwise). It saves the cell you were in, adds a blank line and an empty line after the last row and puts the cursor on the empty one; if a blank line is already there it only moves the cursor to it. Undo takes the lines back. New `roomBelowTable` in `src/tables.ts` with unit tests, and browser tests for a table at the end of a note, before a code fence, with a blank line already below, and Undo.
+
 ## [2.110.0] - 2026-12-28
 
 ### Added
