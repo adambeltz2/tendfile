@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { nav, noteItem, openVault } from './helpers';
+import { nav, noteItem, openVault, settled } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -42,7 +42,7 @@ async function open(page: Page): Promise<void> {
   await nav(page, 'Notes').click();
   await (await noteItem(page, 'N')).click();
   await page.locator('.cm-content').waitFor();
-  await page.waitForTimeout(400);
+  await settled(page);
 }
 
 /** The text of the line the caret is on. */
@@ -68,7 +68,7 @@ test.describe('tables and the lines around them', () => {
     const seen: string[] = [];
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press('ArrowDown');
-      await page.waitForTimeout(80);
+      await settled(page);
       seen.push(await caretLine(page));
     }
     const order = [
