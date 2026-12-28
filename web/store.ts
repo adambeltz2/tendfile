@@ -47,6 +47,7 @@ export type Modal =
       error: string;
       busy?: boolean;
     }
+  | import('./rollover').RolloverModal
   | { step: 'share'; title: string; text: string; url: string; error: string; busy?: boolean }
   | { step: 'next-meeting'; from: string; date: string; topics: string[]; actions: string[]; error: string; busy?: boolean }
   | { step: 'template'; name: string; values: Record<string, string>; extras: Record<string, string>; error: string; busy?: boolean };

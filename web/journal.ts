@@ -1,6 +1,8 @@
+import { journalFor, listJournals } from '../src/journal';
 import { createFromTemplate } from '../src/templates';
 import { errorMessage, render, rescan, state, writeFailure } from './store';
 import { openNote } from './notes';
+import * as rollover from './rollover';
 
 /**
  * Journal entries are notes of `type: journal`, one a day, and they live on the Calendar with everything else. This is the
@@ -16,6 +18,8 @@ export async function startJournal(date: string): Promise<void> {
   if (!storage || !index || !t || creating) return;
   creating = true;
   try {
+    // If the journal before this day has unfinished tasks, ask first whether they come along. Nothing is written until then.
+    if (!journalFor(listJournals(index), date) && (await rollover.offer(date))) return;
     const r = await createFromTemplate(storage, index, t, {}, date);
     await openNote(r.path);
   } catch (e) {

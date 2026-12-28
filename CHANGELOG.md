@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.115.0] - 2026-12-28
+
+### Added
+- **Roll over unfinished tasks into a new journal.** Pressing Start today's journal when the journal before it has open `- [ ]` lines now shows those lines exactly as they are, each with a box, before anything is made. **Move** puts them in the new journal's Tasks section and takes them out of the earlier one (only where a line is still exactly as shown), **Copy instead** leaves the earlier journal untouched, and **Start without them** makes the journal as before. A task with lines under it comes along as one piece. The new journal is written first, so nothing is lost if the earlier one has been edited meanwhile. The readout shows the lines added and removed. New `src/rollover.ts` and `web/rollover.ts`, unit tests (including byte-identical copies, Windows line endings and edited lines) and `tests/e2e/journal-rollover.spec.ts`. The readout no longer draws an empty added line for a removal.
+
 ## [2.114.1] - 2026-12-28
 
 ### Fixed
