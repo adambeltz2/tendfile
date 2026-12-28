@@ -56,6 +56,7 @@ Everything tendfile does, by area. Back to the [README](../README.md).
   and projects, and `due:` day words. A date in plain words at the end of the line works too: `Call Dana
   tomorrow`, `Send report next fri`, `Renew in 3 days`, `Pay rent end of month` (an explicit `due:`
   wins). Every task gets a created date.
+- **Where a quick add goes:** the add row on Home, Inbox and Tasks has a **Save it as** choice: **Task note** (the default: its own file, in the Inbox or filed in the project), **Today's journal** (one checkbox line under the Tasks heading of today's journal, made from the Daily journal template if there is none) or **Project note** (one checkbox line in the note of the project named with `+Project`). The preview says where the line goes; a line that cannot go there says so and writes nothing; only the new line is added and a note changed since it was read is refused. Each project page also has its own add row that files into that project, so `+Project` is not needed. The choice is remembered on the device.
 - **Projects:** a hub per project built for hundreds of tasks: the filters panel (with a project list), tabs (Tasks, Board,
   Notes, Activity), grouping by due date, status, person or tag, an **Overview** bar (closed by default: how far along, who has what, due soonest, done per week),
   bulk changes with a preview and Undo, and a sortable portfolio table. A project is a note (a folder's `index.md` today); a note belongs to it by naming it in `project:`, wherever the note sits, and notes elsewhere
@@ -151,7 +152,7 @@ Design mockups are in [`mockups.html`](mockups.html).
 | Rename screen | `web/rename.ts`, `src/rename.ts` |
 | Dropbox storage and sign-in | `src/dropbox-storage.ts`, `src/dropbox-auth.ts`, `web/cloud.ts` |
 | Move and duplicate notes | `src/move.ts`, `web/move.ts`, `web/menu.ts`, `web/palette.ts` |
-| Templates, quick add and its one-line parser, link fixes, frontmatter edits | `src/templates.ts`, `src/capture.ts`, `src/quickline.ts`, `src/fixes.ts`, `src/frontmatter.ts` |
+| Templates, quick add and its one-line parser, link fixes, frontmatter edits | `src/templates.ts`, `src/capture.ts`, `src/inline-capture.ts`, `src/quickline.ts`, `src/fixes.ts`, `src/frontmatter.ts` |
 | Projects and the project dashboard | `src/projects.ts` |
 
 Next: a small local server as a fallback for browsers that cannot open a folder.
