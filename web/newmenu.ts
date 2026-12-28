@@ -4,6 +4,7 @@ import { addDays } from '../src/query';
 import { kindForPrompt } from '../src/vocabulary';
 import { openNote } from './notes';
 import * as nextMeeting from './next-meeting';
+import * as rollover from './rollover';
 import * as share from './share';
 import { listProjects } from '../src/projects';
 import { findProject, parseQuickLine } from '../src/quickline';
@@ -123,6 +124,8 @@ export function html(): string {
       `<div class="row-gap"><button class="btn primary" data-act="create-task"${m.busy ? ' disabled' : ''}>${m.busy ? 'Adding…' : 'Add task'}</button><button class="btn" data-act="${m.locked ? 'modal-close' : 'modal-back'}"${m.busy ? ' disabled' : ''}>${m.locked ? 'Cancel' : 'Back'}</button></div>`;
   } else if (m.step === 'share') {
     body = share.body(m);
+  } else if (m.step === 'rollover') {
+    body = rollover.body(m);
   } else if (m.step === 'next-meeting') {
     body = nextMeeting.body(m);
   } else {
@@ -175,6 +178,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
   }
   const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
   if (m.step === 'share' && (await share.click(m, act))) return true;
+  if (m.step === 'rollover' && (await rollover.click(m, act))) return true;
   if (act === 'modal-close') {
     closeModal();
     return true;
@@ -266,6 +270,7 @@ export function input(e: Event): boolean {
   }
   if (m.step === 'share') return share.input(m, t);
   if (m.step === 'next-meeting') return nextMeeting.input(m, t);
+  if (m.step === 'rollover') return rollover.input(m, t);
   if (m.step === 'template' && t.dataset.tplField) {
     m.values[t.dataset.tplField] = t.value.replace(/[\s,]+$/, '');
     const tpl = currentTemplate();

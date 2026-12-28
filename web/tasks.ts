@@ -108,7 +108,7 @@ export function logHtml(): string {
     (log.more ?? [])
       .map(
         (m) =>
-          `<div class="muted">${esc(m.path)}:${m.line}</div>${m.before ? `<div class="del"><span class="sg">−</span><span>${esc(m.before)}</span></div>` : ''}<div class="add"><span class="sg">+</span><span>${esc(m.after)}</span></div>`,
+          `<div class="muted">${esc(m.path)}:${m.line}</div>${m.before ? `<div class="del"><span class="sg">−</span><span>${esc(m.before)}</span></div>` : ''}${m.after ? `<div class="add"><span class="sg">+</span><span>${esc(m.after)}</span></div>` : ''}`,
       )
       .join('') +
     (log.also
