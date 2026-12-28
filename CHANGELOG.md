@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.118.0] - 2026-12-28
+
+### Added
+- **Copy a table out.** Under every table: **Copy** (tab-separated text for Excel, Sheets or a ticket, with bold, links and other marks taken off) and **Copy as SQL** (a `-- column names` comment and a `VALUES` list: numbers bare, text quoted with `'` doubled, empty cells `NULL`). The note is not touched. New `src/table-export.ts`, `web/clip.ts` (the clipboard helper the code block Copy button now shares), unit tests and `tests/e2e/table-copy-out.spec.ts`.
+
 ## [2.117.1] - 2026-12-28
 
 ### Fixed

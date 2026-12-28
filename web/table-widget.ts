@@ -1,5 +1,7 @@
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { closestEl } from './util';
+import { copyText } from './clip';
+import { toSqlValues, toTsv } from '../src/table-export';
 import { EditorState, Facet, StateField, type Range } from '@codemirror/state';
 import type { LinkAt } from '../src/linknote';
 import { cellHtml } from '../src/render';
@@ -153,7 +155,34 @@ class TableWidget extends WidgetType {
     below.textContent = '+ Add a line below';
     below.setAttribute('aria-label', 'Add a line below the table to keep writing');
     if (view.state.doc.line(Math.min(this.t.end + 1, view.state.doc.lines)).to >= view.state.doc.length) wrap.classList.add('last'); // nothing follows: always offered
-    wrap.append(tb, scroll, addRow, below);
+    // Copy the table out: as text for a spreadsheet or ticket, or as a SQL VALUES list. Always shown, so it needs no edit first.
+    const out = document.createElement('div');
+    out.className = 'tcopy';
+    const copyBtn = (label: string, title: string, text: (m: TableModel) => string): void => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tcopy-btn';
+      b.textContent = label;
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.setAttribute('aria-live', 'polite');
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        const block = findTables(docLines(view.state)).find((x) => x.start === ctl.t.start);
+        let m = block && parseTable(block);
+        if (!m) return;
+        if (ctl.active) m = setCell(m, ctl.active.r, ctl.active.c, ctl.active.ta.value); // a cell you are typing in counts
+        void copyText(text(m)).then((ok) => {
+          b.textContent = ok ? 'Copied' : 'Could not copy';
+          window.clearTimeout(Number(b.dataset.t));
+          b.dataset.t = String(window.setTimeout(() => (b.textContent = label), 1500));
+        });
+      });
+      out.appendChild(b);
+    };
+    copyBtn('Copy', 'Copy this table as text for a spreadsheet', toTsv);
+    copyBtn('Copy as SQL', 'Copy this table as a SQL VALUES list', toSqlValues);
+    wrap.append(tb, scroll, addRow, below, out);
     scroll.appendChild(table);
 
     const cellEl = (r: number, c: number): HTMLElement | null => table.querySelector(`[data-r="${r}"][data-c="${c}"]`);
