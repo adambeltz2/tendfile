@@ -197,3 +197,90 @@ export function titleFrontmatter(text: string, title: string): string {
   const plain = !/^[\s\-?!&*|>%@`'"\[\]{},#]|[:#]\s|:$|\s$/.test(title);
   return setFrontmatterField(text, 'title', plain ? title : JSON.stringify(title));
 }
+
+/**
+ * Change the items of a list-valued key such as `tags` in place: `fn` gets each item (quotes and a leading `#` are not passed
+ * to it) and returns what it becomes, or null to drop it. Order, quoting, other keys, comments and line endings stay; a second
+ * item that becomes the same as an earlier one (ignoring case) is dropped; a list left empty is written `[]`. Does nothing if
+ * no item changes.
+ */
+export function mapFrontmatterListItems(text: string, key: string, fn: (item: string) => string | null): string {
+  const lines = text.split('\n');
+  const fm = fences(lines);
+  if (!fm) return text;
+  const at = findKey(lines, fm.end, key);
+  if (at < 0) return text;
+  const cr = (lines[at] as string).endsWith('\r') ? '\r' : '';
+  const line = strip(lines[at] as string);
+  const m = /^(.*?:\s*)(.*?)(\s+#.*)?$/.exec(line);
+  const value = (m?.[2] ?? '').trim();
+
+  /** One item as written (`"#Launch"`, `launch`) to what it becomes, written the same way. */
+  const remap = (raw: string): string | null => {
+    const quote = /^(["'])(.*)\1$/.exec(raw);
+    const bare = quote ? (quote[2] as string) : raw;
+    const hash = bare.startsWith('#') ? '#' : '';
+    const next = fn(bare.slice(hash.length));
+    if (next === null) return null;
+    return `${quote ? quote[1] : ''}${hash}${next}${quote ? quote[1] : ''}`;
+  };
+  const same = (a: string, b: string): boolean =>
+    a
+      .replace(/^["']|["']$/g, '')
+      .replace(/^#/, '')
+      .toLowerCase() ===
+    b
+      .replace(/^["']|["']$/g, '')
+      .replace(/^#/, '')
+      .toLowerCase();
+  const rebuild = (items: string[]): string[] => {
+    const out: string[] = [];
+    for (const it of items) {
+      const r = remap(it);
+      if (r === null) continue;
+      if (out.some((o) => same(o, r))) continue;
+      out.push(r);
+    }
+    return out;
+  };
+
+  if (value.startsWith('[') && value.endsWith(']')) {
+    const inner = value.slice(1, -1).trim();
+    const items = inner ? inner.split(',').map((x) => x.trim()) : [];
+    const next = rebuild(items);
+    if (next.join('\u0000') === items.join('\u0000')) return text;
+    lines[at] = `${spaced(m?.[1], key)}[${next.join(', ')}]${m?.[3] ?? ''}${cr}`;
+    return lines.join('\n');
+  }
+  if (value === '') {
+    const stop = continuationEnd(lines, at, fm.end);
+    const block = lines.slice(at + 1, stop);
+    const parts = block.map((l) => /^(\s*-\s*)(.*?)(\s+#.*)?$/.exec(strip(l)));
+    if (parts.some((p) => !p)) return text; // not a plain list: leave it alone
+    const kept: string[] = [];
+    const seen: string[] = [];
+    let changed = false;
+    block.forEach((l, i) => {
+      const p = parts[i] as RegExpExecArray;
+      const r = remap((p[2] ?? '').trim());
+      const lcr = l.endsWith('\r') ? '\r' : '';
+      if (r === null || seen.some((s) => same(s, r))) {
+        changed = true;
+        return;
+      }
+      seen.push(r);
+      if (r !== (p[2] ?? '').trim()) changed = true;
+      kept.push(`${p[1]}${r}${p[3] ?? ''}${lcr}`);
+    });
+    if (!changed) return text;
+    if (!kept.length) lines.splice(at, stop - at, `${spaced(m?.[1], key)}[]${cr}`);
+    else lines.splice(at + 1, block.length, ...kept);
+    return lines.join('\n');
+  }
+  // A single value or a comma / space separated string.
+  const items = value.split(/[,\s]+/).filter(Boolean);
+  const next = rebuild(items);
+  if (next.join('\u0000') === items.join('\u0000')) return text;
+  lines[at] = `${spaced(m?.[1], key)}${next.length ? next.join(/,/.test(value) ? ', ' : ' ') : '[]'}${m?.[3] ?? ''}${cr}`;
+  return lines.join('\n');
+}

@@ -39,6 +39,7 @@ const screens: { name: string; go: (p: Page) => Promise<void> }[] = [
   { name: 'Calendar', go: (p) => nav(p, 'Calendar').click() },
   { name: 'Inbox', go: (p) => nav(p, 'Inbox').click() },
   { name: 'People', go: (p) => nav(p, 'People').click() },
+  { name: 'Tags', go: (p) => nav(p, 'Tags').click() },
   { name: 'Vault health', go: (p) => nav(p, /^Vault health/).click() },
 ];
 

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.116.0] - 2026-12-28
+
+### Added
+- **Tags screen (under ⋯).** Every tag with how many notes use it, a filter, sorting, and a Used once view. **Rename or merge…** changes a tag everywhere it is written (the `tags:` list in any of its forms and every `#word`, except in code and other front matter keys); naming an existing tag merges them. **Delete…** takes a tag out of every note. Tags that look alike (`launch-plan`, `launch_plan`) are listed with a one-click Merge into the most used one. Each change is shown first as the exact line before and after in every note it touches, nothing is written until you confirm, a note edited meanwhile stops the run without being overwritten, and Undo restores every byte. New `src/tag-manager.ts` and `mapFrontmatterListItems` in `src/frontmatter.ts`, `web/tags.ts`, unit tests (including byte-identical undo and Windows line endings), a step in the storage contract, `tests/e2e/tags.spec.ts` and an accessibility check.
+
 ## [2.115.0] - 2026-12-28
 
 ### Added
