@@ -880,7 +880,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 }
 .finder { margin: 0 0 10px; }
 #note-banner .notice { position: sticky; top: 0; z-index: 4; }
-.cm-table { margin: 6px 0 14px; padding: 0 10px; }
+.cm-table { padding: 6px 10px 14px; } /* padding, not margin: the editor measures a block by its box, and a margin would be missing from its heights, so clicks and arrow keys below a table would land on the wrong line */
 .cm-table:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cm-table .tscroll { overflow-x: auto; }
 .cm-table table { border-collapse: collapse; font-size: 14px; }
