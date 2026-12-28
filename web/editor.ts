@@ -9,6 +9,8 @@ import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateFie
 import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
 import { pasteTable } from '../src/paste-table';
+import { fenceLang } from '../src/code-block';
+import { CodeBar } from './code-bar';
 
 let plainPasteUntil = 0;
 import { tableOptions, tableView } from './table-widget';
@@ -372,7 +374,11 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
     }
     if (FENCE.test(text)) {
       inFence = !inFence;
-      items.push(Decoration.line({ class: 'cm-code' }).range(line.from));
+      if (inFence) {
+        // The opening fence carries the language word and a Copy button at its right end.
+        items.push(Decoration.line({ class: 'cm-code cm-code-open' }).range(line.from));
+        items.push(Decoration.widget({ widget: new CodeBar(fenceLang(text)), side: 1 }).range(line.to));
+      } else items.push(Decoration.line({ class: 'cm-code' }).range(line.from));
       continue;
     }
     if (inFence) {
