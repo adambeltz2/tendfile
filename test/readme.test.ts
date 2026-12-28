@@ -19,4 +19,10 @@ describe('README stays in step with the app', () => {
   it('lists every search operator the guide documents', () => {
     for (const op of ['modified:', 'created:', 'tag:', 'folder:', 'type:', 'due:']) expect(readme).toContain(op);
   });
+  it('opens on what tendfile is for, before its history, and links the live app near the top', () => {
+    const top = readFileSync('README.md', 'utf8').split('\n').slice(0, 12).join('\n');
+    expect(top).toMatch(/Local-first notes, tasks and projects in a plain folder of markdown files/);
+    expect(top).toContain('https://adambeltz2.github.io/tendfile/');
+    expect(top).not.toMatch(/Formerly|successor to/i);
+  });
 });

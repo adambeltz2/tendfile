@@ -30,12 +30,12 @@ Finish what is open, close the known bug classes, and make the app findable. Mos
 
 | # | Item | Size | Why now |
 |---|---|---|---|
-| 1.1 | **Notes layout from 761 to 960 px.** Keep the list beside an open note down to phone width; today it folds away under 960 px, so a half-width desktop window shows one note and no list. If the editor gets too tight, hide the details panel first. | S | You hit it on a real window; the list is the way around hundreds of notes. |
-| 1.2 | **Close the "event target is text" bug class.** Done for every `target.closest` (2.107.3). Add a unit test that fails on any raw `(e.target as HTMLElement).closest` in `web/`, so it cannot come back. | S | One cheap test replaces a lint rule we cannot run yet. |
-| 1.3 | **Vault health reads plain file links.** `[ticket](x.pdf)` counts as a use of `x.pdf` and a missing file is reported. Without it, imported PDFs show as unused. | S | The import tool makes this common. |
-| 1.4 | **Bare web addresses ending in `)`** keep the bracket (`trimUrl`). | S | Wrong links in notes. |
-| 1.5 | **Stale docs.** The removed Weekly review in NEXT-VERSION and the Today wording in the cheat sheet. | S | Docs should not contradict the app. |
-| 1.6 | **Be findable.** Repository description and topics, Bing and Google site verification and the sitemap, the README opening on what it is for, a 40-second screen recording. Items marked ✋ are yours. | S ✋ | A new site with no links does not rank. |
+| 1.1 | **Notes layout from 761 to 960 px.** Keep the list beside an open note down to phone width; today it folds away under 960 px, so a half-width desktop window shows one note and no list. If the editor gets too tight, hide the details panel first. **Done in 2.107.4.** | S | You hit it on a real window; the list is the way around hundreds of notes. |
+| 1.2 | **Close the "event target is text" bug class.** Done for every `target.closest` (2.107.3). Add a unit test that fails on any raw `(e.target as HTMLElement).closest` in `web/`, so it cannot come back. **Done: `test/event-target.test.ts`.** | S | One cheap test replaces a lint rule we cannot run yet. |
+| 1.3 | **Vault health reads plain file links.** `[ticket](x.pdf)` counts as a use of `x.pdf` and a missing file is reported. Without it, imported PDFs show as unused. **Done in 2.107.5.** | S | The import tool makes this common. |
+| 1.4 | **Bare web addresses ending in `)`** keep the bracket (`trimUrl`). **Done in 2.107.6.** | S | Wrong links in notes. |
+| 1.5 | **Stale docs.** The removed Weekly review in NEXT-VERSION and the Today wording in the cheat sheet. **Done in 2.107.7, with `test/docs-consistency.test.ts`.** | S | Docs should not contradict the app. |
+| 1.6 | **Be findable.** Repository description and topics, Bing and Google site verification and the sitemap, the README opening on what it is for, a 40-second screen recording. Items marked ✋ are yours. **README opening done; repository settings and search-engine sign-ins are still yours.** | S ✋ | A new site with no links does not rank. |
 | 1.7 | **Run the real import.** You run the SilverBullet import on a copy; we fix what it finds (tooling only, no app change). Decide re-import: stamp `source:` and `imported:` on notes, or compare by content, or neither. | M ✋ | The tool is only tested on small vaults. |
 | 1.8 | **Real-device pass.** Phone and desktop, a copy of your real folder: tick, edit, rename, move, trash, undo, an edit made elsewhere while a note is open, Dropbox end to end, long-press menus, the keyboard over the bottom bar. A written list of what broke. | M ✋ | The biggest unknown named in the last review. |
 
