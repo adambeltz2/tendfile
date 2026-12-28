@@ -15,6 +15,7 @@ import {
   roomBelowTable,
   setAlign,
   setCell,
+  sortRows,
   writeTable,
   type Align,
   type TableBlock,
@@ -43,7 +44,8 @@ interface Ctl {
   view: EditorView;
   wrap: HTMLElement;
   t: TableBlock;
-  active?: { r: number; c: number; ta: HTMLTextAreaElement };
+  /** `base` is the cell's text in the note when the box was last in step with it, so a change made under it (Undo, a sort) can be told from typing. */
+  active?: { r: number; c: number; ta: HTMLTextAreaElement; base: string };
   timer?: number;
   activate: (r: number, c: number, select?: Focus['select']) => void;
   refresh: (t: TableBlock) => void;
@@ -282,7 +284,7 @@ class TableWidget extends WidgetType {
         ta.dispatchEvent(new Event('input'));
       });
       td.replaceChildren(ta);
-      ctl.active = { r, c, ta };
+      ctl.active = { r, c, ta, base: ta.value };
       wrap.classList.add('editing');
       fit();
       ta.focus();
@@ -295,6 +297,13 @@ class TableWidget extends WidgetType {
     ctl.refresh = (t: TableBlock): void => {
       ctl.t = t;
       const a = ctl.active;
+      if (a) {
+        const now = textOf(a.r, a.c);
+        if (now !== a.base) {
+          if (a.ta.value === a.base) a.ta.value = now; // the note changed under an untouched box (Undo, a sort): show what is there now
+          a.base = now;
+        }
+      }
       for (let r = -1; r < t.rows.length; r++) for (let c = 0; c < t.head.length; c++) if (!(a && a.r === r && a.c === c)) showView(r, c);
     };
 
@@ -446,6 +455,21 @@ class TableWidget extends WidgetType {
         `talign talign-${a}`,
       );
     sep();
+    for (const [dir, label, title] of [
+      ['asc', 'Sort A–Z', 'Sort the rows by this column, smallest or first letter first'],
+      ['desc', 'Sort Z–A', 'Sort the rows by this column, largest or last letter first'],
+    ] as const)
+      btn(
+        label,
+        title,
+        () =>
+          act(
+            (x, _r, c) => sortRows(x, c, dir),
+            (r, c) => ({ r, c }),
+          ),
+        'tsort',
+      );
+    sep();
     btn('<b>B</b>', 'Bold (Ctrl or Cmd+B)', fmt('**'));
     btn('<i>I</i>', 'Italic (Ctrl or Cmd+I)', fmt('*'));
     btn('<code>`</code>', 'Code', fmt('`'));
@@ -495,6 +519,7 @@ class TableWidget extends WidgetType {
         const mine = b.classList.contains(`talign-${col}`);
         b.setAttribute('aria-pressed', String(mine));
       });
+      tb.querySelectorAll<HTMLButtonElement>('.tsort').forEach((b) => (b.disabled = !a));
       const del = tb.querySelector<HTMLButtonElement>('button[title="Delete this row"]');
       if (del) del.disabled = !a || a.r < 0;
       const delc = tb.querySelector<HTMLButtonElement>('button[title="Delete this column"]');

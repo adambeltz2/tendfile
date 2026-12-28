@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.119.0] - 2026-12-28
+
+### Added
+- **Sort a table by a column.** **Sort A–Z** and **Sort Z–A** in the table toolbar order the rows by the column of the cell you are in. Numbers sort as numbers, text ignores case and marks (with numbers inside text in order), empty cells come last, ties keep their order, and every row keeps its own text; only the order of the lines changes. Undo puts it back. New `sortRows` in `src/tables.ts`, `test/table-sort.test.ts` and `tests/e2e/table-sort.spec.ts`.
+
+### Fixed
+- **Undo while a table cell is open could write the old text back.** If the note changed under the open cell (Undo, or a sort), the cell's box still held its old text and saved it over the new row on the next write. The box now follows the note when you have not typed in it.
+
 ## [2.118.0] - 2026-12-28
 
 ### Added

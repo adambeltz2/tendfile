@@ -170,6 +170,10 @@ const SHORTCUTS: [string, string][] = [
     'Copy the table as tab-separated text for a spreadsheet or ticket, or as a SQL VALUES list (numbers bare, text quoted, empty cells NULL). Nothing is changed in the note',
   ],
   [
+    'Sort A–Z and Sort Z–A (table toolbar)',
+    'Put the table rows in order by the column of the cell you are in: numbers as numbers, text ignoring case, empty cells last. Only the order of the lines changes; Undo puts it back',
+  ],
+  [
     'A fenced code block',
     'Shows its language (the word after the three backticks) and a Copy button that copies the code without the fences. SQL, JSON, JavaScript and TypeScript, Python, shell and YAML blocks are coloured as you type',
   ],
