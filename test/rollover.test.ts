@@ -115,11 +115,19 @@ describe('makeJournalWithRollover', () => {
   });
 
   it('keeps Windows line endings in yesterday', async () => {
-    const t = '---\ntype: journal\ndate: 2026-12-27\n---\r\n- [ ] a\r\n- [x] b\r\n';
-    const { storage, index } = await setup({ 'journal/2026-12-27.md': t.replace('---\ntype', '---\r\ntype').replace('27\n---', '27\r\n---') });
+    const t = '---\r\ntype: journal\r\ndate: 2026-12-27\r\n---\r\n- [ ] a\r\n- [x] b\r\n';
+    const { storage, index } = await setup({ 'journal/2026-12-27.md': t });
     const plan = (await planRollover(storage, index, '2026-12-28'))!;
     await makeJournalWithRollover(storage, index, JOURNAL, '2026-12-28', plan.from.path, plan.blocks, 'move');
     expect(await storage.read('journal/2026-12-27.md')).toBe('---\r\ntype: journal\r\ndate: 2026-12-27\r\n---\r\n- [x] b\r\n');
+  });
+
+  it('keeps every line ending as it was, even in a file that mixes them', async () => {
+    const t = '---\ntype: journal\ndate: 2026-12-27\n---\r\n- [ ] a\r\n- [x] b\n- [ ] c\n\r\nend';
+    const { storage, index } = await setup({ 'journal/2026-12-27.md': t });
+    const plan = (await planRollover(storage, index, '2026-12-28'))!;
+    await makeJournalWithRollover(storage, index, JOURNAL, '2026-12-28', plan.from.path, plan.blocks, 'move');
+    expect(await storage.read('journal/2026-12-27.md')).toBe('---\ntype: journal\ndate: 2026-12-27\n---\r\n- [x] b\n\r\nend');
   });
 
   it('if yesterday cannot be written, the lines are already safe in the new journal and still in the old one', async () => {

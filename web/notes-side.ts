@@ -9,6 +9,7 @@ import { findProject } from '../src/quickline';
 import { frontmatterText } from '../src/frontmatter';
 import { parseNote, type Note } from '../src/parse';
 import { state, today } from './store';
+import { logHtml } from './tasks';
 import { esc } from './util';
 import { notes } from './notes-state';
 import { historyHtml } from './notes-history';
@@ -23,6 +24,9 @@ const STATUSES = ['todo', 'doing', 'waiting', 'done'];
 const PRIORITIES = PRIORITY_LETTERS;
 
 function diffHtml(): string {
+  // A change made elsewhere that ended up on this note (a journal made with tasks rolled over into it) is shown as its own readout, until the next save here.
+  const log = state.log;
+  if (log && !('message' in log) && log.written && log.path === notes.path && !notes.diff) return `<div class="plog">${logHtml()}</div>`;
   const d = notes.diff;
   if (!d || !notes.path) return '';
   const show = 6;

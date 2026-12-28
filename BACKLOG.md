@@ -165,3 +165,9 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 - `[DEBT]` The slowest browser specs are inherent waits (autosave, a slowed folder read in `loading.spec.ts`, `note-status-jump.spec.ts` stepping through six widths); shorten them only with a test hook for the save delay. `notes-nav.spec.ts` and `projects.spec.ts` (about 45 s each of the 580 s of test time) were checked on 2.106.0: 89 tests, median 0.77 s, slowest 4.3 s, and the slow ones are the autosave wait, not opening a folder. A shared folder would save almost nothing and tests would leak state into each other, so it is not worth doing; the test hook for the save delay is the real lever.
 
 - `[FEATURE]` `repeat:` on a checkbox line is still plain text in the editor, while `due:`, `status:`, `created:`, `start:` and `waiting:` are chips. Draw it as one too. `web/editor.ts`.
+
+- `[BUG]` A click directly under a table that sits right above a code block still lands inside the code block unless "+ Add a line below" is used first (the table has no line of its own to receive it). `web/table-widget.ts`, `web/editor.ts`.
+- `[FEATURE]` Hover preview on `[[Note#Heading]]` shows the top of the note, not that section (`linkAt` drops the heading). Affected: `src/linknote.ts`, `src/link-preview.ts`, `web/notes.ts`.
+- `[FEATURE]` Quick add to the journal can still make today's journal silently (`journalForToday`), without the roll-over question the Start today's journal button asks. Decide whether it should ask too. Affected: `src/inline-capture.ts`, `web/store.ts`, `web/rollover.ts`.
+- `[FEATURE]` Tags: a tag with a slash is its own tag, so renaming `a` leaves `a/b`; offer "also rename the tags under it" with the new names previewed. Affected: `src/tag-manager.ts`, `web/tags.ts`.
+- `[FEATURE]` Hover preview and link preview have no touch equivalent (a long-press on a link could show it). Affected: `web/editor.ts`.

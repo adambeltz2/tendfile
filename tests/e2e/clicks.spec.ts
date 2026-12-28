@@ -10,7 +10,7 @@ const VAULT: Record<string, string> = {
   'projects/site/index.md': '---\ntitle: Website\ntype: project\nactive: true\n---\n# Website\n- [ ] Inline overdue due:2020-01-01 @dana\n',
   'projects/site/tasks/Fix footer.md': `---\ntitle: Fix footer\nstatus: todo\ntype: task\nproject: site\npeople: [dana]\ndue: ${TODAY}\ncreated: ${TODAY}\n---\n\nFooter body text\n`,
   'projects/site/Kickoff.md': `---\ntitle: Kickoff\ndate: ${TODAY}\nproject: site\nattendees: [dana]\n---\nKickoff body text\n`,
-  'inbox/Loose.md': `---\ntitle: Loose note\ncreated: ${TODAY}\n---\nLoose body text\n`,
+  'inbox/Loose.md': `---\ntitle: Loose note\ncreated: ${TODAY}\n---\nLoose body text #loosetag\n`,
   'people/dana.md': '---\ntitle: Dana\ntype: person\n---\nDana body\n',
   'topics/Pricing.md': '---\ntitle: Pricing\ntype: topic\n---\nPricing body text\n',
   'meetings/Sync.md': `---\ntitle: Sync\ntype: meeting\ndate: ${localDate(-1)}\n---\nSync body text\n- [[Pricing]]\n  - [ ] Check the price list\n`,
@@ -52,6 +52,16 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
       await p.locator('.people [data-person]').first().click();
     },
     click: '.pnotes .res-btn, .pnotes button',
+    expect: '',
+  },
+  {
+    name: 'Tags, a note in the preview of a change',
+    go: async (p) => {
+      await nav(p, 'Tags').click();
+      await p.getByRole('button', { name: 'Delete…' }).first().click();
+      await p.locator('.tag-pending').waitFor();
+    },
+    click: '.tag-pending [data-open]',
     expect: '',
   },
   { name: 'Topics, topic title', go: async (p) => nav(p, 'Topics').click(), click: '.topics-t [data-open]', expect: 'Pricing body text' },

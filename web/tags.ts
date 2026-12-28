@@ -94,7 +94,7 @@ function pendingHtml(p: Pending): string {
     .slice(0, MAX_FILES)
     .map(
       (e) =>
-        `<li><span class="mono small muted">${esc(e.path)}:${e.line}</span><div class="diff"><div class="del"><span class="sg">−</span><span>${esc(e.was)}</span></div><div class="add"><span class="sg">+</span><span>${esc(e.now)}</span></div></div></li>`,
+        `<li><button class="link mono small" data-open="${esc(e.path)}" title="Open this note">${esc(e.path)}</button><span class="mono small muted">:${e.line}</span><div class="diff"><div class="del"><span class="sg">−</span><span>${esc(e.was)}</span></div><div class="add"><span class="sg">+</span><span>${esc(e.now)}</span></div></div></li>`,
     )
     .join('');
   return (
@@ -121,7 +121,7 @@ function doneHtml(): string {
       .slice(0, MAX_FILES)
       .map(
         (e) =>
-          `<li><span class="mono muted">${esc(e.path)}:${e.line}</span><div class="del"><span class="sg">−</span><span>${esc(d.undone ? e.now : e.was)}</span></div><div class="add"><span class="sg">+</span><span>${esc(d.undone ? e.was : e.now)}</span></div></li>`,
+          `<li><button class="link mono small" data-open="${esc(e.path)}" title="Open this note">${esc(e.path)}</button><span class="mono small muted">:${e.line}</span><div class="del"><span class="sg">−</span><span>${esc(d.undone ? e.now : e.was)}</span></div><div class="add"><span class="sg">+</span><span>${esc(d.undone ? e.was : e.now)}</span></div></li>`,
       )
       .join('')}</ul></div>`
   );

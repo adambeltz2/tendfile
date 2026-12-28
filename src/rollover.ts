@@ -116,6 +116,7 @@ export async function makeJournalWithRollover(
     const fstat = await storage.stat(from);
     const original = await storage.read(from);
     const lines = original.split(/\r?\n/);
+    const raw = original.split(/(?<=\n)/); // the same lines, each with its own ending, so a file with mixed endings keeps them
     const drop = new Set<number>();
     const used = new Set<number>(); // two identical blocks are two blocks: each takes out one
     const current = openBlocks(original);
@@ -128,8 +129,7 @@ export async function makeJournalWithRollover(
       } else left++;
     }
     if (drop.size) {
-      const eolFrom = original.includes('\r\n') ? '\r\n' : '\n';
-      const next = lines.filter((_, n) => !drop.has(n)).join(eolFrom);
+      const next = raw.filter((_, n) => !drop.has(n)).join('');
       const e = await storage.write(from, next, fstat.mtime);
       await index.refreshFile(from, { text: next, entry: e });
     }

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.117.1] - 2026-12-28
+
+### Fixed
+- **Rolling tasks over now shows what changed on disk.** The 2.115.0 notes said the readout shows the lines added and removed, but after Move or Copy the new journal opened with only a one-line status. It now opens on its History tab with the readout at the top: the lines added to the new journal and, for Move, the lines taken out of the earlier one. Move also keeps every line ending exactly as it was, even in a file that mixes `\n` and `\r\n`.
+- **The note paths in the Tags preview and in the result after a change open the note when clicked.** `tests/e2e/clicks.spec.ts` has a case for it.
+- The cheat sheet now covers paste as table, code block Copy and colours, rolling tasks over and the link preview.
+
 ## [2.117.0] - 2026-12-28
 
 ### Added

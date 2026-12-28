@@ -1,7 +1,7 @@
 import { fmtDateLong } from '../src/dates';
 import { makeJournalWithRollover, planRollover, type Block } from '../src/rollover';
 import { around, openNote } from './notes';
-import { setStatus } from './notes-state';
+import { notes as noteState, setStatus } from './notes-state';
 import { errorMessage, render, rescan, state, writeFailure } from './store';
 import { esc } from './util';
 
@@ -105,6 +105,10 @@ async function make(m: RolloverModal, mode: 'move' | 'copy' | 'none'): Promise<v
       };
     }
     await openNote(r.path);
+    if (picked.length) {
+      noteState.sideTab = 'history'; // the readout of what was written sits at the top of History
+      render();
+    }
     if (picked.length)
       setStatus(
         mode === 'move'

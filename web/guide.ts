@@ -161,6 +161,19 @@ const SHORTCUTS: [string, string][] = [
     'Share from another app',
     'With tendfile installed, choose it in the Share sheet of a browser or app: a Save to your Inbox dialog shows the note it would make, and Save puts it in the Inbox',
   ],
+  [
+    'Paste cells from a spreadsheet or a query result',
+    'Cells copied from Excel, Sheets or a database tool paste as a markdown table (not inside code or a table). Ctrl/Cmd + Shift + V pastes plain text instead',
+  ],
+  [
+    'A fenced code block',
+    'Shows its language (the word after the three backticks) and a Copy button that copies the code without the fences. SQL, JSON, JavaScript and TypeScript, Python, shell and YAML blocks are coloured as you type',
+  ],
+  [
+    "Start today's journal",
+    'When the journal before it has open tasks, they are shown exactly as they are and you choose: Move them to the new journal, Copy them (the earlier one stays as it is), or start without them',
+  ],
+  ['Point at a [[link]]', 'Shows the first lines of the note it links to (or says it does not exist yet). Clicking still opens it'],
   ['Ctrl/Cmd + S', 'Save the open note now (it also saves by itself)'],
   ['Ctrl/Cmd + B / I', 'Bold or italic the selection (press again to take it off); with nothing selected, type between the marks'],
   ['Ctrl/Cmd + V on an image', 'Paste a screenshot into the open note: it is saved in _attachments and shown inline'],
