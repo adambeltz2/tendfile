@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTables } from '../src/tables';
+import { findTables, roomBelowTable } from '../src/tables';
 import { setFrontmatterField } from '../src/frontmatter';
 
 const lines = (s: string): string[] => s.split('\n');
@@ -122,5 +122,18 @@ describe('separator rows', () => {
     const t = findTables(['| a | b | c |', '| :-- | :-: | --: |', '| 1 | 2 | 3 |'])[0]!;
     expect(t.align).toEqual(['left', 'center', 'right']);
     expect(findTables(['| a | b |', '| - | - |', '| 1 | 2 |'])).toHaveLength(1);
+  });
+});
+
+describe('roomBelowTable', () => {
+  it('adds a blank line and an empty line when nothing follows the table, or text or a code fence follows it straight away', () => {
+    expect(roomBelowTable(undefined)).toEqual({ insert: '\n\n', toNext: false });
+    expect(roomBelowTable('```')).toEqual({ insert: '\n\n', toNext: false });
+    expect(roomBelowTable('After')).toEqual({ insert: '\n\n', toNext: false });
+  });
+
+  it('adds nothing when a blank line already follows, and the cursor goes there', () => {
+    expect(roomBelowTable('')).toEqual({ insert: '', toNext: true });
+    expect(roomBelowTable('   ')).toEqual({ insert: '', toNext: true });
   });
 });

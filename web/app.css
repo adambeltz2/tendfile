@@ -872,6 +872,8 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .cm-table .tb, .cm-table .tadd, .cm-table .tcol { display: none; }
 .cm-table.editing .tb { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 0 0 6px; padding: 5px; width: fit-content; max-width: 100%; border: 2px solid var(--fg); border-radius: 9px; background: var(--bg); position: sticky; top: 0; z-index: 2; }
 .cm-table.editing .tadd { display: inline-block; }
+.cm-table.last .tbelow { display: inline-block; }
+.cm-table .tbelow { margin-left: 6px; }
 .cm-table.editing th.tcol { display: table-cell; }
 .cm-table .tbtn { border: 1px solid var(--line); border-radius: var(--r); padding: 3px 9px; background: var(--bg); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .cm-table .tbtn:hover:not(:disabled) { border-color: var(--accent); }
