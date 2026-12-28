@@ -133,7 +133,7 @@ const KEYS: [string, string, string][] = [
   ['type', 'type: meeting', 'Groups notes. type: project makes a Project card. type: task makes a task file.'],
   ['tags', 'tags: [launch, meeting]', 'Same as #launch in the text. Find them with tag:launch in Search.'],
   ['status', 'status: doing', 'Makes a task file (with status: and type: task, in any folder). Board columns on the Tasks screen: todo, doing, waiting, done.'],
-  ['due', 'due: 2026-11-24', 'The date for a task file. It appears in Tasks, on the Today view.'],
+  ['due', 'due: 2026-11-24', 'The date for a task file. It appears in Tasks, grouped by date (overdue, today, this week, later).'],
   ['created', 'created: 2026-11-21', 'When a note or task was made. tendfile fills it in for tasks, notes in a project, and new projects.'],
   ['people', 'people: [dana, sam]', 'Who a task file involves, the same as @dana in an inline task. Search with @dana.'],
   ['series', 'series: Leadership meeting', "Names a recurring meeting. If missing, the meeting's title is its series."],
