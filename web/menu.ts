@@ -22,6 +22,7 @@ export type NoteAction =
   | 'print'
   | 'open'
   | 'xray'
+  | 'find'
   | 'explore'
   | 'history'
   | 'move'
@@ -36,6 +37,7 @@ export type NoteAction =
 
 export const KEYS: Partial<Record<NoteAction, string>> = {
   xray: `${MOD}Shift+X`,
+  find: `${MOD}F`,
   explore: `${MOD}Shift+E`,
   move: `${MOD}Shift+M`,
   rename: 'F2',
@@ -86,6 +88,7 @@ export function itemsFor(path: string, inNote: boolean, line?: number): (Item | 
   if (line !== undefined) items.push(here, '-');
   if (inNote)
     items.push(
+      { action: 'find', label: 'Find in this note' },
       { action: 'xray', label: 'Show raw markdown (X-ray)' },
       { action: 'explore', label: 'Explore related' },
       { action: 'history', label: 'History' },
@@ -174,6 +177,8 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
   switch (action) {
     case 'open':
       return openNote(path);
+    case 'find':
+      return notes.handle?.find();
     case 'xray':
       await notesClick(fake('xray'));
       return render();

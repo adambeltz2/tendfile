@@ -10,6 +10,7 @@ import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
+import { findExtension, findKeys, openFind } from './find-bar';
 import { createHighlighter, type LineHighlighter } from '../src/code-highlight';
 import { CodeBar } from './code-bar';
 
@@ -728,6 +729,8 @@ export interface EditorHandle {
   redo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
+  /** Open the find bar at the top of the note. */
+  find(): void;
   goToLine(line: number): void;
   /** Put the cursor on a line and scroll to it, without taking the keyboard focus. */
   scrollToLine(line: number): void;
@@ -860,6 +863,7 @@ export function createEditor(o: {
         { key: 'Tab', run: (view) => acceptCompletion(view) || (onListLine(view) && nest(view, indentMore)) },
         // On a list or task line, Shift+Tab takes an item back out a level. Elsewhere it moves focus on, as usual.
         { key: 'Shift-Tab', run: (view) => onListLine(view) && nest(view, indentLess) },
+        ...findKeys,
         { key: 'Mod-b', run: (view) => toggleMark(view, '**') },
         { key: 'Mod-i', run: (view) => toggleMark(view, '*') },
         {
@@ -873,6 +877,7 @@ export function createEditor(o: {
         ...historyKeymap,
       ]),
       markdown(),
+      findExtension,
       EditorView.lineWrapping,
       EditorView.domEventHandlers({
         keydown(ev) {
@@ -985,6 +990,11 @@ export function createEditor(o: {
     },
     setXray(on) {
       view.dispatch({ effects: mode.reconfigure(on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn]) });
+    },
+    find: () => {
+      openFind(view);
+      // A menu or the Go to box gives the focus back to what it came from as it closes: take it again for the find box.
+      window.setTimeout(() => view.dom.querySelector<HTMLInputElement>('.cm-find-input')?.focus(), 60);
     },
     focus: () => view.focus(),
     hasFocus: () => view.hasFocus,
