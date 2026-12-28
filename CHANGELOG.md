@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.4] - 2026-12-28
+
+### Fixed
+- **The notes list stays beside the open note in a half-width window.** From 761 to 960 px wide (a desktop window snapped to half a screen, a tablet) the Notes screen showed either the list or the note, so with a note open you saw one note and no list. The list now stays on the left down to phone width, and Details moves under the note in that range. A phone (760 px and narrower) still shows the list first, then the note.
+
 ## [2.107.3] - 2026-12-23
 
 ### Fixed

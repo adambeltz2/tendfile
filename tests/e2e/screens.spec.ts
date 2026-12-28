@@ -568,3 +568,23 @@ test('on a phone the Notes sort menu fits beside the count', async ({ page }) =>
   expect(sw!.width).toBeGreaterThan(120);
   expect((await page.locator('.note-sortbar').boundingBox())!.width).toBeGreaterThan(300);
 });
+
+test('in a half-width desktop window (761 to 960px) the notes list stays beside the open note, with no All notes button', async ({ page }) => {
+  await page.getByRole('button', { name: 'Try the sample vault' }).click();
+  for (const width of [761, 840, 960]) {
+    await page.setViewportSize({ width, height: 800 });
+    await nav(page, 'Notes').click();
+    await page.locator('.note-item', { hasText: 'Kickoff call with Dana' }).first().click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    const list = await page.locator('#note-list').boundingBox();
+    const editor = await page.locator('.cm-content').boundingBox();
+    expect(list, `list visible at ${width}px`).not.toBeNull();
+    expect(list!.x + list!.width, `list is left of the note at ${width}px`).toBeLessThanOrEqual(editor!.x + 1);
+    expect(editor!.width, `the note is not squeezed at ${width}px`).toBeGreaterThan(380);
+    await expect(page.getByRole('button', { name: 'All notes' })).toBeHidden();
+    await expectNoSidewaysScroll(page);
+  }
+  // Phone width still shows one or the other.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator('#note-list')).toBeHidden();
+});
