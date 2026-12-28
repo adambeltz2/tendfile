@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.114.0] - 2026-12-28
+
+### Added
+- **Find in note.** Ctrl/Cmd+F (and **Find in this note** in the note's ⋯ menu and in Go to…, for a phone) opens a find bar at the top of the editor. Matches are marked as you type with the current one stronger, the bar counts them (“2 of 7”), Enter or F3 steps forward, Shift+Enter back, wrapping round, Aa matches case, and Esc closes it leaving the match selected. A selected word fills the box. The text is looked for as typed, never as a pattern. Reading only: nothing is written to the note. New `src/find.ts` and `web/find-bar.ts`, with unit tests and `tests/e2e/find-in-note.spec.ts`.
+
 ## [2.113.0] - 2026-12-28
 
 ### Added

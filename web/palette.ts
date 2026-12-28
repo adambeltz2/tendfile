@@ -173,6 +173,7 @@ export function items(): PaletteItem[] {
       ['rename', 'Rename this note'],
       ['duplicate', 'Duplicate this note'],
       ['pin', isPinned(cur) ? 'Unpin this note' : 'Pin this note to top'],
+      ['find', 'Find in this note'],
       ['xray', 'Toggle X-ray'],
       ['explore', 'Explore related notes'],
       ['copylink', 'Copy a link to this note'],
