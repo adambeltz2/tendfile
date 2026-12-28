@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.112.0] - 2026-12-28
+
+### Added
+- **Copy button on code blocks.** A fenced code block (``` or ~~~) now shows its language word (`sql`) and a **Copy** button at the right end of its opening line. Copy puts what is between the fences on the clipboard, without the fences, as the block is at that moment, and changes nothing in the note. The button says Copied for a moment, falls back to a hidden-box copy where the browser refuses the clipboard, and is larger on a touch screen. New `src/code-block.ts` and `web/code-bar.ts`, with unit tests and `tests/e2e/code-block-copy.spec.ts`.
+
 ## [2.111.0] - 2026-12-28
 
 ### Added

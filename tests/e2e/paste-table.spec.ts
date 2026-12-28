@@ -60,16 +60,20 @@ test.describe('paste cells as a table', () => {
 
   test('inside a code block the cells stay text, and Ctrl+Shift+V pastes plain text anywhere', async ({ page }) => {
     const dir = await open(page, '---\ntitle: N\n---\n```\n\n```\n');
-    await page.locator('.cm-content').click();
-    await page.keyboard.press('Control+Home');
-    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown'); // the empty line inside the fence
+    await page.locator('.cm-code-open').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('ArrowDown'); // the empty line inside the fence
     await paste(page, 'a\tb\n1\t2');
     await expect.poll(() => readFileOrEmpty(page, dir, 'n.md')).toBe('---\ntitle: N\n---\n```\na\tb\n1\t2\n```\n');
 
     const dir2 = await open(page, '---\ntitle: N\n---\n');
     await page.locator('.cm-content').click();
     await page.keyboard.press('Control+End');
-    await page.keyboard.press('Control+Shift+v');
+    // The key press itself is sent as an event (a real one would also paste whatever the clipboard holds).
+    await page.evaluate(() =>
+      document
+        .querySelector('.cm-content')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'V', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })),
+    );
     await paste(page, 'a\tb\n1\t2');
     await expect.poll(() => readFileOrEmpty(page, dir2, 'n.md')).toBe('---\ntitle: N\n---\na\tb\n1\t2');
   });
