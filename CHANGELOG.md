@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.113.0] - 2026-12-28
+
+### Added
+- **Colours in code blocks.** A fenced block whose language word is SQL, JSON, JavaScript or TypeScript (`js`, `ts`, `tsx`), Python, shell (`bash`, `sh`) or YAML is coloured as you type: keywords bold, comments italic and muted, strings tinted, numbers underlined. It leans on weight, italics, a tint and an underline and not on a hue, so it reads the same in every palette. It uses a small built-in reader that follows block comments and multi-line strings across lines (`src/code-highlight.ts`, no library and nothing downloaded), a block with no or an unknown language stays plain, and a block over 600 lines (or a line over 1,000 characters) is left plain so typing stays fast. The note is never changed. Unit tests for every language and `tests/e2e/code-highlight.spec.ts`.
+
 ## [2.112.0] - 2026-12-28
 
 ### Added

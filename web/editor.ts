@@ -10,9 +10,12 @@ import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
+import { createHighlighter, type LineHighlighter } from '../src/code-highlight';
 import { CodeBar } from './code-bar';
 
 let plainPasteUntil = 0;
+const HL_MAX_LINES = 600; // a code block is coloured up to this many lines, and lines up to this long: the rest stays plain, so a huge paste cannot slow typing
+const HL_MAX_LINE = 1000;
 import { tableOptions, tableView } from './table-widget';
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { addDays } from '../src/query';
@@ -363,6 +366,8 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
   const items: Range<Decoration>[] = [];
   const atomic: Range<Decoration>[] = [];
   let inFence = false;
+  let hl: LineHighlighter | undefined; // colours the lines of the open code block, if its language is known
+  let hlLines = 0;
   let inComment = false; // inside an HTML comment: <!-- ... -->, which is a note to yourself and is not shown when exported
 
   for (let n = 1; n <= doc.lines; n++) {
@@ -375,6 +380,8 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
     if (FENCE.test(text)) {
       inFence = !inFence;
       if (inFence) {
+        hl = createHighlighter(fenceLang(text));
+        hlLines = 0;
         // The opening fence carries the language word and a Copy button at its right end.
         items.push(Decoration.line({ class: 'cm-code cm-code-open' }).range(line.from));
         items.push(Decoration.widget({ widget: new CodeBar(fenceLang(text)), side: 1 }).range(line.to));
@@ -383,6 +390,9 @@ function build(view: EditorView): { all: DecorationSet; atomic: DecorationSet } 
     }
     if (inFence) {
       items.push(Decoration.line({ class: 'cm-code' }).range(line.from));
+      // Colour the line for the language on the fence (comments, strings, numbers, keywords). A very long block or line is left plain.
+      if (hl && ++hlLines <= HL_MAX_LINES && text.length <= HL_MAX_LINE)
+        for (const t of hl.line(text)) items.push(Decoration.mark({ class: `cm-t-${t.kind}` }).range(line.from + t.from, line.from + t.to));
       continue;
     }
     const startsComment: boolean = !inComment && text.trimStart().startsWith('<!--');
