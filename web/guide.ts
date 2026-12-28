@@ -174,6 +174,10 @@ const SHORTCUTS: [string, string][] = [
     'Put the table rows in order by the column of the cell you are in: numbers as numbers, text ignoring case, empty cells last. Only the order of the lines changes; Undo puts it back',
   ],
   [
+    'The arrow at the end of a heading',
+    "Folds that heading's section (everything up to the next heading of the same or a higher level) behind one line. Ctrl+Shift+[ folds the section the cursor is in, Ctrl+Shift+] opens it. The text stays in the note, and X-ray shows it all",
+  ],
+  [
     'A fenced code block',
     'Shows its language (the word after the three backticks) and a Copy button that copies the code without the fences. SQL, JSON, JavaScript and TypeScript, Python, shell and YAML blocks are coloured as you type',
   ],

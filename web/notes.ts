@@ -257,6 +257,37 @@ async function adoptTimeIfUnchanged(knownMtime?: number): Promise<boolean> {
 
 /* ---------- opening ---------- */
 
+/** Which headings of each note are folded, remembered on this device (by heading, never written into the note). The 150 newest notes are kept. */
+const FOLDS = 'plainfile.folds';
+function foldMemory(path: string): { get: () => string[]; set: (keys: string[]) => void } {
+  const all = (): Record<string, string[]> => {
+    try {
+      const v = JSON.parse(localStorage.getItem(FOLDS) ?? '{}') as unknown;
+      return v && typeof v === 'object' ? (v as Record<string, string[]>) : {};
+    } catch {
+      return {};
+    }
+  };
+  return {
+    get: () => {
+      const v = all()[path];
+      return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : [];
+    },
+    set: (keys) => {
+      const m = all();
+      delete m[path]; // re-added last, so the newest are at the end
+      if (keys.length) m[path] = keys;
+      const names = Object.keys(m);
+      for (const n of names.slice(0, Math.max(0, names.length - 150))) delete m[n];
+      try {
+        localStorage.setItem(FOLDS, JSON.stringify(m));
+      } catch {
+        // a full or blocked store only means the folds are not remembered
+      }
+    },
+  };
+}
+
 const lastKey = (): string => `plainfile:last:${state.name}`;
 
 /** The note you were last in, remembered per folder in this browser, so Notes can reopen it. */
@@ -408,6 +439,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       loadImage,
       openLink,
       previewLink,
+      folds: foldMemory(path),
       onMention: openPersonCard,
       frontmatterOpen: at.foldProperties ? notes.fmOpen.has(path) : !notes.fmClosed.has(path),
       onFrontmatter: (open) => {
