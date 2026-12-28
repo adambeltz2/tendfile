@@ -5,6 +5,7 @@ import { reschedule, setPriority } from '../src/home';
 import { setTaskTitle } from '../src/writeback';
 import { makeTaskNote, taskOrigin } from '../src/tasklink';
 import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/recur';
+import { QUICK_DESTS, type QuickDest } from '../src/inline-capture';
 import { errorMessage, loadContext, planQuickLine, quickAddLine, render, rescan, state, today, writeFailure } from './store';
 import { around, openNote } from './notes';
 import { logHtml, toggleTask } from './tasks';
@@ -13,16 +14,43 @@ import { esc, closestEl } from './util';
 /** Set by the Tasks screen: called after a quick add, so it can switch to a view that shows the new task. */
 export const quickHooks: { added?: (due: string | undefined) => void } = {};
 
-export const quick = { text: '', error: '' };
+const DEST_KEY = 'plainfile-quick-dest';
+export const quick = { text: '', error: '', dest: loadDest() };
+
+const DEST_LABEL: Record<QuickDest, string> = { task: 'Task note', journal: "Today's journal", project: 'Project note' };
+
+/** The place a quick-added task goes, remembered on this device. A task note is the default. */
+function loadDest(): QuickDest {
+  try {
+    const v = localStorage.getItem(DEST_KEY);
+    return QUICK_DESTS.find((d) => d === v) ?? 'task';
+  } catch {
+    return 'task';
+  }
+}
+
+/** The place for this add row: a project's own row has no journal choice, so a saved journal choice falls back to a task note there. */
+function destFor(fixed?: string): QuickDest {
+  return fixed && quick.dest === 'journal' ? 'task' : quick.dest;
+}
+
+/** The project a row files into (set on a project's own add row), read from the form that holds the typed line. */
+function fixedProject(): string | undefined {
+  return document.querySelector<HTMLElement>('[data-quick]')?.dataset.quickProject || undefined;
+}
 
 /**
  * The one-line quick add used on Home and on the Tasks tab: the form, a live preview of
  * how the line will be filed, and the last error. Home puts the form beside the date, so the parts come separately.
  */
-export function quickBar(cls = '', compact = false): { form: string; below: string } {
+export function quickBar(cls = '', compact = false, fixed?: string): { form: string; below: string } {
+  const dest = destFor(fixed);
+  const options = QUICK_DESTS.filter((d) => !(fixed && d === 'journal'))
+    .map((d) => `<option value="${d}"${d === dest ? ' selected' : ''}>${esc(DEST_LABEL[d])}</option>`)
+    .join('');
   return {
-    form: `<form class="quick ${cls}" data-quick><label class="sr" for="quick-text">Add a task</label><input id="quick-text" class="inp" type="text" autocomplete="off" data-suggest="line" placeholder="Quick add: Call Dana +Website @dana #launch due:friday" value="${esc(quick.text)}"><button class="btn primary" type="submit">Add</button></form>`,
-    below: `<div id="quick-preview" class="qprev small muted" aria-live="polite">${compact && !quick.text.trim() ? '' : quickPreview(quick.text)}</div>${quick.error ? `<div class="notice err small">${esc(quick.error)}</div>` : ''}`,
+    form: `<form class="quick ${cls}" data-quick${fixed ? ` data-quick-project="${esc(fixed)}"` : ''}><label class="sr" for="quick-text">Add a task</label><input id="quick-text" class="inp" type="text" autocomplete="off" data-suggest="line" placeholder="${fixed ? 'Add to this project: Call Dana @dana #launch due:friday' : 'Quick add: Call Dana +Website @dana #launch due:friday'}" value="${esc(quick.text)}"><label class="sr" for="quick-dest">Save it as</label><select id="quick-dest" class="inp qdest" title="Where the task is saved">${options}</select><button class="btn primary" type="submit">Add</button></form>`,
+    below: `<div id="quick-preview" class="qprev small muted" aria-live="polite">${compact && !quick.text.trim() ? '' : quickPreview(quick.text, fixed)}</div>${quick.error ? `<div class="notice err small">${esc(quick.error)}</div>` : ''}`,
   };
 }
 
@@ -53,14 +81,27 @@ export function unfinishedField(line: string, parsed: { badDue?: string; badStar
 }
 
 /** One line under the box saying how the typed text will be filed: where it goes, who, what tags, which day. */
-export function quickPreview(line: string): string {
+export function quickPreview(line: string, fixed?: string): string {
+  const dest = destFor(fixed);
   if (!line.trim())
-    return '<span class="qhint">One line is enough: <code>Email Sam +Project @sam #tag due:tomorrow</code>. It becomes a task note, shown in your Inbox (or filed in the project), dated today.</span>';
-  const { parsed, project, error } = planQuickLine(line);
+    return dest === 'journal'
+      ? '<span class="qhint">One line is enough: <code>Email Sam @sam #tag due:tomorrow</code>. It is added as a checkbox line to today\'s journal, which is made if there is none yet.</span>'
+      : dest === 'project'
+        ? '<span class="qhint">One line is enough: <code>Email Sam +Project @sam #tag due:tomorrow</code>. It is added as a checkbox line to the project\'s note.</span>'
+        : fixed
+          ? '<span class="qhint">One line is enough: <code>Email Sam @sam #tag due:tomorrow</code>. It becomes a task note filed in this project, dated today.</span>'
+          : '<span class="qhint">One line is enough: <code>Email Sam +Project @sam #tag due:tomorrow</code>. It becomes a task note, shown in your Inbox (or filed in the project), dated today.</span>';
+  const { parsed, project, error } = planQuickLine(line, dest, fixed);
   const typing = unfinishedField(line, parsed);
   if (typing) return `<span class="qhint">${esc(typing)}</span>`;
   if (error) return `<span class="err-text">${esc(error)}</span>`;
-  const bits = [`Task note "${esc(parsed.title || parsed.text)}" in <b>${esc(project ? project.title : 'Inbox')}</b>`];
+  const what = esc(parsed.title || parsed.text);
+  const bits =
+    dest === 'journal'
+      ? [`Checkbox line "${what}" in <b>today's journal</b>`]
+      : dest === 'project'
+        ? [`Checkbox line "${what}" in the note of <b>${esc(project ? project.title : '')}</b>`]
+        : [`Task note "${what}" in <b>${esc(project ? project.title : 'Inbox')}</b>`];
   if (parsed.priority) bits.push(`priority <b>${esc(parsed.priority)}</b>`);
   if (parsed.status) bits.push(`status <b>${esc(parsed.status)}</b>`);
   if (parsed.rec) bits.push(`repeats <b>${esc(describeRecurrence(parseRepeatField(parsed.rec) as Recurrence))}</b>`);
@@ -236,13 +277,15 @@ export async function select(id: string): Promise<void> {
 export async function submitQuick(): Promise<void> {
   const line = quick.text;
   if (!line.trim()) return;
-  const due = planQuickLine(line).parsed.due;
+  const fixed = fixedProject();
+  const dest = destFor(fixed);
+  const due = planQuickLine(line, dest, fixed).parsed.due;
   quick.text = '';
   const box = document.getElementById('quick-text') as HTMLInputElement | null;
   if (box) box.value = '';
   const prev = document.getElementById('quick-preview');
-  if (prev) prev.innerHTML = quickPreview('');
-  const err = await quickAddLine(line);
+  if (prev) prev.innerHTML = quickPreview('', fixed);
+  const err = await quickAddLine(line, dest, fixed);
   quick.error = err ?? '';
   if (err) {
     if (!quick.text) quick.text = line;
@@ -271,6 +314,17 @@ export async function click(target: HTMLElement): Promise<boolean> {
 
 export function change(e: Event): boolean {
   const t = e.target as HTMLInputElement;
+  if (t.id === 'quick-dest') {
+    quick.dest = t.value as QuickDest;
+    try {
+      localStorage.setItem(DEST_KEY, quick.dest);
+    } catch {
+      // Not remembered.
+    }
+    const prev = document.getElementById('quick-preview');
+    if (prev) prev.innerHTML = quickPreview(quick.text, fixedProject());
+    return true;
+  }
   if (!t.matches?.('[data-resched-pick]') || !t.value) return false;
   void moveDue(t.value);
   return true;
@@ -281,7 +335,7 @@ export function input(e: Event): boolean {
   if (t.id === 'quick-text') {
     quick.text = t.value;
     const prev = document.getElementById('quick-preview');
-    if (prev) prev.innerHTML = quickPreview(t.value);
+    if (prev) prev.innerHTML = quickPreview(t.value, fixedProject());
     return true;
   }
   return false;

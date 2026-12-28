@@ -284,6 +284,7 @@ export function html(): string {
     'Tasks',
     '<p>A task is a checkbox line in any note, or a note of its own. Typing <code>- [ ] </code> turns into a checkbox as you type, and a typed <code>*</code> is saved as <code>-</code>.</p>' +
       block('quick', 'Quick add: one line in the box on Home or Tasks', EX.quick) +
+      "<p>Beside the box, <b>Save it as</b> chooses where the line goes: a task note of its own (the default), one checkbox line in today's journal, or one checkbox line in the note of the project named with <code>+Project</code>. Each project page has its own box that files into that project.</p>" +
       block('task', 'A task inside a note', EX.task) +
       block('taskfile', 'A task as its own file (status: and type: task)', EX.taskfile) +
       '<p>Dates are read in several styles, and written the first way:</p>' +

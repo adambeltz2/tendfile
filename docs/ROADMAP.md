@@ -48,7 +48,7 @@ Capture is the best idea in the app, and the phone is where it is hardest. Mostl
 | # | Item | Size |
 |---|---|---|
 | 2.1 | **Share into the Inbox.** A Web Share Target, so text and links shared from another phone app arrive as an untended note. `web/manifest.json`, `src/share.ts`, `web/share.ts`. **Done in 2.108.0** (a confirm dialog, not a silent write, so the exit gate's "without opening the app first" is met by the Share sheet opening it). | M |
-| 2.2 | **Choose where a quick-added task goes:** Inbox, today's journal, or a project note; and a quick-add row inside a project that files into that project. | M |
+| 2.2 | **Choose where a quick-added task goes:** Inbox, today's journal, or a project note; and a quick-add row inside a project that files into that project. **Done in 2.109.0** (a Save it as choice on the add row, and an add row on each project page; the journal and project note options add one checkbox line). | M |
 | 2.3 | **Phone toolbar, round two.** Heading and link buttons on the keyboard bar, and a strip for tables. Driven by what 1.8 finds. | S to M |
 | 2.4 | **Extract action items** from a note (`TODO`, `action:`, a bare `[ ]`) into tasks, with a preview and the exact lines shown. | M |
 | 2.5 | **Today's note, ready.** Create the daily note on first open of the day (opt-in). | S |

@@ -535,6 +535,12 @@ function searchBox(): string {
   return `<input id="hub-q" class="inp hub-q" type="search" autocomplete="off" spellcheck="false" placeholder="${hubState.project === ALL_PROJECTS ? 'Search all tasks…' : 'Search this project…'}" aria-label="Filter tasks in this project" value="${esc(hubState.filters.text)}">`;
 }
 
+/** The add line inside one project: what is typed is filed in this project, as a task note or a line in its note. */
+function projectAddRow(project: string): string {
+  const q = quickBar('hub-quick proj-quick', false, project);
+  return `${q.form}${q.below}`;
+}
+
 /** The text of the count beside Search: how many tasks the filters leave, of all the tasks here. */
 const countText = (shown: number, total: number): string => `${shown} of ${total}`;
 
@@ -863,6 +869,7 @@ export function html(path: string): string {
         `<details class="hub-more"><summary class="btn" aria-label="More: new note, new meeting, open the project note">⋯</summary><div class="hub-more-box"><button class="btn" data-act="proj-note" data-path="${esc(path)}">+ Note</button><button class="btn" data-act="proj-meeting" data-name="${esc(name)}">+ Meeting</button>${statusButton(d)}<button class="btn" data-open="${esc(path)}">Open note</button></div></details></div></div>`) +
     (everything ? '' : projectBanner(d, openCount, all.length)) +
     (topbar ? topBar(everything, visible.length, all.length) : everything ? `${quickBar('hub-quick').form}${quickBar('', true).below}` : '') +
+    (everything ? '' : projectAddRow(d.title)) +
     (d.summary && !everything ? `<p class="psummary">${esc(d.summary)}</p>` : '') +
     '<div class="tabsrow">' +
     `<div class="tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="tab${hubState.tab === id ? ' on' : ''}" data-hub-tab="${id}" aria-selected="${hubState.tab === id}">${esc(l)}</button>`).join('')}</div>` +

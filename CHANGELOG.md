@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.109.0] - 2026-12-28
+
+### Added
+- **Choose where a quick-added task goes.** The add row on Home, Inbox and Tasks has a **Save it as** choice beside the box: **Task note** (the default, as before: its own file, in the Inbox or filed in the project), **Today's journal** (one checkbox line added under the Tasks heading of today's journal, which is made from the Daily journal template if there is none) or **Project note** (one checkbox line added to the note of the project named with `+Project`). The preview under the box says exactly where the line goes, and a line that cannot go there (a project note with no `+Project`, a journal line with a `+Project`) says so and writes nothing. The choice is remembered on the device. Only the new line is added to the note (an empty checkbox left by the journal template is filled in); everything else in it, including line endings, stays as it was, and a note changed since it was read is refused rather than overwritten.
+- **Add inside a project.** Each project page now has its own add row that files into that project, as a task note or as a line in the project's note, so `+Project` is not needed. New `src/inline-capture.ts`, a step in the storage contract on every adapter, `test/inline-capture.test.ts` and `tests/e2e/quick-destination.spec.ts`.
+
 ## [2.108.0] - 2026-12-28
 
 ### Added

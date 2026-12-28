@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { addInlineTask } from '../src/inline-capture';
 import { createShare } from '../src/share';
 import { VaultIndex } from '../src/index';
 import { DropboxStorage } from '../src/dropbox-storage';
@@ -324,6 +325,15 @@ for (const { name, make } of ADAPTERS) {
       );
       expect(isUntended(index.notes.get(shared.path)!)).toBe(true);
       await s.remove(shared.path, (await s.stat(shared.path)).mtime);
+      await index.scan();
+
+      // A quick-added task can be one checkbox line in an existing note: the same bytes on every adapter, and only that line is added.
+      await s.create('qa.md', '# Plan\n\n## Tasks\n- [ ] One\n\n## Notes\nx\n');
+      await index.refreshFile('qa.md');
+      const inline = await addInlineTask(s, index, 'qa.md', '- [ ] Two created:2026-11-24');
+      expect(inline).toMatchObject({ path: 'qa.md', line: 5, before: '', written: true });
+      expect(await s.read('qa.md')).toBe('# Plan\n\n## Tasks\n- [ ] One\n- [ ] Two created:2026-11-24\n\n## Notes\nx\n');
+      await s.remove('qa.md', (await s.stat('qa.md')).mtime);
       await index.scan();
 
       // Tending writes only the type line; the same bytes on every adapter, and nothing else in the file changes.

@@ -1,4 +1,5 @@
 import { addTaskNote } from '../src/capture';
+import { addInlineTask, inlineTaskLine, journalForToday, type QuickDest } from '../src/inline-capture';
 import { localToday } from '../src/dates';
 import { FsaStorage, fsaSupported } from '../src/fsa-storage';
 import { checkHealth, type HealthReport } from '../src/health';
@@ -406,26 +407,48 @@ export async function quickAddTask(input: {
   }
 }
 
-/** Where a typed line will go, and what it means, so the preview and the save agree. */
-export function planQuickLine(line: string): { parsed: QuickLine; project?: Project; error?: string } {
+/** Where a typed line will go, and what it means, so the preview and the save agree. `fixed` is the project a project's own add row files into. */
+export function planQuickLine(line: string, dest: QuickDest = 'task', fixed?: string): { parsed: QuickLine; project?: Project; error?: string } {
   const parsed = parseQuickLine(line, today());
   let project: Project | undefined;
-  if (parsed.project !== undefined && state.index) {
-    project = findProject(listProjects(state.index), parsed.project);
-    if (!project) return { parsed, error: `No project called "${parsed.project}". Make it from + New, or leave off the +.` };
+  const word = parsed.project ?? fixed;
+  if (word !== undefined && state.index) {
+    project = findProject(listProjects(state.index), word);
+    if (!project) return { parsed, error: `No project called "${word}". Make it from + New, or leave off the +.` };
   }
   if (parsed.badDue) return { parsed, project, error: `Could not read "due:${parsed.badDue}". Try due:today, due:tomorrow, due:mon or due:2026-11-30.` };
   if (parsed.badStart) return { parsed, project, error: `Could not read "start:${parsed.badStart}". Try start:tomorrow, start:mon or start:2026-11-30.` };
   if (parsed.badStatus) return { parsed, project, error: `Could not read "status:${parsed.badStatus}". Try status:doing, status:waiting or status:todo.` };
+  if (dest === 'project' && !project) return { parsed, error: "Add +Project to the line to put it in that project's note, or choose Task note." };
+  if (dest === 'journal' && project)
+    return { parsed, project, error: 'A line in the journal does not carry a project. Leave off the +, or choose Task note or Project note.' };
   return { parsed, project };
 }
 
-/** Add one typed line such as "Call Dana +Website @dana due:friday" as a task note. Returns an error message, or null on success. */
-export async function quickAddLine(line: string): Promise<string | null> {
-  if (!state.storage || !state.index) return 'Open a folder first.';
-  const plan = planQuickLine(line);
+/** Add one typed line such as "Call Dana +Website @dana due:friday". By default it is a task note; `dest` can put it in today's journal or a project's note as one checkbox line. Returns an error message, or null on success. */
+export async function quickAddLine(line: string, dest: QuickDest = 'task', fixed?: string): Promise<string | null> {
+  const { storage, index } = state;
+  if (!storage || !index) return 'Open a folder first.';
+  const plan = planQuickLine(line, dest, fixed);
   if (plan.error) return plan.error;
   const { parsed, project } = plan;
+  if (dest !== 'task') {
+    try {
+      const path =
+        dest === 'project' && project
+          ? project.path
+          : await journalForToday(
+              storage,
+              index,
+              state.templates.find((t) => t.name === 'Daily journal'),
+              today(),
+            );
+      state.log = await addInlineTask(storage, index, path, inlineTaskLine(parsed, today()));
+      return null;
+    } catch (e) {
+      return writeFailure(e) ?? errorMessage(e);
+    }
+  }
   return quickAddTask({
     title: parsed.title || parsed.text,
     due: parsed.due,
