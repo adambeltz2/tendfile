@@ -8,6 +8,9 @@ import { markdown } from '@codemirror/lang-markdown';
 import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateField, Transaction, type Range } from '@codemirror/state';
 import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
+import { pasteTable } from '../src/paste-table';
+
+let plainPasteUntil = 0;
 import { tableOptions, tableView } from './table-widget';
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { addDays } from '../src/query';
@@ -856,7 +859,28 @@ export function createEditor(o: {
       markdown(),
       EditorView.lineWrapping,
       EditorView.domEventHandlers({
+        keydown(ev) {
+          // Ctrl+Shift+V (Cmd+Shift+V) pastes as plain text: the next paste is not turned into a table.
+          if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === 'v') plainPasteUntil = Date.now() + 1500;
+          return false;
+        },
         paste(ev, view) {
+          // Cells copied from a spreadsheet or a query result (tabs between cells) become a markdown table, except in code, in the front matter, in a table cell, or after Ctrl+Shift+V.
+          if (Date.now() > plainPasteUntil && !(ev.target instanceof HTMLTextAreaElement)) {
+            const pasted = ev.clipboardData?.getData('text/plain') ?? '';
+            const sel = view.state.selection.main;
+            const plan = pasteTable(view.state.doc.toString(), sel.from, sel.to, pasted);
+            if (plan) {
+              ev.preventDefault();
+              view.dispatch({
+                changes: { from: plan.from, to: plan.to, insert: plan.insert },
+                selection: { anchor: plan.from + plan.insert.length },
+                scrollIntoView: true,
+                userEvent: 'input.paste',
+              });
+              return true;
+            }
+          }
           // A web address pasted over selected text makes a link of it: [selected](address).
           const sel = view.state.selection.main;
           const pasted = ev.clipboardData?.getData('text/plain')?.trim() ?? '';
