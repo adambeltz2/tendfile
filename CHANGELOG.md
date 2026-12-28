@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.107.5] - 2026-12-28
+
+### Fixed
+- **A plain link to a file counts as using it.** `[ticket](x.pdf)` (not only `![](x.png)`) is now read as a reference to that file. Vault health no longer lists a PDF or other file as an unused attachment when a note links to it, reports a link to a file that is not there (with the file that moved as the suggestion), and moving a note now re-points those links from its new folder, as it already did for pictures. Links to web addresses, pages (`about.html`), folders and notes are not files and are left out. Nothing in your notes is changed.
+
 ## [2.107.4] - 2026-12-28
 
 ### Fixed

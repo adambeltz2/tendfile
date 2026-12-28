@@ -213,3 +213,34 @@ describe('tasks() is cached per change', () => {
     expect(second.map((t) => t.title)).toEqual(['One', 'Two']);
   });
 });
+
+describe('checkHealth: links to files that are not notes', () => {
+  const build2 = async (files: Record<string, string>, binaries: string[] = []) => {
+    const storage = new MemoryStorage(files);
+    for (const b of binaries) await storage.createBinary(b, new Uint8Array([1, 2, 3]));
+    const index = new VaultIndex(storage);
+    await index.scan();
+    return index;
+  };
+
+  it('a plain link to a PDF is a use of it, so it is not listed as unused', async () => {
+    const index = await build2({ 'a/n.md': 'See [ticket](../_attachments/ticket.pdf) and [[b]].\n', 'a/b.md': 'b\n' }, [
+      '_attachments/ticket.pdf',
+      '_attachments/loose.pdf',
+    ]);
+    const r = checkHealth(index);
+    expect(r.unusedAttachments).toEqual(['_attachments/loose.pdf']);
+    expect(r.missingEmbeds).toEqual([]);
+  });
+
+  it('a link to a file that is not there is reported, with the file that moved as the suggestion', async () => {
+    const index = await build2({ 'a/n.md': 'Old [ticket](old/ticket.pdf)\n' }, ['_attachments/ticket.pdf']);
+    const r = checkHealth(index);
+    expect(r.missingEmbeds).toMatchObject([{ from: 'a/n.md', line: 1, target: 'old/ticket.pdf', suggestionPath: '_attachments/ticket.pdf' }]);
+  });
+
+  it('web addresses, page links and folders are not reported as missing files', async () => {
+    const index = await build2({ 'n.md': '[a](https://x.com/a.pdf) [b](about.html) [c](example.com) [d](docs/)\n' });
+    expect(checkHealth(index).missingEmbeds).toEqual([]);
+  });
+});

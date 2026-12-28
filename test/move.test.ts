@@ -145,3 +145,16 @@ describe('history follows a note', () => {
     expect(await listVersions(storage, 'b/note.md')).toEqual([]);
   });
 });
+
+describe('moving a note that links to a file', () => {
+  it('re-points a plain file link (not only a picture) from the new folder', async () => {
+    const { storage, index } = await setup({ 'a/n.md': 'Ticket [t](../_attachments/ticket.pdf) and ![p](../_attachments/p.png)\n' });
+    await storage.createBinary('_attachments/ticket.pdf', new Uint8Array([1]));
+    await storage.createBinary('_attachments/p.png', new Uint8Array([2]));
+    await index.scan();
+    const plan = planMove(index, 'a/n.md', 'x/y');
+    expect(plan.outbound.map((e) => e.after)).toEqual(['Ticket [t](../../_attachments/ticket.pdf) and ![p](../../_attachments/p.png)']);
+    await applyMove(storage, index, plan, all(plan));
+    expect(await storage.read('x/y/n.md')).toBe('Ticket [t](../../_attachments/ticket.pdf) and ![p](../../_attachments/p.png)\n');
+  });
+});
