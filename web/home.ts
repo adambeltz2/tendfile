@@ -7,7 +7,8 @@ import { changedToday, waitingOn, weekAhead } from '../src/home';
 import { inboxItems } from '../src/inbox';
 import { listFollowUps, nextActions } from '../src/projects';
 import { todayView } from '../src/query';
-import { justDone, state, today } from './store';
+import { justDone, render, state, today } from './store';
+import { homeCard, homeClick } from './saved-searches';
 import { logHtml, openTaskRow, row, toggleTask } from './tasks';
 import { quickBar } from './today';
 import { esc } from './util';
@@ -95,6 +96,7 @@ export function html(): string {
       : '<p class="muted small" style="margin:0">Nothing pinned. Open a note, then ⋯ More, then Pin to top, and it waits here.</p>',
     pins.length ? ` <span class="n">${pins.length}</span>` : '',
   );
+  h += homeCard();
   h += card(
     'Projects',
     rows.length
@@ -152,6 +154,10 @@ export function html(): string {
 }
 
 export async function click(target: HTMLElement): Promise<boolean> {
+  if (homeClick(target)) {
+    render();
+    return true;
+  }
   const tg = target.closest<HTMLElement>('[data-toggle]')?.dataset.toggle;
   if (tg) {
     await toggleTask(tg);

@@ -289,6 +289,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
 @media (pointer: coarse) { .cm-fold-chev { padding: 10px 12px; font-size: 14px; opacity: 0.8; } }
 .cm-fold-bar { padding: 4px 4px; margin: 0; color: var(--mute); font-size: 12.5px; cursor: pointer; border-bottom: 1px dashed var(--line); }
 .cm-fold-bar:hover, .cm-fold-bar:focus-visible { color: var(--fg); border-bottom-color: var(--accent); outline: none; }
+.sbox { display: flex; gap: 8px; align-items: center; }
+.sbox #search-q { flex: 1; min-width: 0; }
+.sbox #search-pin { white-space: nowrap; }
+.sbox #search-pin[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.saved-row { display: flex; gap: 6px; align-items: center; }
+.saved-row .item { flex: 1; min-width: 0; }
+.saved-tools { display: inline-flex; gap: 3px; flex: none; }
+.saved-tools .btn.ic { padding: 2px 7px; }
+@media (pointer: coarse) { .saved-tools .btn.ic { padding: 8px 12px; } }
 /* Hover preview of a note link */
 .cm-tooltip.cm-tooltip-hover:has(.cm-link-preview) { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
 .cm-link-preview { max-width: min(30rem, 88vw); padding: 8px 12px; font-family: var(--sans); font-size: 13px; line-height: 1.45; }
