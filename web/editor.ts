@@ -5,11 +5,12 @@ import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, re
 import { parseDueWord } from '../src/quickline';
 import { acceptCompletion, autocompletion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
 import { markdown } from '@codemirror/lang-markdown';
-import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateField, Transaction, type Range } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
+import { linkSpan } from '../src/link-preview';
 import { findExtension, findKeys, openFind } from './find-bar';
 import { createHighlighter, type LineHighlighter } from '../src/code-highlight';
 import { CodeBar } from './code-bar';
@@ -18,7 +19,7 @@ let plainPasteUntil = 0;
 const HL_MAX_LINES = 600; // a code block is coloured up to this many lines, and lines up to this long: the rest stays plain, so a huge paste cannot slow typing
 const HL_MAX_LINE = 1000;
 import { tableOptions, tableView } from './table-widget';
-import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { Decoration, EditorView, ViewPlugin, WidgetType, hoverTooltip, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { addDays } from '../src/query';
 import type { LinkTarget, SuggestKind } from '../src/vocabulary';
 
@@ -832,8 +833,70 @@ export function nest(view: EditorView, change: (v: EditorView) => boolean): bool
   return true;
 }
 
+/** What the hover over a note link shows: the note it points to, or why there is nothing to show. */
+export interface LinkPreview {
+  kind: 'found' | 'missing' | 'ambiguous';
+  title: string;
+  /** Where the note is (found), or the notes that match (ambiguous). */
+  path?: string;
+  /** The opening lines of the note. */
+  text?: string;
+  more?: boolean;
+  matches?: string[];
+}
+
+/** Hovering a `[[link]]` or `[text](note.md)` shows the first lines of the note it points to (after a short pause), or says it is not made yet. */
+function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Extension {
+  return hoverTooltip(
+    async (view, pos) => {
+      const line = view.state.doc.lineAt(pos);
+      const col = pos - line.from;
+      const link = linkAt(line.text, col);
+      const span = linkSpan(line.text, col);
+      if (!link || link.kind === 'url' || !span) return null;
+      const p = await preview(link).catch(() => null);
+      if (!p) return null;
+      return {
+        pos: line.from + span.from,
+        end: line.from + span.to,
+        above: true,
+        create() {
+          const dom = document.createElement('div');
+          dom.className = 'cm-link-preview';
+          const title = document.createElement('div');
+          title.className = 'cm-lp-title';
+          title.textContent = p.title;
+          dom.appendChild(title);
+          if (p.kind === 'found') {
+            if (p.path) {
+              const where = document.createElement('div');
+              where.className = 'cm-lp-path';
+              where.textContent = p.path;
+              dom.appendChild(where);
+            }
+            const body = document.createElement('div');
+            body.className = p.text ? 'cm-lp-text' : 'cm-lp-note';
+            body.textContent = p.text ? p.text + (p.more ? '\n…' : '') : 'This note is empty.';
+            dom.appendChild(body);
+          } else {
+            const note = document.createElement('div');
+            note.className = 'cm-lp-note';
+            note.textContent =
+              p.kind === 'missing' ? 'No note by this name yet. Click the link to make it.' : `More than one note matches: ${(p.matches ?? []).join(', ')}.`;
+            dom.appendChild(note);
+          }
+          return { dom };
+        },
+      };
+    },
+    { hoverTime: 350 },
+  );
+}
+
 export function createEditor(o: {
   openLink?: (link: LinkAt) => void;
+  /** Looks up what a hover over a link shows. Left out, hovering shows nothing. */
+  previewLink?: (link: LinkAt) => Promise<LinkPreview | null>;
   /** A click on an `@name`: the screen shows who they are (a card), with the chip it was drawn on and the line it sits on. */
   onMention?: (name: string, chip: HTMLElement, line: number) => void;
   text: string;
@@ -936,6 +999,7 @@ export function createEditor(o: {
             tooltips({ parent: document.body, position: 'fixed' }),
           ]
         : []),
+      ...(o.previewLink ? [linkHover(o.previewLink)] : []),
       tableOptions.of({ openLink: o.openLink }),
       mode.of([livePreview, tableView, frontmatterFoldOn]),
       EditorView.domEventHandlers({
