@@ -8,3 +8,21 @@ export const ADDRESS_UNIT = String.raw`(?:[^()\s]|\([^()\s]*\))`;
 export const ADDRESS = `${ADDRESS_UNIT}+`;
 /** Everything between a link's parentheses, a title and spaces included, with balanced pairs inside. */
 export const INSIDE = String.raw`(?:[^()]|\([^()]*\))*`;
+
+/** A web address typed in the text, without the punctuation that ends the sentence around it. */
+export function trimUrl(u: string): string {
+  let out = u;
+  for (;;) {
+    const trimmed = out.replace(/[.,;:!?'"]+$/, '');
+    if (trimmed !== out) {
+      out = trimmed;
+      continue;
+    }
+    // A closing bracket belongs to the address when it closes one opened inside it (`/wiki/Foo_(bar)`), and to the sentence otherwise.
+    if (out.endsWith(')') && out.split(')').length > out.split('(').length) {
+      out = out.slice(0, -1);
+      continue;
+    }
+    return out;
+  }
+}

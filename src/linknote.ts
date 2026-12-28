@@ -1,5 +1,7 @@
 import { dirname, joinPath } from './index';
-import { ADDRESS } from './link-syntax';
+import { ADDRESS, trimUrl } from './link-syntax';
+
+export { trimUrl };
 
 export interface LinkAt {
   kind: 'wiki' | 'md' | 'url';
@@ -9,7 +11,6 @@ export interface LinkAt {
 
 /** A web address pasted or typed in the text, without the punctuation that follows it in a sentence. */
 export const BARE_URL = /https?:\/\/[^\s<>\]]+/g;
-export const trimUrl = (u: string): string => u.replace(/[.,;:!?'")]+$/, '');
 
 /** The link under a position in one line of text: `[[Name]]`, `[[Name|label]]`, `[[Name#Heading]]` or `[label](path.md)`. */
 export function linkAt(line: string, col: number): LinkAt | undefined {
