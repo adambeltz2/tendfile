@@ -1,6 +1,8 @@
 # tendfile
 
-**tend your notes.** Formerly Plainfile; successor to Notebook. (The hidden `.plainfile/` folder inside a vault keeps its earlier name for now, so the history, trash and templates you already have keep working.)
+**Local-first notes, tasks and projects in a plain folder of markdown files.** No account, no database, nothing to install: your files stay yours and open in any editor.
+
+It is for one person who wants a single place to capture, plan and look back, without handing their writing to a service. Tasks, notes, people and projects are ordinary `.md` files; tendfile reads them and shows what needs attention. Delete the app and every file still opens anywhere.
 
 <a href="https://www.buymeacoffee.com/adambeltz" target="_blank" rel="noopener noreferrer"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy me a coffee" height="36" /></a>
 
@@ -15,6 +17,8 @@ gives you one place to see everything. Nothing is stored anywhere else, so the
 folder is the whole repository and works with any editor or sync tool.
 
 **The idea in one line:** your markdown files are the source of truth, and the app is a small, install-free lens on them.
+
+**Name and history.** tendfile was Plainfile, and before that Notebook. The hidden `.plainfile/` folder inside a vault keeps its earlier name for now, so the history, trash and templates you already have keep working.
 
 ## Get started
 
