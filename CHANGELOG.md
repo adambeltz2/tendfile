@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.108.0] - 2026-12-28
+
+### Added
+- **Share into the Inbox.** With tendfile installed, it now appears in the Share sheet of other apps (on Android, for a page, a link or some text from Chrome or any app). Choosing it opens tendfile with a **Save to your Inbox** dialog showing the title, text and address and the exact file it would make; **Save to Inbox** writes one new note with an empty `type:`, so it waits in the Inbox until you say what it is, and opens it. **Discard**, Close and Esc write nothing. If no folder is open yet, the first screen says something is waiting and the dialog appears as soon as the folder opens; a reload keeps it for that tab. A name that is already taken gets a number (in the file name and the title) and the existing note is never touched. An address inside the shared text is taken out as the address. If tendfile was installed before this version, remove and install it again if it does not show in the Share sheet. New `src/share.ts` and `web/share.ts`, `share_target` in `web/manifest.json`, a step in the storage contract on every adapter, and `tests/e2e/share-target.spec.ts`.
+
 ## [2.107.7] - 2026-12-28
 
 ### Fixed
