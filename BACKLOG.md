@@ -171,3 +171,5 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 - `[FEATURE]` Quick add to the journal can still make today's journal silently (`journalForToday`), without the roll-over question the Start today's journal button asks. Decide whether it should ask too. Affected: `src/inline-capture.ts`, `web/store.ts`, `web/rollover.ts`.
 - `[FEATURE]` Tags: a tag with a slash is its own tag, so renaming `a` leaves `a/b`; offer "also rename the tags under it" with the new names previewed. Affected: `src/tag-manager.ts`, `web/tags.ts`.
 - `[FEATURE]` Hover preview and link preview have no touch equivalent (a long-press on a link could show it). Affected: `web/editor.ts`.
+- `[FEATURE]` Fold all / Unfold all headings (a command in ⋯ More and Go to…), and fold levels (fold everything below ##). Affected: `web/heading-fold.ts`, `web/menu.ts`, `web/palette.ts`.
+- `[DEBT]` Heading fold memory (`plainfile.folds`, by note path) is lost when a note is renamed or moved, and is not shared between devices. Affected: `web/notes.ts`.

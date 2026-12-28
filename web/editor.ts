@@ -11,6 +11,7 @@ import { openTablePicker } from './table-picker';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
 import { linkSpan } from '../src/link-preview';
+import { headingFold } from './heading-fold';
 import { findExtension, findKeys, openFind } from './find-bar';
 import { createHighlighter, type LineHighlighter } from '../src/code-highlight';
 import { CodeBar } from './code-bar';
@@ -896,6 +897,8 @@ function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Exte
 export function createEditor(o: {
   openLink?: (link: LinkAt) => void;
   /** Looks up what a hover over a link shows. Left out, hovering shows nothing. */
+  /** Where the folded headings of this note are remembered (read when the editor is made, written when they change). */
+  folds?: { get: () => string[]; set: (keys: string[]) => void };
   previewLink?: (link: LinkAt) => Promise<LinkPreview | null>;
   /** A click on an `@name`: the screen shows who they are (a card), with the chip it was drawn on and the line it sits on. */
   onMention?: (name: string, chip: HTMLElement, line: number) => void;
@@ -1001,7 +1004,7 @@ export function createEditor(o: {
         : []),
       ...(o.previewLink ? [linkHover(o.previewLink)] : []),
       tableOptions.of({ openLink: o.openLink }),
-      mode.of([livePreview, tableView, frontmatterFoldOn]),
+      mode.of([livePreview, tableView, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])]),
       EditorView.domEventHandlers({
         mousedown(e, view) {
           const el = e.target as HTMLElement;
@@ -1053,7 +1056,11 @@ export function createEditor(o: {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: t }, effects: fmOpen.of(true) });
     },
     setXray(on) {
-      view.dispatch({ effects: mode.reconfigure(on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn]) });
+      view.dispatch({
+        effects: mode.reconfigure(
+          on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])],
+        ),
+      });
     },
     find: () => {
       openFind(view);

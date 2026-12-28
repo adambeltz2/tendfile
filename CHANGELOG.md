@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.120.0] - 2026-12-28
+
+### Added
+- **Fold headings.** An arrow at the right end of each heading that has text under it hides its section behind one line ("12 lines hidden"). The section runs to the next heading of the same or a higher level and includes tables and code blocks. Ctrl+Shift+[ and Ctrl+Shift+] fold and open the section at the cursor. Nothing is written to the note; which headings are folded is remembered on this device by the heading's level and words. A cursor that lands in a hidden section (an arrow key, Find) opens it, and X-ray shows everything. New `src/fold.ts`, `web/heading-fold.ts`, `test/fold.test.ts` and `tests/e2e/fold-headings.spec.ts`.
+
 ## [2.119.0] - 2026-12-28
 
 ### Added
