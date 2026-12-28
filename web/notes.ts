@@ -1,6 +1,8 @@
 import { isStaleBuild } from './stale';
 import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
+import { excerpt } from '../src/link-preview';
+import type { LinkPreview } from './editor';
 import { lineDiff } from '../src/diff';
 import { shouldSnapshot, snapshot, writeWithHistory } from '../src/history';
 import { merge3 } from '../src/merge';
@@ -294,6 +296,29 @@ export function lastOpened(): string | undefined {
 }
 
 /** A click on a link in the editor: open the note it points to, or offer to create it. */
+const previews = new Map<string, { mtime: number; text: string; more: boolean }>();
+
+/** What a hover over a link shows: the opening of the note it points to (read when asked, and kept until the note changes). */
+async function previewLink(link: LinkAt): Promise<LinkPreview | null> {
+  const { index, storage } = state;
+  const from = notes.path ? index?.notes.get(notes.path) : undefined;
+  if (!index || !storage || !from || link.kind === 'url') return null;
+  const hit = index.resolveLink(from, { kind: link.kind, target: link.target, line: 0 });
+  const name = link.target.replace(/\.md$/i, '').split('/').pop() ?? link.target;
+  if (hit.ambiguous) return { kind: 'ambiguous', title: name, matches: hit.ambiguous };
+  if (!hit.path) return { kind: 'missing', title: name };
+  const note = index.notes.get(hit.path);
+  if (!note) return null;
+  let c = previews.get(hit.path);
+  if (!c || c.mtime !== note.mtime) {
+    const e = excerpt(await storage.read(hit.path), note.title);
+    c = { mtime: note.mtime, ...e };
+    previews.set(hit.path, c);
+    if (previews.size > 60) previews.delete(previews.keys().next().value as string);
+  }
+  return { kind: 'found', title: note.title, path: hit.path, text: c.text, more: c.more };
+}
+
 async function openLink(link: LinkAt): Promise<void> {
   if (link.kind === 'url') {
     // A web address opens in a new tab. Nothing is written to the note: the file stays plain markdown.
@@ -382,6 +407,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       pasteImage,
       loadImage,
       openLink,
+      previewLink,
       onMention: openPersonCard,
       frontmatterOpen: at.foldProperties ? notes.fmOpen.has(path) : !notes.fmClosed.has(path),
       onFrontmatter: (open) => {

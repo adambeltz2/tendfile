@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.117.0] - 2026-12-28
+
+### Added
+- **Hover preview on note links.** Pointing at a `[[link]]` or a `[text](note.md)` link and pausing shows the note's title, where it is and its first lines (without front matter or a heading that repeats the title; up to 8 lines, with … when there is more). A link to a note that does not exist says so, and a name that matches several notes lists them. The note is read only when you hover and kept until it changes; nothing is written. New `src/link-preview.ts`, unit tests and `tests/e2e/link-preview.spec.ts`.
+
 ## [2.116.0] - 2026-12-28
 
 ### Added
