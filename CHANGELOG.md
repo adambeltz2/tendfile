@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.110.0] - 2026-12-28
+
+### Added
+- **The phone keyboard bar, round two.** A new **Aa** button opens a second row: **H** steps the current line through `#`, `##`, `###` and back to plain text (a list item or task keeps its marker and is left alone), **B** bolds the selection (or types `****` with the cursor between), **[[** starts a link to a note with the note suggestions open, and **Table** asks how big and inserts a table. **×** goes back to the first row.
+- **A table strip.** While the cursor is in a table cell the bar becomes a strip for the table: **◂** and **▸** move to the previous and next cell (a phone has no Tab key; the last cell adds a row, as Tab does), **+ Row** and **+ Col** add a row below or a column to the right, and **B** bolds. The strip presses the table's own tools, so a table is edited the one way. Before this the ordinary shortcuts showed over a table cell and acted on the line under the text cursor.
+- New `cycleHeading` in `src/task-line.ts` with unit tests; browser tests for each button, for the table strip and for every button fitting a 390 px phone at a thumb-sized height.
+
 ## [2.109.0] - 2026-12-28
 
 ### Added

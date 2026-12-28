@@ -48,6 +48,27 @@ export function toggleTask(line: string, cursor: number): LineEdit {
   return { text, cursor: cursor >= indent ? cursor + 6 : cursor };
 }
 
+const HEADING = /^(\s*)(#{1,6})[ \t]+/;
+
+/**
+ * Step a line through the heading levels: plain text becomes `# `, then `## `, then `### `, and one more step takes the
+ * heading off. A deeper heading (`####` and beyond) loses its marks. A list item or task keeps its marker (a heading on a
+ * list line would stop it being a list), so it is returned as it was. The indent is kept.
+ */
+export function cycleHeading(line: string, cursor: number): LineEdit {
+  const h = HEADING.exec(line);
+  if (h) {
+    const indent = (h[1] ?? '').length;
+    const level = (h[2] ?? '').length;
+    const next = level >= 3 ? '' : `${'#'.repeat(level + 1)} `;
+    const text = line.slice(0, indent) + next + line.slice(h[0].length);
+    return { text, cursor: Math.max(indent + next.length, cursor + (next.length - (h[0].length - indent))) };
+  }
+  if (BULLET.test(line)) return { text: line, cursor };
+  const indent = (/^\s*/.exec(line) ?? [''])[0].length;
+  return { text: `${line.slice(0, indent)}# ${line.slice(indent)}`, cursor: cursor >= indent ? cursor + 2 : cursor };
+}
+
 /**
  * Put a due day on the line: an existing `due:` day is replaced, otherwise `due:YYYY-MM-DD` is added at the end. A line that
  * is not yet a task becomes one first. The cursor stays where it was, or goes to the end when the day was added there.

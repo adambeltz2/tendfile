@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frontmatterLength, isTaskLine, minimalChange, setDue, toggleTask } from '../src/task-line';
+import { cycleHeading, frontmatterLength, isTaskLine, minimalChange, setDue, toggleTask } from '../src/task-line';
 
 describe('toggleTask', () => {
   it('an empty line becomes an empty task with the cursor after the box', () => {
@@ -63,5 +63,34 @@ describe('minimalChange', () => {
     expect(minimalChange('- [ ] call', 'call')).toEqual({ at: 0, remove: 6, insert: '' });
     expect(minimalChange('a due:1 b', 'a due:2 b')).toEqual({ at: 6, remove: 1, insert: '2' });
     expect(minimalChange('same', 'same')).toEqual({ at: 4, remove: 0, insert: '' });
+  });
+});
+
+describe('cycleHeading', () => {
+  it('steps plain text to #, ##, ### and back to plain text, keeping the cursor on the same letter', () => {
+    const a = cycleHeading('Plan the week', 5);
+    expect(a).toEqual({ text: '# Plan the week', cursor: 7 });
+    const b = cycleHeading(a.text, a.cursor);
+    expect(b).toEqual({ text: '## Plan the week', cursor: 8 });
+    const c = cycleHeading(b.text, b.cursor);
+    expect(c).toEqual({ text: '### Plan the week', cursor: 9 });
+    expect(cycleHeading(c.text, c.cursor)).toEqual({ text: 'Plan the week', cursor: 5 });
+  });
+
+  it('an empty line becomes an empty heading with the cursor after it', () => {
+    expect(cycleHeading('', 0)).toEqual({ text: '# ', cursor: 2 });
+  });
+
+  it('a deeper heading loses its marks; a cursor inside the marks lands at the start of the text', () => {
+    expect(cycleHeading('#### Deep', 9)).toEqual({ text: 'Deep', cursor: 4 });
+    expect(cycleHeading('## Two', 1)).toEqual({ text: '### Two', cursor: 4 });
+    expect(cycleHeading('### Three', 1)).toEqual({ text: 'Three', cursor: 0 });
+  });
+
+  it('keeps the indent, and leaves a tag, a list item and a task alone in their own way', () => {
+    expect(cycleHeading('  indented', 2)).toEqual({ text: '  # indented', cursor: 4 });
+    expect(cycleHeading('#tag word', 0)).toEqual({ text: '# #tag word', cursor: 2 });
+    expect(cycleHeading('- item', 3)).toEqual({ text: '- item', cursor: 3 });
+    expect(cycleHeading('- [ ] task', 8)).toEqual({ text: '- [ ] task', cursor: 8 });
   });
 });
