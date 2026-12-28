@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.111.0] - 2026-12-28
+
+### Added
+- **Paste cells as a table.** Cells copied from a spreadsheet (Excel, Sheets) or a query result now paste into a note as a markdown table, with the first row as the header; a cell holding a line break becomes `<br>` and a `|` is escaped. At least two rows and two columns of tab-separated cells are needed, so ordinary text and a single row paste as before. It stays text inside a code block, the front matter or a table cell, and **Ctrl+Shift+V** (Cmd+Shift+V) pastes plain text anywhere. A blank line is kept between the table and the text around it, only that spot in the note changes, and Undo takes it back in one step. New `src/paste-table.ts` with unit tests and `tests/e2e/paste-table.spec.ts`.
+
 ## [2.110.1] - 2026-12-28
 
 ### Fixed
