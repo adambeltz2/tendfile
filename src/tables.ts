@@ -144,6 +144,35 @@ export function setAlign(m: TableModel, c: number, a: Align): TableModel {
 }
 
 /** A starter table of a size: a header row, a separator and blank rows. */
+/** A cell as text to compare: marks off enough to sort by what is read (bold, links, code), nothing else. */
+const sortKey = (s: string): string =>
+  s
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .trim();
+const NUM = /^-?\d+(?:[.,]\d+)?$/;
+
+/**
+ * The rows put in order by one column, ascending or descending. A column whose filled cells are all numbers sorts as numbers (2 before 10);
+ * anything else sorts as text, ignoring case, with numbers inside text in order (item 2 before item 10). Empty cells come last either
+ * way, and rows that tie keep the order they had. Each row keeps its own text: only the order of the lines changes.
+ */
+export function sortRows(m: TableModel, c: number, dir: 'asc' | 'desc'): TableModel {
+  const keys = m.rows.map((r) => sortKey(r.cells[c] ?? ''));
+  const numeric = keys.some((k) => k !== '') && keys.every((k) => k === '' || NUM.test(k));
+  const sign = dir === 'asc' ? 1 : -1;
+  const order = m.rows.map((_, i) => i);
+  order.sort((a, b) => {
+    const x = keys[a] as string;
+    const y = keys[b] as string;
+    if (x === '' || y === '') return x === y ? a - b : x === '' ? 1 : -1;
+    const d = numeric ? Number(x.replace(',', '.')) - Number(y.replace(',', '.')) : x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
+    return d === 0 ? a - b : d * sign;
+  });
+  return { ...m, rows: order.map((i) => m.rows[i] as TRow) };
+}
+
 export function sizedTable(columns: number, rows: number): string[] {
   const n = Math.max(1, Math.min(12, Math.round(columns) || 1));
   const body = Math.max(0, Math.min(50, Math.round(rows) || 0));
