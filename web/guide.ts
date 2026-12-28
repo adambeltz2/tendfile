@@ -317,6 +317,7 @@ export function html(): string {
       '<li><b>The Topics screen</b> (under ⋯ More) lists every topic with when a meeting last discussed it, how many meetings, and the open actions. A dashed date means more than two weeks quiet. A meeting dated after today has not discussed anything yet, so it does not count.</li>' +
       '<li><b>Which actions belong to a topic:</b> a task on a line that links the topic, a task indented under a list item that links it (as in the example), or a task written in the topic note itself.</li>' +
       '<li>A topic is made with + New, Topic (or + Topic on the Topics screen). Start a meeting with + New, Meeting.</li>' +
+      '<li><b>The Tags screen</b> (under ⋯ More) lists every tag with how many notes use it. <b>Rename or merge</b> changes a tag everywhere it is written (the <code>tags:</code> list and every <code>#word</code>, except in code) and shows the lines before and after first; naming an existing tag merges them. Tags that look alike (<code>launch-plan</code>, <code>launch_plan</code>) are offered for merging, <b>Delete</b> takes a tag out of every note, and Undo puts every note back.</li>' +
       '</ul>',
   );
 

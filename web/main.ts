@@ -160,6 +160,7 @@ const NAV: { id: ScreenId; label: string }[] = [
 const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'people', label: 'People' },
   { id: 'topics', label: 'Topics' },
+  { id: 'tags', label: 'Tags' },
   { id: 'explore', label: 'Explore connections' },
   { id: 'health', label: 'Vault health' },
 ];
@@ -201,6 +202,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   // Choosing People shows the list of people, not whichever person you looked at last.
   if (screen === 'people') screens.people?.openList();
   if (screen === 'topics') screens.topics?.openList();
+  if (screen === 'tags') screens.tags?.openList();
   state.screen = screen;
   state.modal = undefined;
   if (screen === 'notes') {
@@ -315,7 +317,7 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['people:People', 'topics:Topics', 'explore:Explore connections', 'health:Vault health', 'guide:Cheat sheet']
+      ['people:People', 'topics:Topics', 'tags:Tags', 'explore:Explore connections', 'health:Vault health', 'guide:Cheat sheet']
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -399,6 +401,9 @@ function shell(): string {
       break;
     case 'topics':
       h += screens.topics?.html() ?? '';
+      break;
+    case 'tags':
+      h += screens.tags?.html() ?? '';
       break;
     case 'calendar':
       h += screens.calendar?.html() ?? '';
@@ -683,6 +688,9 @@ app.addEventListener('click', (e) => {
       case 'topics':
         await screens.topics?.click(target);
         break;
+      case 'tags':
+        await screens.tags?.click(target);
+        break;
       case 'calendar':
         await screens.calendar?.click(target);
         break;
@@ -746,6 +754,7 @@ app.addEventListener('input', (e) => {
   if (state.modal && newmenu.input(e)) return;
   if (state.screen === 'projects' && projectScreen.input(e)) return;
   if (state.screen === 'people' && screens.people?.input(e)) return;
+  if (state.screen === 'tags' && screens.tags?.input(e)) return;
   if (state.screen === 'inbox' && inboxScreen.input(e)) return;
   if (state.screen === 'calendar' && screens.calendar?.input(e)) return;
   if (todayScreen.input(e)) return;
@@ -824,6 +833,7 @@ app.addEventListener('keydown', (e) => {
   }
   if (state.screen === 'today' || state.screen === 'projects') todayScreen.keydown(e);
   if (state.screen === 'explore') screens.explore?.keydown(e);
+  if (state.screen === 'tags') screens.tags?.keydown(e);
 });
 
 // Another editor or a sync tool may have changed files while this tab was in the background. On coming back, the open note is checked at

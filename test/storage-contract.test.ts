@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { addInlineTask } from '../src/inline-capture';
 import { createShare } from '../src/share';
+import { makeJournalWithRollover, planRollover } from '../src/rollover';
+import { applyTagChange, planTagChange } from '../src/tag-manager';
+import { BUILT_IN } from '../src/templates';
 import { VaultIndex } from '../src/index';
 import { DropboxStorage } from '../src/dropbox-storage';
 import { addTaskNote } from '../src/capture';
@@ -334,6 +337,40 @@ for (const { name, make } of ADAPTERS) {
       expect(inline).toMatchObject({ path: 'qa.md', line: 5, before: '', written: true });
       expect(await s.read('qa.md')).toBe('# Plan\n\n## Tasks\n- [ ] One\n- [ ] Two created:2026-11-24\n\n## Notes\nx\n');
       await s.remove('qa.md', (await s.stat('qa.md')).mtime);
+      await index.scan();
+
+      // Renaming a tag changes the tags: list and the #words of every note that has it, and Undo puts every byte back, the same on every adapter.
+      const tagFiles = { 'tg1.md': '---\ntitle: T\ntags: [Launch, ops]\n---\nbody #launch\n', 'tg2.md': 'x #launch\r\ny\r\n' };
+      for (const [p, t] of Object.entries(tagFiles)) {
+        await s.create(p, t);
+        await index.refreshFile(p);
+      }
+      const tagEdits = await planTagChange(s, index, { kind: 'rename', from: ['launch'], to: 'go-live' });
+      await applyTagChange(s, index, tagEdits);
+      expect(await s.read('tg1.md')).toBe('---\ntitle: T\ntags: [go-live, ops]\n---\nbody #go-live\n');
+      expect(await s.read('tg2.md')).toBe('x #go-live\r\ny\r\n');
+      await applyTagChange(s, index, tagEdits, 'back');
+      for (const [p, t] of Object.entries(tagFiles)) expect(await s.read(p)).toBe(t);
+      for (const p of Object.keys(tagFiles)) await s.remove(p, (await s.stat(p)).mtime);
+      await index.scan();
+
+      // A new journal can bring the earlier journal's open tasks along: moved, they are written to the new note and taken out of the old one.
+      const yday = '---\ntitle: 2026-11-23\ntype: journal\ndate: 2026-11-23\n---\n\n## Tasks\n- [ ] Call Dana\n- [x] Done\n\n## Notes\nhi\n';
+      await s.create('jr/2026-11-23.md', yday);
+      await index.refreshFile('jr/2026-11-23.md');
+      const plan = (await planRollover(s, index, '2026-11-24'))!;
+      const rolled = await makeJournalWithRollover(
+        s,
+        index,
+        BUILT_IN.find((t) => t.name === 'Daily journal')!,
+        '2026-11-24',
+        plan.from.path,
+        plan.blocks,
+        'move',
+      );
+      expect(await s.read(rolled.path)).toContain('## Tasks\n- [ ] Call Dana\n');
+      expect(await s.read('jr/2026-11-23.md')).toBe(yday.replace('- [ ] Call Dana\n', ''));
+      for (const p of ['jr/2026-11-23.md', rolled.path]) await s.remove(p, (await s.stat(p)).mtime);
       await index.scan();
 
       // Tending writes only the type line; the same bytes on every adapter, and nothing else in the file changes.

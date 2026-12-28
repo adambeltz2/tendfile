@@ -23,6 +23,7 @@ export type ScreenId =
   | 'calendar'
   | 'people'
   | 'topics'
+  | 'tags'
   | 'projects'
   | 'notes'
   | 'explore'
