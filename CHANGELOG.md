@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.121.0] - 2026-12-28
+
+### Added
+- **Pinned searches on Home.** On Search, **Pin to Home** keeps the query as a row on Home's new **Saved searches** card, with how many notes and tasks it finds now. Press a row to run it, ↑ ↓ to reorder, ✕ to unpin. Up to eight, kept on this device for the folder or service (only the query text; the count is worked out from your notes, and cached until they change). New `src/saved-searches.ts`, `web/saved-searches.ts`, `test/saved-searches.test.ts` and `tests/e2e/pinned-searches.spec.ts`.
+
 ## [2.120.0] - 2026-12-28
 
 ### Added

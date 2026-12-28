@@ -55,7 +55,7 @@ Screenshots are of the built-in sample vault, regenerated with `npm run screensh
 
 | | |
 |---|---|
-| **Home**: a one-line capture bar, week bars, Journal beside the notes changed today, then projects, today, filing, waiting and follow-ups | ![Home](docs/screenshots/home.png) |
+| **Home**: a one-line capture bar, week bars, Journal beside the notes changed today, then pinned notes and pinned searches (each with a live count), projects, today, filing, waiting and follow-ups | ![Home](docs/screenshots/home.png) |
 | **Inbox**: what you captured and have not decided about, with File, Do it, Not now, Keep as a note and Discard on each card | ![Inbox](docs/screenshots/inbox.png) |
 | **Tasks**: opens on All, grouped by date. Search, a View menu and a collapsed Overview bar, short rows with "3d late" badges, and one Filters panel on the left (Show, status, project, people, tags, created) | ![Tasks, grouped by date](docs/screenshots/today.png) |
 | **Filters**: pick a tag, person, status or project from the panel; counts say what each choice leaves, and Show done brings finished tasks back | ![Tasks](docs/screenshots/tasks.png) |

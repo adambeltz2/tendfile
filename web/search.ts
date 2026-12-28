@@ -3,6 +3,7 @@ import { parseQuery, recentNotes, search, type SearchHit } from '../src/query';
 import { openNote } from './notes';
 import { state, today } from './store';
 import { esc, highlight } from './util';
+import { isPinned, togglePinned } from './saved-searches';
 
 export const searchState = { q: '' };
 
@@ -127,6 +128,13 @@ function recentRow(): string {
     : '';
 }
 
+/** The Pin to Home button: off until there is something to pin, and it says whether this search is pinned already. */
+function pinButton(): string {
+  const q = searchState.q.trim();
+  const on = !!q && isPinned(q);
+  return `<button class="btn small" id="search-pin" data-search-pin aria-pressed="${on}"${q ? '' : ' disabled'} title="${on ? 'This search is pinned to Home. Press to unpin it.' : 'Pin this search to Home, with a count of what it finds'}">${on ? 'Pinned to Home ✓' : 'Pin to Home'}</button>`;
+}
+
 export function html(): string {
   const r = results();
   return (
@@ -135,7 +143,7 @@ export function html(): string {
     '</aside><section class="main">' +
     finder('search') +
     '<h2 class="title">Search</h2>' +
-    `<div class="sbox"><input id="search-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search every note and task" placeholder="Search notes and tasks" value="${esc(searchState.q)}"></div>` +
+    `<div class="sbox"><input id="search-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search every note and task" placeholder="Search notes and tasks" value="${esc(searchState.q)}">${pinButton()}</div>` +
     `<div class="examples" id="search-quick" role="group" aria-label="Find by date"><span class="muted small">When</span>${QUICK.map(([l, v]) => `<button class="chip ex" data-q="${esc(v)}" aria-pressed="${searchState.q.trim() === v}">${esc(l)}</button>`).join('')}</div>` +
     recentRow() +
     `<div class="examples"><span class="muted small">Try</span>${EXAMPLES.map((e) => `<button class="chip mono ex" data-q="${esc(e)}">${esc(e)}</button>`).join('')}</div>` +
@@ -154,6 +162,8 @@ function update(): void {
   document.querySelectorAll<HTMLElement>('#search-quick [data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === searchState.q.trim())));
   const c = document.getElementById('search-count');
   if (c) c.textContent = r.count;
+  const pin = document.getElementById('search-pin');
+  if (pin) pin.outerHTML = pinButton();
 }
 
 export function input(e: Event): boolean {
@@ -165,6 +175,13 @@ export function input(e: Event): boolean {
 }
 
 export async function click(target: HTMLElement): Promise<boolean> {
+  if (target.closest('[data-search-pin]')) {
+    const now = togglePinned(searchState.q);
+    update();
+    const note = document.getElementById('search-count');
+    if (note && now === undefined) note.textContent = 'Eight searches are already pinned. Unpin one on Home to pin another.';
+    return true;
+  }
   const ex = target.closest<HTMLElement>('[data-q]')?.dataset.q;
   if (target.closest('[data-search-more]')) {
     paging.shown += PAGE;

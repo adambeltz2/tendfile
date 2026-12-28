@@ -178,6 +178,10 @@ const SHORTCUTS: [string, string][] = [
     "Folds that heading's section (everything up to the next heading of the same or a higher level) behind one line. Ctrl+Shift+[ folds the section the cursor is in, Ctrl+Shift+] opens it. The text stays in the note, and X-ray shows it all",
   ],
   [
+    'Pin to Home (on Search)',
+    "Keeps the search you typed as a row on Home's Saved searches card, with a live count of what it finds. Press a row to run it; ↑ ↓ reorder and ✕ unpins. Up to eight, kept on this device",
+  ],
+  [
     'A fenced code block',
     'Shows its language (the word after the three backticks) and a Copy button that copies the code without the fences. SQL, JSON, JavaScript and TypeScript, Python, shell and YAML blocks are coloured as you type',
   ],
