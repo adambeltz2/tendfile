@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { createShare } from '../src/share';
 import { VaultIndex } from '../src/index';
 import { DropboxStorage } from '../src/dropbox-storage';
 import { addTaskNote } from '../src/capture';
@@ -313,6 +314,16 @@ for (const { name, make } of ADAPTERS) {
       await setTaskDone(s, index, rep.id, false, { completedOn: '2026-11-24' });
       expect(await s.read('rep.md')).toBe('- [ ] Team sync due:2026-11-24 rec:1w\n');
       await s.remove('rep.md', (await s.stat('rep.md')).mtime);
+      await index.scan();
+
+      // Something shared in from another app is one new untended note, the same bytes on every adapter, and no other file changes.
+      const shared = await createShare(s, index, { title: 'Read later', text: 'Worth a look', url: 'https://x.com/a' }, '2026-11-24', '09-12');
+      expect(shared.path).toBe('inbox/Read later.md');
+      expect(await s.read(shared.path)).toBe(
+        '---\ntitle: "Read later"\ntype:\ncreated: 2026-11-24\nproject:\ntags: []\npeople: []\n---\n\nWorth a look\n\nhttps://x.com/a\n',
+      );
+      expect(isUntended(index.notes.get(shared.path)!)).toBe(true);
+      await s.remove(shared.path, (await s.stat(shared.path)).mtime);
       await index.scan();
 
       // Tending writes only the type line; the same bytes on every adapter, and nothing else in the file changes.

@@ -53,6 +53,7 @@ import {
 } from './store';
 import * as todayScreen from './today';
 import * as nextMeetingUi from './next-meeting';
+import * as share from './share';
 import { setStatus as setNoteStatus } from './notes-state';
 import type { QuickView } from '../src/hub';
 import { esc, closestEl } from './util';
@@ -271,6 +272,7 @@ function landing(): string {
     return `${h}</main>${footer()}`;
   }
   if (state.error) h += `<div class="notice err">${esc(state.error)}</div>`;
+  h += share.waitingNotice();
   h += '<div class="row">';
   if (supported && state.saved) {
     h += `<button class="btn primary" data-act="reopen">Reopen ${esc(state.saved.name)}</button>`;
@@ -992,6 +994,9 @@ if (goParam && ['quick', 'today', 'search', 'changelog', 'guide'].includes(goPar
     }, 0);
   });
 }
+// Something shared into the installed app (the Share sheet): hold it, and offer to save it to the Inbox once a folder is open.
+share.captureFromAddress();
+onVaultChange(() => window.setTimeout(share.offer, 0));
 // The address bar names the note you are on (#/note/<path>); Back and Forward step through the notes, and a reload comes back to it.
 installAddress({
   shown: () => (state.index && state.screen === 'notes' ? notes.notes.path : undefined),

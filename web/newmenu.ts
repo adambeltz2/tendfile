@@ -4,6 +4,7 @@ import { addDays } from '../src/query';
 import { kindForPrompt } from '../src/vocabulary';
 import { openNote } from './notes';
 import * as nextMeeting from './next-meeting';
+import * as share from './share';
 import { listProjects } from '../src/projects';
 import { findProject, parseQuickLine } from '../src/quickline';
 import { openTasks } from './project';
@@ -57,6 +58,7 @@ export function openTemplate(name: string, extras: Record<string, string> = {}):
 const paint = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 export function closeModal(): void {
+  if (state.modal?.step === 'share') share.discard(); // closing the dialog throws the shared item away
   state.modal = undefined;
   render();
 }
@@ -119,6 +121,8 @@ export function html(): string {
       `<div class="fld"><label for="new-task-tags">Tags (optional)</label><input id="new-task-tags" class="inp" type="text" autocomplete="off" data-suggest="tags" placeholder="#launch #home" value="${esc(m.tags)}"></div>` +
       (m.error ? `<div class="notice err small">${esc(m.error)}</div>` : '') +
       `<div class="row-gap"><button class="btn primary" data-act="create-task"${m.busy ? ' disabled' : ''}>${m.busy ? 'Adding…' : 'Add task'}</button><button class="btn" data-act="${m.locked ? 'modal-close' : 'modal-back'}"${m.busy ? ' disabled' : ''}>${m.locked ? 'Cancel' : 'Back'}</button></div>`;
+  } else if (m.step === 'share') {
+    body = share.body(m);
   } else if (m.step === 'next-meeting') {
     body = nextMeeting.body(m);
   } else {
@@ -170,6 +174,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
     return true;
   }
   const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
+  if (m.step === 'share' && (await share.click(m, act))) return true;
   if (act === 'modal-close') {
     closeModal();
     return true;
@@ -259,6 +264,7 @@ export function input(e: Event): boolean {
     else return false;
     return true;
   }
+  if (m.step === 'share') return share.input(m, t);
   if (m.step === 'next-meeting') return nextMeeting.input(m, t);
   if (m.step === 'template' && t.dataset.tplField) {
     m.values[t.dataset.tplField] = t.value.replace(/[\s,]+$/, '');

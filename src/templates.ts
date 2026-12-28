@@ -352,7 +352,7 @@ export interface Rendered {
   cursor?: number;
 }
 
-function clean(name: string): string {
+export function clean(name: string): string {
   return name
     .replace(/[\\/:?*"<>|]/g, '-')
     .replace(/\s+/g, ' ')

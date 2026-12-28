@@ -157,6 +157,10 @@ const SHORTCUTS: [string, string][] = [
   ],
   ['Ctrl/Cmd + K', 'Search'],
   ['Alt + N (Option + N on a Mac)', 'Quick note: a new note named with the date and time, ready to type'],
+  [
+    'Share from another app',
+    'With tendfile installed, choose it in the Share sheet of a browser or app: a Save to your Inbox dialog shows the note it would make, and Save puts it in the Inbox',
+  ],
   ['Ctrl/Cmd + S', 'Save the open note now (it also saves by itself)'],
   ['Ctrl/Cmd + B / I', 'Bold or italic the selection (press again to take it off); with nothing selected, type between the marks'],
   ['Ctrl/Cmd + V on an image', 'Paste a screenshot into the open note: it is saved in _attachments and shown inline'],
