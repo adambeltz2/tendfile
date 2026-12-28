@@ -166,6 +166,10 @@ const SHORTCUTS: [string, string][] = [
     'Cells copied from Excel, Sheets or a database tool paste as a markdown table (not inside code or a table). Ctrl/Cmd + Shift + V pastes plain text instead',
   ],
   [
+    'Copy and Copy as SQL (under a table)',
+    'Copy the table as tab-separated text for a spreadsheet or ticket, or as a SQL VALUES list (numbers bare, text quoted, empty cells NULL). Nothing is changed in the note',
+  ],
+  [
     'A fenced code block',
     'Shows its language (the word after the three backticks) and a Copy button that copies the code without the fences. SQL, JSON, JavaScript and TypeScript, Python, shell and YAML blocks are coloured as you type',
   ],

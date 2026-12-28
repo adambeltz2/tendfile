@@ -1,5 +1,6 @@
 import { EditorView, WidgetType } from '@codemirror/view';
 import { codeBlockAt } from '../src/code-block';
+import { copyText } from './clip';
 
 /**
  * The small bar at the right end of a fenced code block's opening line: the language word (`sql`) and a Copy button that puts
@@ -45,27 +46,8 @@ async function copyBlock(view: EditorView, bar: HTMLElement, b: HTMLButtonElemen
   const line = view.state.doc.lineAt(view.posAtDOM(bar)).number - 1;
   const block = codeBlockAt(view.state.doc.toString().split('\n'), line);
   if (!block) return;
-  let ok = false;
-  try {
-    await navigator.clipboard.writeText(block.body);
-    ok = true;
-  } catch {
-    // Some browsers refuse without a permission: fall back to a hidden box.
-    const ta = document.createElement('textarea');
-    ta.value = block.body;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      ok = document.execCommand('copy');
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    view.focus();
-  }
+  const ok = await copyText(block.body);
+  if (!ok) view.focus();
   b.textContent = ok ? 'Copied' : 'Could not copy';
   window.clearTimeout(resets.get(b));
   resets.set(
