@@ -753,7 +753,7 @@ function starRun(doc: string, pos: number, after: boolean): number {
  * they are already there. Italic is told apart from bold by the length of the run of stars, so `**x**` is bold only
  * and `***x***` is both. With nothing selected, a pair is inserted and the cursor goes between.
  */
-function toggleMark(view: EditorView, mark: '**' | '*'): boolean {
+export function toggleMark(view: EditorView, mark: '**' | '*'): boolean {
   const doc = view.state.doc.toString();
   const len = mark.length;
   const has = (run: number): boolean => (mark === '**' ? run >= 2 : run % 2 === 1);
