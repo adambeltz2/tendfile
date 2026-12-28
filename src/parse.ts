@@ -148,6 +148,16 @@ const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6}) +(.*?)(?: +#+)?\s*$/;
 const WIKI = /!?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
 const MDLINK = new RegExp(String.raw`(!?)\[[^\]]*\]\((${ADDRESS}?)(?:#${ADDRESS_UNIT}*)?(?:\s+"[^"]*")?\)`, 'g');
+
+/** Web page and domain endings: `[site](example.com)` and `[page](about.html)` are addresses, not files in the vault. */
+const NOT_A_FILE = /\.(?:html?|xhtml|php|aspx?|jsp|com|org|net|io|dev|app|co|uk|edu|gov|de|fr|us|ca|au|me|info)$/i;
+
+/** A link target that names a file (it has an ending with a letter in it, such as `.pdf`), and is not a folder, a number or a web address. */
+export function isFileTarget(target: string): boolean {
+  if (!target || target.endsWith('/')) return false;
+  const name = target.split('/').pop() ?? '';
+  return /\.(?=[a-z0-9]*[a-z])[a-z0-9]{1,6}$/i.test(name) && !NOT_A_FILE.test(name) && !/^www\./i.test(name);
+}
 const TAG = /(^|\s)#([\w/-]*[A-Za-z_][\w/-]*)(?![\w/-]|:\d)/g; // `#due:2026-...` is a date, not a tag
 const WHO = /(^|\s)@([\w-]+)/g;
 /** `+website` on a task line (the todo.txt project): it starts with a letter, so `+3d`, `rec:+1w` and `C++` are not projects. */
@@ -348,6 +358,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
       if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('#')) continue; // external or in-page
       if (m[1] === '!') embeds.push({ target, line: lineNo });
       else if (/\.md$/i.test(target)) links.push({ kind: 'md', target, line: lineNo });
+      else if (isFileTarget(target)) embeds.push({ target, line: lineNo }); // a link to a picture, PDF or other file counts as using it
     }
     const lineTags = [...masked.matchAll(TAG)].map((m) => (m[2] ?? '').toLowerCase());
     for (const g of lineTags) tags.add(g);

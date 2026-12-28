@@ -174,3 +174,24 @@ describe('a project note called index.md', () => {
     expect(parseNote('projects/site/index.md', 'Body\n', meta).name).toBe('index'); // the file name itself is unchanged
   });
 });
+
+describe('a link to a file that is not a note', () => {
+  it('counts as a file reference, like a picture does', () => {
+    const n = parse('a.md', 'Ticket [t](docs/ticket.pdf#page=2) and ![p](pic.png) and [e](../x/sheet.xlsx "title")\n');
+    expect(n.embeds.map((e) => e.target)).toEqual(['docs/ticket.pdf', 'pic.png', '../x/sheet.xlsx']);
+    expect(n.links).toEqual([]);
+  });
+
+  it('leaves out notes, web addresses, page links, folders, numbers and code', () => {
+    const text = [
+      '[n](other.md) [w](https://x.com/a.pdf) [m](mailto:a@b.co) [h](about.html) [d](example.com) [d2](www.example.org) [f](docs/) [v](1.2) [a](#top)',
+      '`[c](code.pdf)`',
+      '```',
+      '[g](fenced.pdf)',
+      '```',
+    ].join('\n');
+    const n = parse('a.md', text);
+    expect(n.embeds).toEqual([]);
+    expect(n.links.map((l) => l.target)).toEqual(['other.md']);
+  });
+});
