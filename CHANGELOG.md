@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.114.1] - 2026-12-28
+
+### Fixed
+- **Clicks and arrow keys below a table landed on the wrong line.** A table had its space above and below it as a margin, which the editor does not count when it measures the table, so every line under a table was drawn about 20 pixels lower than the editor believed. A click on a line below a table put the cursor one line further down, and the Down arrow skipped lines (for example straight past the opening line of the code block under a table). The space is now padding inside the table's box, so it is measured. `tests/e2e/table-navigation.spec.ts` clicks every kind of line under a table and walks them with the Down arrow.
+
 ## [2.114.0] - 2026-12-28
 
 ### Added
