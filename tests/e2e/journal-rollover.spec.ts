@@ -66,12 +66,16 @@ test.describe('rolling tasks over into a new journal', () => {
     expect(await readFile(page, dir, `journal/${day(0)}.md`)).toContain('## Tasks');
   });
 
-  test('the readout after a move shows the lines added and taken out', async ({ page }) => {
+  test('the readout after a move is at the top of History: the lines added, and the lines taken out of the earlier journal', async ({ page }) => {
     await openVault(page, { [`journal/${day(1)}.md`]: YDAY() }, true, 'home');
     await page.getByRole('button', { name: "Start today's journal" }).first().click();
     await page.getByRole('button', { name: /^Move 2 tasks/ }).click();
     await expect(page.locator('.cm-content')).toContainText('Call Dana');
-    await page.keyboard.press('Escape');
+    const log = page.locator('.plog .diff');
+    await expect(log).toContainText('What changed on disk');
+    await expect(log.locator('.add')).toContainText(['- [ ] Call Dana due:2027-01-02', '- [ ] Write spec']);
+    await expect(log.locator('.del')).toContainText(['- [ ] Call Dana due:2027-01-02', '- [ ] Write spec']);
+    await expect(log).toContainText(`journal/${day(1)}.md`);
     await expect(page.getByText('Moved 2 tasks here from').first()).toBeVisible();
   });
 });
