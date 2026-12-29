@@ -1,7 +1,8 @@
 import { isStaleBuild } from './stale';
 import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
-import { excerpt } from '../src/link-preview';
+import { excerpt, sectionExcerpt } from '../src/link-preview';
+import { headingLine } from '../src/heading-link';
 import type { LinkPreview } from './editor';
 import { lineDiff } from '../src/diff';
 import { shouldSnapshot, snapshot, writeWithHistory } from '../src/history';
@@ -333,21 +334,34 @@ const previews = new Map<string, { mtime: number; text: string; more: boolean }>
 async function previewLink(link: LinkAt): Promise<LinkPreview | null> {
   const { index, storage } = state;
   const from = notes.path ? index?.notes.get(notes.path) : undefined;
-  if (!index || !storage || !from || link.kind === 'url') return null;
-  const hit = index.resolveLink(from, { kind: link.kind, target: link.target, line: 0 });
+  if (!index || !storage || !from || !notes.path || link.kind === 'url') return null;
+  const here = !link.target && !!link.heading; // [[#Heading]]: a heading of this same note
+  const hit = here ? { path: notes.path, ambiguous: undefined } : index.resolveLink(from, { kind: link.kind, target: link.target, line: 0 });
   const name = link.target.replace(/\.md$/i, '').split('/').pop() ?? link.target;
   if (hit.ambiguous) return { kind: 'ambiguous', title: name, matches: hit.ambiguous };
   if (!hit.path) return { kind: 'missing', title: name };
   const note = index.notes.get(hit.path);
   if (!note) return null;
-  let c = previews.get(hit.path);
+  const line = link.heading ? headingLine(note.headings, link.heading) : undefined;
+  const key = `${hit.path}#${line ?? ''}`;
+  let c = previews.get(key);
   if (!c || c.mtime !== note.mtime) {
-    const e = excerpt(await storage.read(hit.path), note.title);
+    const raw = await storage.read(hit.path);
+    const e = line ? sectionExcerpt(raw, line) : excerpt(raw, note.title);
     c = { mtime: note.mtime, ...e };
-    previews.set(hit.path, c);
+    previews.set(key, c);
     if (previews.size > 60) previews.delete(previews.keys().next().value as string);
   }
-  return { kind: 'found', title: note.title, path: hit.path, text: c.text, more: c.more };
+  const heading = link.heading ? (note.headings.find((h) => h.line === line)?.text ?? link.heading) : undefined;
+  return {
+    kind: 'found',
+    title: note.title,
+    path: hit.path,
+    text: c.text,
+    more: c.more,
+    ...(heading ? { heading } : {}),
+    ...(link.heading && !line ? { headingMissing: true } : {}),
+  };
 }
 
 async function openLink(link: LinkAt): Promise<void> {
@@ -363,8 +377,17 @@ async function openLink(link: LinkAt): Promise<void> {
   const { index, storage } = state;
   const from = notes.path ? index?.notes.get(notes.path) : undefined;
   if (!index || !storage || !from || !notes.path) return;
+  if (!link.target && link.heading) {
+    // [[#Heading]]: a heading of the open note. Go to it.
+    const l = headingLine(from.headings, link.heading);
+    if (l) notes.handle?.goToLine(l);
+    return;
+  }
   const hit = index.resolveLink(from, { kind: link.kind, target: link.target, line: 0 });
-  if (hit.path) return void (await openNote(hit.path));
+  if (hit.path) {
+    const line = link.heading ? headingLine(index.notes.get(hit.path)?.headings ?? [], link.heading) : undefined;
+    return void (await openNote(hit.path, line ? { line } : {}));
+  }
   const plan = newNoteForLink(notes.path, link, today());
   if (index.files.has(plan.path)) return void (await openNote(plan.path));
   notes.missingLink = plan;
@@ -546,6 +569,14 @@ const suggest = {
       linkCache = { version: idx.version, path, list: linkTargets(idx, path, (s, t) => bestLinkTarget(idx, s, t)) };
     }
     return linkCache.list;
+  },
+  /** The headings of the note a `[[name#` link points to (the open note when the name is empty), for the type-ahead after the `#`. */
+  headings(name: string): string[] {
+    const idx = state.index;
+    const cur = notes.path ? idx?.notes.get(notes.path) : undefined;
+    if (!idx || !cur) return [];
+    const hit = name.trim() ? idx.resolveLink(cur, { kind: 'wiki', target: name.trim(), line: 0 }) : { path: cur.path };
+    return (hit.path ? (idx.notes.get(hit.path)?.headings ?? []) : []).map((h) => h.text);
   },
   names: (kind: Parameters<typeof suggestionsFor>[1]): string[] => (state.index ? suggestionsFor(state.index, kind).map((s) => s.name) : []),
   /** `/tasknote` on a checkbox line. The word has just been taken out of the text; the screen saves it and makes the note. */

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.123.0] - 2026-12-29
+
+### Added
+- **Links to a heading.** `[[Note#Heading]]` and `[text](note.md#Heading)` now do something with the heading: typing `[[Note#` offers that note's headings, clicking opens the note at that heading, `[[#Heading]]` goes to a heading of the open note, and the hover preview shows that section (titled `Note › Heading`) instead of the top of the note, or says the heading is not there. Matching ignores case and marks, and also accepts the address form (`open-questions`). New `src/heading-link.ts`, `sectionExcerpt` in `src/link-preview.ts`, `linkAt` returns the heading, `test/heading-link.test.ts` and `tests/e2e/heading-links.spec.ts`.
+
 ## [2.122.1] - 2026-12-29
 
 ### Fixed

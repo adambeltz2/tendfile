@@ -5,8 +5,8 @@ describe('links in the editor', () => {
   it('finds the link under the cursor', () => {
     const line = 'See [[Local Model Setup|the setup]] and [spec](notes/spec.md#top) or [web](https://x.com).';
     expect(linkAt(line, 10)).toEqual({ kind: 'wiki', target: 'Local Model Setup' });
-    expect(linkAt('[[Plan#Goals]]', 3)).toEqual({ kind: 'wiki', target: 'Plan' });
-    expect(linkAt(line, line.indexOf('[spec') + 2)).toEqual({ kind: 'md', target: 'notes/spec.md' });
+    expect(linkAt('[[Plan#Goals]]', 3)).toEqual({ kind: 'wiki', target: 'Plan', heading: 'Goals' });
+    expect(linkAt(line, line.indexOf('[spec') + 2)).toEqual({ kind: 'md', target: 'notes/spec.md', heading: 'top' });
     expect(linkAt(line, line.indexOf('[web') + 2)).toEqual({ kind: 'url', target: 'https://x.com' }); // a web address opens in a new tab
     expect(linkAt(line, 0)).toBeUndefined();
   });

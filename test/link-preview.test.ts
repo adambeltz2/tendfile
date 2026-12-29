@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, linkSpan } from '../src/link-preview';
+import { excerpt, linkSpan, sectionExcerpt } from '../src/link-preview';
 
 describe('excerpt', () => {
   it('leaves out the front matter and the leading blank lines, and keeps the lines as written', () => {
@@ -41,5 +41,23 @@ describe('linkSpan', () => {
     expect(linkSpan(l, 40)).toEqual({ from: 30, to: 51 });
     expect(linkSpan(l, 1)).toBeUndefined();
     expect(linkSpan('![img](a.png)', 4)).toBeUndefined();
+  });
+});
+
+describe('sectionExcerpt', () => {
+  const NOTE = '---\ntitle: T\n---\n# One\nintro\n\n## Risks\nfirst risk\nsecond risk\n\n## Other\nx\n\n# Two\ny\n';
+  it('shows what is under the heading, up to the next heading of the same or a higher level', () => {
+    expect(sectionExcerpt(NOTE, 7)).toEqual({ text: 'first risk\nsecond risk', more: false });
+    expect(sectionExcerpt(NOTE, 4).text).toBe('intro\n\n## Risks\nfirst risk\nsecond risk\n\n## Other\nx');
+  });
+  it('is empty for a heading with nothing under it, or a line that is not a heading', () => {
+    expect(sectionExcerpt('# A\n# B\ntext\n', 1)).toEqual({ text: '', more: false });
+    expect(sectionExcerpt(NOTE, 5)).toEqual({ text: '', more: false });
+  });
+  it('is cut at eight lines like the opening of a note', () => {
+    const long = '## H\n' + Array.from({ length: 12 }, (_, i) => `l${i}`).join('\n') + '\n';
+    const e = sectionExcerpt(long, 1);
+    expect(e.text.split('\n')).toHaveLength(8);
+    expect(e.more).toBe(true);
   });
 });

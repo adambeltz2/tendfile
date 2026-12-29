@@ -1,3 +1,4 @@
+import { sections } from './fold';
 import { frontmatterLength } from './task-line';
 
 /**
@@ -43,6 +44,15 @@ export function excerpt(raw: string, title = ''): Excerpt {
   }
   while (out.length && !out[out.length - 1]) out.pop();
   return { text: out.join('\n'), more };
+}
+
+/** What lies under the heading on line `line` (1-based) of a note: up to the next heading of the same or a higher level, trimmed the same way as the opening of a note. Empty when the heading has nothing under it. */
+export function sectionExcerpt(raw: string, line: number): Excerpt {
+  const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+  const sec = sections(text).find((s) => s.line === line);
+  if (!sec?.bodyTo) return { text: '', more: false };
+  const body = text.split('\n').slice(line, sec.bodyTo).join('\n');
+  return excerpt(body);
 }
 
 /** The start and end (columns) of the `[[wiki]]` or `[text](note.md)` link that has `col` inside it, or undefined. */

@@ -96,6 +96,8 @@ people: [dana]
 ---
 Draft three tiers.`,
   links: `[[pricing-research]]                 a link by name
+[[pricing-research#Risks]]           to one heading of it (typing # offers them)
+[[#Risks]]                           to a heading of this note
 [[pricing-research|the research]]    with your own words shown
 [[projects/site/index]]              with a folder, if two notes share a name
 [the plan](projects/site/plan.md)    a normal markdown link
