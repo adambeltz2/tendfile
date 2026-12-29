@@ -123,7 +123,10 @@ test('Vault health lists a tag used across meetings that no topic collects, and 
     'meetings/b.md': meeting('B', '2026-12-01', 'Vendor call went well #vendor-x\n'),
   });
   await nav(page, /^Vault health/).click();
-  await page.getByRole('button', { name: /^Topics/ }).click();
+  await page
+    .getByRole('button', { name: /^Topics/ })
+    .last()
+    .click();
   const row = page.locator('li.res', { hasText: '#vendor-x' });
   await expect(row).toContainText('2 lines in 2 meetings');
   await row.getByRole('button', { name: 'Create topic' }).click();

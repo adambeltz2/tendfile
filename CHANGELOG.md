@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.127.1] - 2026-12-29
+
+### Changed
+- **Topics is in the header.** Topics moved from the ⋯ menu to a tab of its own between Projects and Notes, so the header has six places. On a phone the bottom bar is unchanged and Topics stays under More.
+
 ## [2.127.0] - 2026-12-29
 
 ### Added

@@ -18,7 +18,7 @@ test.describe('journals on the Calendar', () => {
       'inbox/idea.md': `---\ntitle: An idea\ncreated: ${Y}\n---\nText\n`,
       'a.md': `- [ ] Pay invoice due:${T}\n`,
     });
-    await expect(page.locator('.nav .navbtn')).toHaveCount(5); // Journal is not a tab, and not a screen of its own
+    await expect(page.locator('.nav .navbtn')).toHaveCount(6); // Journal is not a tab, and not a screen of its own
     await nav(page, 'Calendar').click();
     await expect(page.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'true'); // opens on the current month
     await expect(page.locator('.cal-cell.today')).toBeVisible();
