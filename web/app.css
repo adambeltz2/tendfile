@@ -1016,6 +1016,12 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 /* The header's folder menu (the ⋯ button): Check for changes and Change folder or service. */
 .hdr-menu-wrap { position: relative; display: inline-block; }
 .hdr-menu-wrap .nav-menu { left: auto; right: 0; min-width: 16rem; width: max-content; max-width: calc(100vw - 24px); }
+/* The header's bookmark menu: pinned notes, then saved searches. */
+.pin-menu-wrap { position: relative; display: inline-block; }
+.pin-menu-wrap .nav-menu { left: auto; right: 0; min-width: 16rem; width: max-content; max-width: min(28rem, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; }
+.nav-menu .menu-head { padding: 6px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); }
+.nav-menu .pin-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-menu .pin-empty { margin: 0; padding: 8px 10px; max-width: 18rem; }
 
 /* Quick views above the task list: All, Late, Today, This week, Waiting, No date. */
 
