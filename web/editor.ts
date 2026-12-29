@@ -936,6 +936,28 @@ function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Exte
   );
 }
 
+/**
+ * Whether a click at (x, y) is on the text near `pos` rather than in the empty space beside it. `posAtCoords(…, false)` answers with
+ * the nearest position for any point, so a click in the blank part of a row, or in the padding to its left, would otherwise count as
+ * a click on a link that ends or starts the line. The point has to fall between the characters either side of the position and
+ * within the line's height.
+ */
+function overText(view: EditorView, pos: number, x: number, y: number): boolean {
+  const here = view.coordsAtPos(pos);
+  if (!here) return false;
+  if (y < here.top - 1 || y > here.bottom + 1) return false;
+  const line = view.state.doc.lineAt(pos);
+  const near = (p: number): { left: number; right: number } | null => {
+    const c = view.coordsAtPos(p);
+    return c && Math.abs(c.top - here.top) < 2 ? c : null;
+  };
+  const before = pos > line.from ? near(pos - 1) : null;
+  const after = pos < line.to ? near(pos + 1) : null;
+  const lo = Math.min(here.left, before?.left ?? here.left);
+  const hi = Math.max(here.right, after?.right ?? here.right);
+  return x >= lo - 1 && x <= hi + 1;
+}
+
 export function createEditor(o: {
   openLink?: (link: LinkAt) => void;
   /** Looks up what a hover over a link shows. Left out, hovering shows nothing. */
@@ -1061,7 +1083,7 @@ export function createEditor(o: {
           // being typed. It is handled on mouse down, before the cursor lands and redraws the line.
           if (o.openLink && e.button === 0 && !e.shiftKey && !e.altKey) {
             const pos = view.posAtCoords({ x: e.clientX, y: e.clientY }, false);
-            if (pos !== null) {
+            if (pos !== null && overText(view, pos, e.clientX, e.clientY)) {
               const line = view.state.doc.lineAt(pos);
               const link = linkAt(line.text, pos - line.from);
               if (link) {
