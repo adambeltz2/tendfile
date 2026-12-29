@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.129.0] - 2026-12-29
+
+### Changed
+- **A link collects a task into a topic, like a tag.** On a topic's Context tab, open actions now also include a task line that links to the topic (`- [ ] Confirm the view [[Data migration]]`) in any note, a task note whose text links to the topic, and a `- [ ] [[Task]]` line written inside the topic note. Before, only tags and tasks nested under a link in a meeting collected. A task still lives on one line and shows under its project (`+name`, `project:`) and under the topic at once.
+
 ## [2.128.1] - 2026-12-29
 
 ### Fixed

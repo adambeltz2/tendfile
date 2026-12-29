@@ -164,3 +164,46 @@ describe('a topic spans projects: its open tasks are grouped by project', () => 
     expect(c.byProject).toEqual([{ project: '', tasks: expect.any(Array) }]);
   });
 });
+
+describe('a link to a topic collects a task, as a tag does, wherever it is written', () => {
+  const T = 'topics/Data migration.md';
+  const base: Record<string, string> = { [T]: '---\ntitle: Data migration\ntype: topic\n---\nAbout it.\n' };
+  const ids = async (files: Record<string, string>): Promise<string[]> => {
+    const index = await setup({ ...base, ...files });
+    return topicContext(index, T, TODAY)!.actions.map((a) => a.title);
+  };
+  it('an inline task whose own line links to the topic, in an ordinary note', async () => {
+    expect(await ids({ 'n.md': '- [ ] Confirm the view [[Data migration]]\n- [ ] Unrelated\n' })).toEqual(['Confirm the view Data migration']);
+  });
+  it('a task note whose text links to the topic', async () => {
+    expect(
+      await ids({
+        'tasks/Check quote.md': '---\ntitle: Check quote\ntype: task\nstatus: todo\n---\nSee [[Data migration]] for why.\n',
+        'tasks/Other.md': '---\ntitle: Other\ntype: task\nstatus: todo\n---\nNothing.\n',
+      }),
+    ).toEqual(['Check quote']);
+  });
+  it('a checkbox line in the topic note that links to a task note', async () => {
+    const files = {
+      [T]: '---\ntitle: Data migration\ntype: topic\n---\n- [ ] [[Check quote]]\n',
+      'tasks/Check quote.md': '---\ntitle: Check quote\ntype: task\nstatus: todo\n---\nBody.\n',
+    };
+    const index = await setup(files);
+    expect(topicContext(index, T, TODAY)!.actions.map((a) => a.title)).toEqual(['Check quote']);
+  });
+  it('a finished task is not collected, and a task is counted once even when it links and carries the tag', async () => {
+    expect(await ids({ 'n.md': '- [x] Done one [[Data migration]]\n' })).toEqual([]);
+    const index = await setup({ [T]: '---\ntitle: Data migration\ntype: topic\ntags: [dm]\n---\nx\n', 'n.md': '- [ ] Both #dm [[Data migration]]\n' });
+    expect(topicContext(index, T, TODAY)!.actions).toHaveLength(1);
+  });
+  it('a task under both a project and a topic shows under both, and is still one line', async () => {
+    const index = await setup({
+      [T]: '---\ntitle: Data migration\ntype: topic\n---\nx\n',
+      'p/index.md': '---\ntitle: Alpha\ntype: project\nactive: true\n---\n',
+      'p/plan.md': '---\ntitle: Plan\ntype: note\nproject: Alpha\n---\n- [ ] Both places [[Data migration]]\n',
+    });
+    const c = topicContext(index, T, TODAY)!;
+    expect(c.byProject.map((g) => [g.project, g.tasks.length])).toEqual([['Alpha', 1]]);
+    expect(index.tasks().filter((t) => !t.done)).toHaveLength(1);
+  });
+});

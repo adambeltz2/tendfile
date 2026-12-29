@@ -217,6 +217,37 @@ function topicStats(index: VaultIndex, today: string): Map<string, TopicStats> {
     for (const l of index.linkLines()) if (!l.done) linkLines.set(l.path, [...(linkLines.get(l.path) ?? []), l]);
     for (const t of topics) for (const x of inline.get(t.path) ?? []) stat(t.path).open.add(x.id); // a task written in the topic note itself
 
+    // A link is as good as a tag: a task that names a topic belongs under it, wherever it is written, and still sits on its one line.
+    // 1. An inline task whose own line links to a topic.
+    for (const [path, tasks] of inline) {
+      const n = index.notes.get(path);
+      if (!n || !n.links.length || isMeetingNote(n)) continue; // a meeting's links are read with their nesting below
+      const open = new Map<number, TaskItem[]>();
+      for (const t of tasks) open.set(t.line, [...(open.get(t.line) ?? []), t]);
+      for (const l of n.links) {
+        const here = open.get(l.line);
+        if (!here) continue;
+        const dest = index.resolveLink(n, l).path;
+        if (dest && map.has(dest) && dest !== n.path) for (const t of here) stat(dest).open.add(t.id);
+      }
+    }
+    // 2. A task note whose text links to a topic.
+    for (const [path, t] of fileTasks) {
+      const n = index.notes.get(path);
+      if (!n) continue;
+      for (const l of n.links) {
+        const dest = index.resolveLink(n, l).path;
+        if (dest && map.has(dest) && dest !== n.path) stat(dest).open.add(t.id);
+      }
+    }
+    // 3. A checkbox line in a topic note that links to a task note (`- [ ] [[Task]]`).
+    for (const t of topics) {
+      for (const l of linkLines.get(t.path) ?? []) {
+        const task = fileTasks.get(l.taskPath);
+        if (task) stat(t.path).open.add(task.id);
+      }
+    }
+
     for (const m of index.notes.values()) {
       if (!isMeetingNote(m)) continue;
       const byLine = new Map<number, Set<string>>();
