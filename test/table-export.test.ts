@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseTable, type TableModel } from '../src/tables';
-import { plainCell, sqlValue, toSqlValues, toTsv } from '../src/table-export';
+import { plainCell, sqlValue, toCsv, toSqlValues, toTsv } from '../src/table-export';
 
 const model = (lines: string[]): TableModel => {
   const head = lines[0]!
@@ -56,5 +56,16 @@ describe('SQL', () => {
   });
   it('a table with no rows gives only the column names', () => {
     expect(toSqlValues(model(['| a | b |', '| --- | --- |']))).toBe('-- a, b');
+  });
+});
+
+describe('toCsv', () => {
+  it('writes a BOM, a header row and CRLF line ends, quoting what needs it', () => {
+    const m = model(['| name | note |', '| --- | --- |', '| **A, B** | say "hi" |', '| x<br>y | plain |']);
+    expect(toCsv(m)).toBe('\ufeffname,note\r\n"A, B","say ""hi"""\r\n"x\ny",plain\r\n');
+  });
+  it('keeps a cell that starts like a formula as text, and numbers as they are', () => {
+    const m = model(['| a | b |', '| --- | --- |', '| =SUM(A1) | -5 |']);
+    expect(toCsv(m)).toBe("\ufeffa,b\r\n'=SUM(A1),-5\r\n");
   });
 });
