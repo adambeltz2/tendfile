@@ -84,17 +84,17 @@ if (process.argv.includes('--screens')) {
     console.log(`  ${String(Date.now() - t).padStart(6)} ms  ${label}`);
   };
   console.log(`opening each screen, ${SLOW}x slower CPU, ${N} notes (click until painted):`);
-  for (const id of ['home', 'tasks', 'projects', 'notes', 'calendar', 'search']) {
+  for (const id of ['home', 'tasks', 'projects', 'topics', 'notes', 'calendar', 'search']) {
     await timed(id, () => page.evaluate((x) => document.querySelector(`.nav [data-nav="${x}"], header [data-nav="${x}"]`).click(), id));
   }
-  // The rest are under the ⋯ menu.
+  // The rest are under the ⋯ menu (Topics is a header tab since 2.127.1, timed above).
   // Each is opened twice: the first time also loads the screen's code, the second shows the work on the notes alone.
-  // PROFILE=Topics prints where the time goes on the second opening of that screen.
+  // PROFILE=People prints where the time goes on the second opening of that screen.
   let pass = 0;
-  for (const name of ['People', 'Topics', 'Vault health', 'People', 'Topics', 'Vault health']) {
+  for (const name of ['People', 'Vault health', 'People', 'Vault health']) {
     pass++;
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    const prof = process.env.PROFILE === name && pass > 3;
+    const prof = process.env.PROFILE === name && pass > 2;
     if (prof) await cdp.send('Profiler.start');
     await timed(name.toLowerCase(), () => page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click());
     if (prof)
@@ -135,6 +135,6 @@ if (process.argv.includes('--screens')) {
   await timed('search "launch"', () => page.locator('#search-q').fill('launch'));
   await page.evaluate(() => document.querySelector('.nav [data-nav="tasks"]').click());
   await painted();
-  await timed('tasks: type in the search box', () => page.locator('#hub-q, .hubwrap input[type="search"], .hubwrap input.inp').first().fill('Task 12'));
+  await timed('tasks: type in the search box', () => page.locator('#hub-q').fill('Task 12'));
 }
 await browser.close();

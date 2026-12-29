@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.136.1] - 2026-12-29
+
+### Changed
+- **Speed check on 5,000 notes.** Measured this session's features (grouped backlinks, unlinked mentions, topic context, grouping by project, heading-link health) on a 5,000-note vault: each takes under 60 ms, and every screen opens in under 600 ms with the CPU slowed 4x, so nothing needed changing. They are now part of the speed budgets in `test/perf.test.ts`, and `scripts/perf.mjs` works again (it still looked for Topics in the ⋯ menu and for an old search box).
+
 ## [2.136.0] - 2026-12-29
 
 ### Added
