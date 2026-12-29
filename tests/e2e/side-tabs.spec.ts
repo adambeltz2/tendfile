@@ -54,3 +54,22 @@ test('History in the ⋯ menu opens the History tab', async ({ page }) => {
   await noteMenu(page, /History/);
   await expect(page.getByRole('tab', { name: /^History/ })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('Links groups the notes that link here by what they are, and a single kind stays one list', async ({ page }) => {
+  await page.goto('/');
+  await openVault(page, {
+    'target.md': '---\ntitle: Target\ntype: note\n---\nBody\n',
+    'a/Standup.md': '---\ntitle: Standup\ntype: meeting\ndate: 2026-12-01\n---\nSee [[Target]]\n',
+    'b/Plan.md': '---\ntitle: Plan\ntype: note\n---\nSee [[Target]]\n',
+    'c/Do it.md': '---\ntitle: Do it\ntype: task\nstatus: todo\n---\nSee [[Target]]\n',
+    'loose.md': 'See [[Target]]\n',
+  });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: 'Target' }).first().click();
+  await page.getByRole('tab', { name: /^Links/ }).click();
+  const side = page.locator('#note-side');
+  await expect(side.locator('.bl-group')).toHaveText([/^Meetings\s*1$/, /^Tasks\s*1$/, /^Notes\s*1$/, /^Untended\s*1$/]);
+  await expect(side.locator('.bl-group').first().locator('xpath=following-sibling::ul[1]')).toContainText('Standup');
+  await side.getByRole('button', { name: 'Do it' }).click(); // a grouped entry still opens its note
+  await expect(page.locator('#note-title')).toHaveValue('Do it');
+});
