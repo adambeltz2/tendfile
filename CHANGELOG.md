@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.122.1] - 2026-12-29
+
+### Fixed
+- **Pasting an address over selected words is now governed by tendfile's own rule.** The editor's built-in version made the link whatever you did. Now Ctrl/Cmd+Shift+V pastes the address as plain text, and nothing is linked when the selection already holds brackets, the address has a bracket that does not close, or the cursor is in front matter or a code block. New `src/paste-link.ts`, `test/paste-link.test.ts` and `tests/e2e/paste-link.spec.ts` (this had no test before).
+
 ## [2.122.0] - 2026-12-29
 
 ### Added
