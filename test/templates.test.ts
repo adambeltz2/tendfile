@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addTaskNote, cleanTaskText, taskFileName } from '../src/capture';
 import { VaultIndex } from '../src/index';
+import { insertTaskLine } from '../src/inline-capture';
 import { MemoryStorage } from '../src/memory-storage';
 import {
   BUILT_IN,
@@ -25,6 +26,22 @@ async function setup(files: Record<string, string> = {}) {
   await index.scan();
   return { store, index };
 }
+
+describe('the Daily journal template', () => {
+  it('has Priorities, Tasks, Notes and End of day, in that order, with the cursor under Priorities', () => {
+    const r = renderTemplate(byName('Daily journal'), {}, TODAY);
+    expect(r.path).toBe('journal/2026-11-21.md');
+    expect(r.content).toBe('---\ntitle: 2026-11-21\ntype: journal\ndate: 2026-11-21\n---\n\n## Priorities\n\n\n## Tasks\n\n## Notes\n\n## End of day\n');
+    expect(r.cursor).toBe(r.content.indexOf('## Priorities\n') + '## Priorities\n'.length);
+  });
+  it('a task added to the journal lands under its Tasks heading, not under Priorities', () => {
+    const r = renderTemplate(byName('Daily journal'), {}, TODAY);
+    const added = insertTaskLine(r.content, '- [ ] Call Dana').content;
+    expect(added).toContain('## Tasks\n- [ ] Call Dana\n');
+    expect(added.indexOf('## Priorities')).toBeLessThan(added.indexOf('Call Dana'));
+    expect(added.indexOf('Call Dana')).toBeLessThan(added.indexOf('## Notes'));
+  });
+});
 
 describe('renderTemplate', () => {
   it('fills prompts and date variables and works out the path', () => {
