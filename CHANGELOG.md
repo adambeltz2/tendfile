@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.135.0] - 2026-12-29
+
+### Added
+- **Type /snippet to see only the snippets.** After a slash, `/snip` (three letters or more of the word) or `/snippet` lists just the snippets, each as `/snippet-name`, instead of mixing them with the commands; keep typing to narrow (`/snippet-stand`). A bare `/` and `/name` work as before.
+
 ## [2.134.0] - 2026-12-29
 
 ### Added

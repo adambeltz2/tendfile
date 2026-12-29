@@ -27,6 +27,15 @@ export function snippetCommand(title: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * Whether what has been typed after the slash is the start of the word "snippet" (three letters or more) or goes on from it. Then the menu
+ * lists every snippet, labelled `/snippet-name`, instead of mixing them in with the commands. `typed` includes the slash.
+ */
+export function isSnippetWord(typed: string): boolean {
+  const w = typed.replace(/^\//, '').toLowerCase();
+  return w.length >= 3 && ('snippet'.startsWith(w) || w.startsWith('snippet'));
+}
+
 /** The text a snippet inserts: everything under the front matter, without the blank lines around it. */
 export function snippetBody(text: string): string {
   return text

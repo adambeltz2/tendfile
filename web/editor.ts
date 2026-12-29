@@ -1,3 +1,4 @@
+import { isSnippetWord } from '../src/snippets';
 import { PRIORITY_LETTERS } from '../src/priority';
 import { BARE_URL, linkAt, trimUrl, type LinkAt } from '../src/linknote';
 import { ADDRESS } from '../src/link-syntax';
@@ -620,15 +621,17 @@ function dueOptions(today: string): { label: string; detail: string; apply: stri
 }
 
 /** The `/` commands: typed at the start of a line, they put a block in the note. */
-function slashOptions(s: Suggester): Completion[] {
+function slashOptions(s: Suggester, listAll = false): Completion[] {
   const snippets: Completion[] = (s.snippets?.() ?? []).map((sn) => ({
-    label: `/${sn.command}`,
+    // Typing /snippet lists them all as /snippet-name; otherwise each is just /name, beside the commands.
+    label: listAll ? `/snippet-${sn.command}` : `/${sn.command}`,
     detail: sn.detail,
     type: 'text',
     section: { name: 'Snippets', rank: 0 },
     // One edit, so Undo takes it back whole; the blanks are fields to Tab through.
     apply: (view, c, from, to) => snippet(sn.template)(view, c, from, to),
   }));
+  if (listAll && snippets.length) return snippets;
   return [
     ...snippets,
     {
@@ -708,7 +711,15 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
         };
       }
       const slash = /^\s*(\/[\p{L}\p{N}-]*)$/u.exec(before);
-      if (slash) return { from: ctx.pos - (slash[1] ?? '').length, options: slashOptions(s), validFor: /^\/[\p{L}\p{N}-]*$/u };
+      if (slash) {
+        // /snippet (or /snip…) shows only the snippets, as /snippet-name. The list is worked out again when typing moves in or out of that.
+        const listAll = isSnippetWord(slash[1] ?? '') && !!s.snippets?.().length;
+        return {
+          from: ctx.pos - (slash[1] ?? '').length,
+          options: slashOptions(s, listAll),
+          validFor: (text) => /^\/[\p{L}\p{N}-]*$/u.test(text) && (isSnippetWord(text) && !!s.snippets?.().length) === listAll,
+        };
+      }
       const taskSlash = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\S.*?\s(\/[A-Za-z]*)$/.exec(before);
       if (taskSlash) return { from: ctx.pos - (taskSlash[1] ?? '').length, options: taskSlashOptions(s), validFor: /^\/[A-Za-z]*$/ };
       const due = /(?:^|[\s(])#?due:([A-Za-z0-9+-]*)$/i.exec(before);

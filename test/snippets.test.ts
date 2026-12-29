@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseNote } from '../src/parse';
 import { fillDateVariables } from '../src/templates';
-import { blanks, isSnippet, listSnippets, snippetBody, snippetCommand, toTemplate } from '../src/snippets';
+import { isSnippetWord, blanks, isSnippet, listSnippets, snippetBody, snippetCommand, toTemplate } from '../src/snippets';
 
 const note = (path: string, text: string) => parseNote(path, text, { mtime: 0, size: text.length });
 
@@ -66,5 +66,12 @@ describe('blanks and toTemplate', () => {
   });
   it('a snippet with no blanks is its own text', () => {
     expect(toTemplate('plain\ntext')).toBe('plain\ntext');
+  });
+});
+
+describe('isSnippetWord', () => {
+  it('is true from three letters of the word snippet on, and for anything that goes on from it', () => {
+    for (const t of ['/sni', '/snip', '/snippet', '/Snippet', '/snippet-', '/snippet-standup']) expect(isSnippetWord(t), t).toBe(true);
+    for (const t of ['/', '/s', '/sn', '/sniff', '/standup', '/table', '']) expect(isSnippetWord(t), t).toBe(false);
   });
 });

@@ -38,6 +38,29 @@ test.describe('snippets', () => {
     await expect(options(page).filter({ hasText: 'standup-ideas' })).toHaveCount(0); // a note that is not type: snippet is not offered
   });
 
+  test('typing /snippet lists only the snippets, as /snippet-name, and Enter inserts one; going back to / brings the commands back', async ({ page }) => {
+    const dir = await openDraft(page);
+    await page.keyboard.type('/snippet');
+    await expect(options(page)).toHaveCount(3); // standup, sql-header, log-line: no /table
+    await expect(options(page).filter({ hasText: '/snippet-standup' })).toBeVisible();
+    await expect(options(page).filter({ hasText: '/snippet-sql-header' })).toBeVisible();
+    await expect(options(page).filter({ hasText: '/table' })).toHaveCount(0);
+    await page.keyboard.type('-sql');
+    await expect(options(page)).toHaveCount(1);
+    await listReady(page);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => readFileOrEmpty(page, dir, 'draft.md'), { timeout: 5000 }).toBe('Draft\n-- Owner: Dana\n-- Table: ${HOME}');
+    // Back to a bare slash: the commands are listed again beside the snippets.
+    await page.keyboard.type('\n/');
+    await expect(options(page).filter({ hasText: '/table' })).toBeVisible();
+    await expect(options(page).filter({ hasText: '/standup' })).toBeVisible();
+    await page.keyboard.type('sni');
+    await expect(options(page).filter({ hasText: '/snippet-standup' })).toBeVisible();
+    await page.keyboard.press('Backspace'); // /sn: back to plain /name labels
+    await expect(options(page).filter({ hasText: '/standup' })).toBeVisible();
+    await expect(options(page).filter({ hasText: '/snippet-standup' })).toHaveCount(0);
+  });
+
   test('Enter puts the snippet at the cursor, each blank is selected to type over, and Tab moves to the next', async ({ page }) => {
     const dir = await openDraft(page);
     await page.keyboard.type('/stand');
