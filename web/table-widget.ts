@@ -11,6 +11,7 @@ import {
   deleteRow,
   findTables,
   insertCol,
+  moveCol,
   insertRow,
   parseTable,
   roomBelowTable,
@@ -436,6 +437,24 @@ class TableWidget extends WidgetType {
       act(
         (x, _r, c) => insertCol(x, c + 1),
         (r, c) => ({ r, c: c + 1 }),
+      ),
+    );
+    btn('← + Column', 'Add a column to the left', () =>
+      act(
+        (x, _r, c) => insertCol(x, c),
+        (r, c) => ({ r, c }),
+      ),
+    );
+    btn('← Move', 'Move this column left', () =>
+      act(
+        (x, _r, c) => moveCol(x, c, c - 1),
+        (r, c) => ({ r, c: Math.max(0, c - 1) }),
+      ),
+    );
+    btn('Move →', 'Move this column right', () =>
+      act(
+        (x, _r, c) => moveCol(x, c, c + 1),
+        (r, c) => ({ r, c: Math.min(ctl.t.head.length - 1, c + 1) }),
       ),
     );
     btn(

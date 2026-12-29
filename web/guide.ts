@@ -172,6 +172,10 @@ const SHORTCUTS: [string, string][] = [
     'Copy the table as tab-separated text for a spreadsheet or ticket, as a SQL VALUES list (numbers bare, text quoted, empty cells NULL), or download a CSV file. Nothing is changed in the note',
   ],
   [
+    '← + Column, ← Move and Move → (table toolbar)',
+    'Add a column to the left of the one you are in, or move that column one place left or right. The header, the alignment and every cell move together, so nothing is left behind',
+  ],
+  [
     'Sort A–Z and Sort Z–A (table toolbar)',
     'Put the table rows in order by the column of the cell you are in: numbers as numbers, text ignoring case, empty cells last. Only the order of the lines changes; Undo puts it back',
   ],
