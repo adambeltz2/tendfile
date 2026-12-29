@@ -142,6 +142,16 @@ export const BUILT_IN: Template[] = [
     source: 'built-in',
   },
   {
+    name: 'Snippet',
+    description: 'Text you type often. Typing / and its name in any note puts it there; {{word}} marks a blank to fill in.',
+    folder: 'snippets',
+    filename: '{{title}}',
+    prompts: [{ id: 'title', label: 'Title', default: '' }],
+    fm: 'title: {{title}}\ntype: snippet',
+    body: '\n{{cursor}}\n',
+    source: 'built-in',
+  },
+  {
     name: 'Meeting',
     description: 'Agenda, decisions and action items.',
     folder: 'meetings',

@@ -201,6 +201,10 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl/Cmd + V on an image', 'Paste a screenshot into the open note: it is saved in _attachments and shown inline'],
   ['⋯ More, then Copy as formatted text', 'Copy the note (or the selection) cleanly for Word, Docs or email. Print or save as PDF is beside it'],
   [
+    '/ then a snippet name at the start of a line',
+    'Put a snippet there: a note with type: snippet, whose text is inserted at the cursor. A {{word}} in it is a blank: type over it, Tab goes to the next',
+  ],
+  [
     '/table at the start of a line',
     'Insert a table: it asks how many columns and rows. Click a cell to type in it; Tab and Enter move between cells, Ctrl/Cmd+B bolds, and Show markdown swaps one table to its lines',
   ],

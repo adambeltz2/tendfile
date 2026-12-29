@@ -95,7 +95,7 @@ export function projectNames(index: VaultIndex): Suggestion[] {
 }
 
 const KNOWN_STATUSES = ['todo', 'doing', 'waiting', 'done'];
-const KNOWN_TYPES = ['project', 'meeting', 'journal', 'person', 'task', 'research', 'reference'];
+const KNOWN_TYPES = ['project', 'meeting', 'journal', 'person', 'task', 'research', 'reference', 'snippet'];
 
 /** Values already used for a frontmatter key, plus the common ones for `status` and `type`. */
 export function valueNames(index: VaultIndex, key: string): Suggestion[] {

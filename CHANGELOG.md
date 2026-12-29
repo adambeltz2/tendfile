@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.125.0] - 2026-12-29
+
+### Added
+- **Snippets.** A note with `type: snippet` (any folder; New > Snippet makes one) is text you type often. Typing `/` at the start of a line lists the snippets above the commands, named by their titles in lower case with hyphens; Enter inserts the text under the front matter at the cursor as one edit (Undo takes it back whole). A `{{word}}` is a blank: the word shows selected, type over it, Tab moves to the next. `snippet` is offered as a `type:` value. The slash menu now matches names with digits and hyphens. New `src/snippets.ts`, `test/snippets.test.ts`, `tests/e2e/snippets.spec.ts`.
+
 ## [2.124.0] - 2026-12-29
 
 ### Added

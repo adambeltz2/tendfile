@@ -3,6 +3,7 @@ import { noteKind } from '../src/note-kind';
 import { newNoteForLink, type LinkAt } from '../src/linknote';
 import { excerpt, sectionExcerpt } from '../src/link-preview';
 import { headingLine } from '../src/heading-link';
+import { listSnippets, toTemplate } from '../src/snippets';
 import type { LinkPreview } from './editor';
 import { lineDiff } from '../src/diff';
 import { shouldSnapshot, snapshot, writeWithHistory } from '../src/history';
@@ -581,6 +582,16 @@ const suggest = {
   names: (kind: Parameters<typeof suggestionsFor>[1]): string[] => (state.index ? suggestionsFor(state.index, kind).map((s) => s.name) : []),
   /** `/tasknote` on a checkbox line. The word has just been taken out of the text; the screen saves it and makes the note. */
   makeTask: (line: number): void => notes.makeTask?.(line),
+  snippets(): { command: string; title: string; detail: string; template: string }[] {
+    const idx = state.index;
+    if (!idx) return [];
+    return listSnippets(idx.notes.values()).map((s) => ({
+      command: s.command,
+      title: s.title,
+      detail: s.body.split('\n')[0]?.slice(0, 60) ?? '',
+      template: toTemplate(s.body),
+    }));
+  },
 };
 
 function onChange(): void {
