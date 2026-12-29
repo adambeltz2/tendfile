@@ -8,6 +8,7 @@ import { markdown } from '@codemirror/lang-markdown';
 import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { renumberList } from '../src/listnumber';
 import { openTablePicker } from './table-picker';
+import { pasteLink } from '../src/paste-link';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
 import { linkSpan } from '../src/link-preview';
@@ -942,7 +943,7 @@ export function createEditor(o: {
         ...defaultKeymap,
         ...historyKeymap,
       ]),
-      markdown(),
+      markdown({ pasteURLAsLink: false }), // the paste handler below makes the link, so Ctrl+Shift+V and the guards in src/paste-link.ts apply
       findExtension,
       EditorView.lineWrapping,
       EditorView.domEventHandlers({
@@ -968,14 +969,19 @@ export function createEditor(o: {
               return true;
             }
           }
-          // A web address pasted over selected text makes a link of it: [selected](address).
-          const sel = view.state.selection.main;
-          const pasted = ev.clipboardData?.getData('text/plain')?.trim() ?? '';
-          if (!sel.empty && /^https?:\/\/\S+$/i.test(pasted) && !view.state.sliceDoc(sel.from, sel.to).includes('\n')) {
-            ev.preventDefault();
-            const text = `[${view.state.sliceDoc(sel.from, sel.to)}](${pasted})`;
-            view.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, userEvent: 'input.paste' });
-            return true;
+          // A web address pasted over selected words makes a link of them: [words](address). Not after Ctrl+Shift+V, not in a table cell's box, not in code or the front matter.
+          if (Date.now() > plainPasteUntil && !(ev.target instanceof HTMLTextAreaElement)) {
+            const sel = view.state.selection.main;
+            const linked = pasteLink(view.state.doc.toString(), sel.from, sel.to, ev.clipboardData?.getData('text/plain') ?? '');
+            if (linked !== undefined) {
+              ev.preventDefault();
+              view.dispatch({
+                changes: { from: sel.from, to: sel.to, insert: linked },
+                selection: { anchor: sel.from + linked.length },
+                userEvent: 'input.paste',
+              });
+              return true;
+            }
           }
           const files = imagesIn(ev.clipboardData?.files);
           if (!files.length || !o.pasteImage) return false;

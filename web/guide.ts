@@ -182,6 +182,10 @@ const SHORTCUTS: [string, string][] = [
     "Keeps the search you typed as a row on Home's Saved searches card, with a live count of what it finds. Press a row to run it; ↑ ↓ reorder and ✕ unpins. Up to eight, kept on this device",
   ],
   [
+    'Paste a web address over selected words',
+    'Select words and paste an address: they become [words](address). Ctrl/Cmd + Shift + V pastes the address as plain text instead. Not in code or the properties',
+  ],
+  [
     'A fenced code block',
     'Shows its language (the word after the three backticks) and a Copy button that copies the code without the fences. SQL, JSON, JavaScript and TypeScript, Python, shell and YAML blocks are coloured as you type',
   ],
