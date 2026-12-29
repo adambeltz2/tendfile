@@ -54,7 +54,7 @@ describe('writing a priority in frontmatter', () => {
   });
 });
 
-import { deleteCol, deleteRow, insertCol, insertRow, parseTable, setAlign, setCell, sizedTable, writeTable } from '../src/tables';
+import { deleteCol, deleteRow, insertCol, insertRow, moveCol, parseTable, setAlign, setCell, sizedTable, writeTable } from '../src/tables';
 
 describe('editing a table as cells', () => {
   const PADDED = [
@@ -98,6 +98,37 @@ describe('editing a table as cells', () => {
     one = deleteCol(deleteCol(one, 0), 0);
     expect(one.head.cells).toHaveLength(1);
     expect(deleteCol(one, 0)).toBe(one);
+  });
+  it('moves a column with its header, alignment and every cell, and does nothing at an edge', () => {
+    expect(writeTable(moveCol(model(), 0, 1), PADDED)).toEqual([
+      '| Owner | Item | Status |',
+      '| :---: | --- | ---: |',
+      '| Dana | Logo files | Doing |',
+      '| Sam | Pricing | Todo |',
+    ]);
+    expect(writeTable(moveCol(model(), 2, 0), PADDED)).toEqual([
+      '| Status | Item | Owner |',
+      '| ---: | --- | :---: |',
+      '| Doing | Logo files | Dana |',
+      '| Todo | Pricing | Sam |',
+    ]);
+    const m = model();
+    expect(moveCol(m, 0, -1)).toBe(m);
+    expect(moveCol(m, 2, 3)).toBe(m);
+    expect(moveCol(m, 1, 1)).toBe(m);
+    // Moving a column there and back gives the same cells (the separator is rewritten compactly, as for any column change).
+    const back = moveCol(moveCol(m, 0, 2), 2, 0);
+    expect(back.head.cells).toEqual(m.head.cells);
+    expect(back.rows.map((r) => r.cells)).toEqual(m.rows.map((r) => r.cells));
+    expect(back.align).toEqual(m.align);
+  });
+  it('adds a column to the left of another, with every row rewritten', () => {
+    expect(writeTable(insertCol(model(), 0), PADDED)).toEqual([
+      '| Column 4 | Item | Owner | Status |',
+      '| --- | --- | :---: | ---: |',
+      '|  | Logo files | Dana | Doing |',
+      '|  | Pricing | Sam | Todo |',
+    ]);
   });
   it('escapes a pipe and a line break in a cell, and reads them back', () => {
     const out = writeTable(setCell(model(), 0, 0, 'a|b\nc'), PADDED);

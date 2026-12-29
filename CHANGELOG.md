@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.130.0] - 2026-12-29
+
+### Added
+- **Add a column to the left, and move a column.** The table toolbar gains **← + Column** (a blank column before the one you are in) and **← Move** / **Move →** (the column changes places with its neighbour; its header, alignment and every cell go with it). Only the table's own lines are rewritten, and Undo puts it back. New `moveCol` in `src/tables.ts`.
+
 ## [2.129.0] - 2026-12-29
 
 ### Changed

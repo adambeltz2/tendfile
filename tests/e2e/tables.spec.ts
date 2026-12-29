@@ -78,6 +78,20 @@ test.describe('tables', () => {
     await expect.poll(() => readFile(page, dir, 'supplies.md')).not.toContain('Column');
   });
 
+  test('the toolbar adds a column to the left and moves a column left or right, each cell staying with its column', async ({ page }) => {
+    const dir = await openVault(page, { 'supplies.md': `---\ntitle: Supplies\n---\n${TABLE}\n` });
+    await open(page, 'Supplies');
+    await page.locator('.cm-table .cv', { hasText: 'Pens' }).click();
+    await page.getByRole('button', { name: 'Move this column right' }).click();
+    await expect.poll(() => readFile(page, dir, 'supplies.md')).toBe('---\ntitle: Supplies\n---\n| Qty | Name |\n| ---: | :--- |\n| 3 | Pens |\n| 1 | Ink |\n');
+    await page.getByRole('button', { name: 'Move this column left' }).click();
+    await expect.poll(() => readFile(page, dir, 'supplies.md')).toBe('---\ntitle: Supplies\n---\n| Name | Qty |\n| :--- | ---: |\n| Pens | 3 |\n| Ink | 1 |\n');
+    await page.getByRole('button', { name: 'Add a column to the left' }).click();
+    await expect
+      .poll(() => readFile(page, dir, 'supplies.md'))
+      .toBe('---\ntitle: Supplies\n---\n| Column 3 | Name | Qty |\n| --- | :--- | ---: |\n|  | Pens | 3 |\n|  | Ink | 1 |\n');
+  });
+
   test('bold and other markdown in a cell: plain text while you edit, formatted when you leave, and written as typed', async ({ page }) => {
     const dir = await openVault(page, { 'supplies.md': `---\ntitle: Supplies\n---\n${TABLE}\n` });
     await open(page, 'Supplies');

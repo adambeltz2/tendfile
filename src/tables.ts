@@ -131,6 +131,18 @@ export function insertCol(m: TableModel, at: number): TableModel {
   };
 }
 
+/** One column moved to another place (`to` is its new index). The header, the alignment and every row move together, so each cell stays with its column. */
+export function moveCol(m: TableModel, c: number, to: number): TableModel {
+  const n = width(m);
+  if (c < 0 || c >= n || to < 0 || to >= n || c === to) return m;
+  const move = <T>(xs: T[]): T[] => {
+    const out = xs.filter((_, i) => i !== c);
+    out.splice(to, 0, xs[c] as T);
+    return out;
+  };
+  return { head: dirty(move(m.head.cells)), align: move(m.align), rows: m.rows.map((r) => dirty(move(r.cells))) };
+}
+
 /** Removes a column; a table keeps at least one. */
 export function deleteCol(m: TableModel, c: number): TableModel {
   if (width(m) < 2 || c < 0 || c >= width(m)) return m;
