@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.136.0] - 2026-12-29
+
+### Added
+- **Stale tasks are marked.** An open task that has been open for 30 days or more (counted from its created date) has its age drawn with a dashed edge and italic, with "Open for N days, since <date>" in its tooltip; the compact table now shows that marker beside the due date too (it showed only the late marker before). Late tasks keep their late marker; done and undated tasks show nothing. New `staleDays` in `src/hub.ts`.
+
 ## [2.135.0] - 2026-12-29
 
 ### Added

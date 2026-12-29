@@ -1087,6 +1087,8 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .task.simple .tmeta { color: var(--mute); font-size: 12.5px; margin-top: 1px; overflow-wrap: anywhere; }
 .task .age { flex: none; align-self: flex-start; font-size: 12px; border: 1px solid var(--line); border-radius: var(--r); padding: 1px 8px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .task .age.late { background: var(--late); color: var(--on-late); border-color: var(--late); font-weight: 600; }
+/* Open for a month or more: a dashed edge and italic, so it does not rely on colour. */
+.task .age.stale { border-style: dashed; font-style: italic; }
 .ed-head.all { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 760px) {
   .hubwrap, .hubwrap.nopane { grid-template-columns: minmax(0, 1fr); }

@@ -68,6 +68,19 @@ export function ageSince(created: string | undefined, today: string): string | u
   return `${Math.floor(days / 365)}y`;
 }
 
+/** An open task this many days old, or older, is marked as having gone stale. */
+export const STALE_DAYS = 30;
+
+/**
+ * How many days a task has been open when that is a month or more, counted from its created date; undefined for a younger task, one with no
+ * created date, or one dated in the future. Reading only.
+ */
+export function staleDays(created: string | undefined, today: string): number | undefined {
+  if (!created || !/^\d{4}-\d{2}-\d{2}$/.test(created)) return undefined;
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${created}T00:00:00Z`)) / 86400000);
+  return Number.isNaN(days) || days < STALE_DAYS ? undefined : days;
+}
+
 /** Whether a task created on `created` falls in the range, both ends included. A task with no created date is never in a range; either end can be left empty. */
 export function createdInRange(created: string | undefined, from: string | undefined, to: string | undefined): boolean {
   if (!created || !/^\d{4}-\d{2}-\d{2}$/.test(created)) return false;
