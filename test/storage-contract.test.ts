@@ -6,6 +6,8 @@ import { addInlineTask } from '../src/inline-capture';
 import { createShare } from '../src/share';
 import { makeJournalWithRollover, planRollover } from '../src/rollover';
 import { applyTagChange, planTagChange } from '../src/tag-manager';
+import { applyBulk } from '../src/bulk';
+import { findMentions, planMentionLink } from '../src/mentions';
 import { BUILT_IN } from '../src/templates';
 import { VaultIndex } from '../src/index';
 import { DropboxStorage } from '../src/dropbox-storage';
@@ -352,6 +354,21 @@ for (const { name, make } of ADAPTERS) {
       await applyTagChange(s, index, tagEdits, 'back');
       for (const [p, t] of Object.entries(tagFiles)) expect(await s.read(p)).toBe(t);
       for (const p of Object.keys(tagFiles)) await s.remove(p, (await s.stat(p)).mtime);
+      await index.scan();
+
+      // A note's name said in plain words in another note becomes a link on one line only, the same on every adapter, and Undo restores the bytes.
+      const menFiles = { 'mn-target.md': '---\ntitle: Cutover plan\n---\nx\n', 'mn-src.md': 'Review the cutover plan today.\r\nNext line stays.\r\n' };
+      for (const [p, t] of Object.entries(menFiles)) {
+        await s.create(p, t);
+        await index.refreshFile(p);
+      }
+      const menTarget = index.notes.get('mn-target.md')!;
+      const menEdit = planMentionLink(index, findMentions(index, menTarget).list[0]!, menTarget)!;
+      await applyBulk(s, index, [menEdit]);
+      expect(await s.read('mn-src.md')).toBe('Review the [[cutover plan]] today.\r\nNext line stays.\r\n');
+      await applyBulk(s, index, [menEdit], 'back');
+      expect(await s.read('mn-src.md')).toBe(menFiles['mn-src.md']);
+      for (const p of Object.keys(menFiles)) await s.remove(p, (await s.stat(p)).mtime);
       await index.scan();
 
       // A new journal can bring the earlier journal's open tasks along: moved, they are written to the new note and taken out of the old one.

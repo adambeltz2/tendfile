@@ -13,6 +13,7 @@ import { logHtml } from './tasks';
 import { esc } from './util';
 import { notes } from './notes-state';
 import { historyHtml } from './notes-history';
+import { html as mentionsHtml } from './mentions';
 import { builtPeople } from './people-index';
 
 /**
@@ -230,6 +231,7 @@ function linksHtml(idx: NonNullable<typeof state.index>, back: { from: string; l
     : '<p class="muted small" style="margin:0">No other note links here.</p>';
   const me = notes.path ? idx.notes.get(notes.path) : undefined;
   if (me && isMeetingNote(me)) h += meetingTopicsHtml(me.path);
+  if (me) h += mentionsHtml(idx, me);
   return h;
 }
 

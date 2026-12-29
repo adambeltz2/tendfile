@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { localDate, nav, openVault } from './helpers';
+import { localDate, nav, noteItem, openVault } from './helpers';
 
 /**
  * The clickability audit: every place that lists a note or a task must take you to it. Each case goes to a
@@ -12,6 +12,7 @@ const VAULT: Record<string, string> = {
   'projects/site/Kickoff.md': `---\ntitle: Kickoff\ndate: ${TODAY}\nproject: site\nattendees: [dana]\n---\nKickoff body text\n`,
   'inbox/Loose.md': `---\ntitle: Loose note\ncreated: ${TODAY}\n---\nLoose body text #loosetag\n`,
   'people/dana.md': '---\ntitle: Dana\ntype: person\n---\nDana body\n',
+  'scratch/ideas.md': 'Mention the Website in the ideas list.\n',
   'topics/Pricing.md': '---\ntitle: Pricing\ntype: topic\n---\nPricing body text\n',
   'meetings/Sync.md': `---\ntitle: Sync\ntype: meeting\ndate: ${localDate(-1)}\n---\nSync body text\n- [[Pricing]]\n  - [ ] Check the price list\n`,
 };
@@ -63,6 +64,17 @@ const cases: { name: string; go: (page: Page) => Promise<void>; click: string; e
     },
     click: '.tag-pending [data-open]',
     expect: '',
+  },
+  {
+    name: 'A note mentioning this one without a link, in the Links tab',
+    go: async (p) => {
+      await nav(p, 'Notes').click();
+      await (await noteItem(p, 'Website')).click();
+      await p.locator('[data-act="side-tab"][data-tab="links"]').click();
+      await p.locator('.mentions .mention').first().waitFor();
+    },
+    click: '.mentions [data-open]',
+    expect: 'Mention the Website in the ideas list',
   },
   { name: 'Topics, topic title', go: async (p) => nav(p, 'Topics').click(), click: '.topics-t [data-open]', expect: 'Pricing body text' },
   {
