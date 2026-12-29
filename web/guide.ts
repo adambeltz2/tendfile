@@ -207,7 +207,7 @@ const SHORTCUTS: [string, string][] = [
   ['⋯ More, then Copy as formatted text', 'Copy the note (or the selection) cleanly for Word, Docs or email. Print or save as PDF is beside it'],
   [
     '/ then a snippet name at the start of a line',
-    'Put a snippet there: a note with type: snippet, whose text is inserted at the cursor. A {{word}} in it is a blank: type over it, Tab goes to the next. {{date}}, {{time}} and {{weekday}} are filled in for you',
+    'Put a snippet there: a note with type: snippet, whose text is inserted at the cursor. A {{word}} in it is a blank: type over it, Tab goes to the next. {{date}}, {{time}} and {{weekday}} are filled in for you. Type /snippet to see only the snippets',
   ],
   [
     '/table at the start of a line',
