@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyFix, fieldIssues, normalizeDate, normalizeStatus, applyFieldFix } from '../src/fields';
 import {
   ageSince,
+  staleDays,
   applyFilters,
   currentView,
   dueMatches,
@@ -413,6 +414,20 @@ describe('ageSince', () => {
     expect(ageSince(undefined, TODAY)).toBeUndefined();
     expect(ageSince('soon', TODAY)).toBeUndefined();
     expect(ageSince('2026-11-22', TODAY)).toBeUndefined();
+  });
+});
+
+describe('staleDays', () => {
+  it('is the number of days once a task has been open for a month, and nothing before', () => {
+    expect(staleDays('2026-10-23', TODAY)).toBeUndefined(); // 29 days
+    expect(staleDays('2026-10-22', TODAY)).toBe(30);
+    expect(staleDays('2026-01-01', TODAY)).toBe(324);
+    expect(staleDays('2026-11-21', TODAY)).toBeUndefined();
+  });
+  it('says nothing without a real created date, or for one in the future', () => {
+    expect(staleDays(undefined, TODAY)).toBeUndefined();
+    expect(staleDays('soon', TODAY)).toBeUndefined();
+    expect(staleDays('2026-12-25', TODAY)).toBeUndefined();
   });
 });
 

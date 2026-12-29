@@ -5,6 +5,7 @@ import { applyBulk, planBulk, type BulkAction, type BulkPlan } from '../src/bulk
 import { STATUSES, type Status } from '../src/fields';
 import {
   ageSince,
+  staleDays,
   applyFilters,
   CREATED_FILTERS,
   DUE_FILTERS,
@@ -432,6 +433,7 @@ function tableRow(t: HubTask): string {
   const i = t.item;
   const on = hubState.selected.has(i.id);
   const age = ageOf(t);
+  const stale = !age && !i.done ? staleDays(i.created, today()) : undefined; // the table shows a marker only for a task that has gone stale
   const extra = extraOf(t);
   const proj = hubState.project === ALL_PROJECTS;
   return (
@@ -441,7 +443,7 @@ function tableRow(t: HubTask): string {
     `<span class="tt" title="${esc(taskContext(t) ? `${i.title}  ·  ${taskContext(t)}` : i.title)}"><span class="t ttl">${priorityBadge(i.priority)}${esc(i.title)}</span>${extra ? ` <span class="tx tmeta">${extra}</span>` : ''}</span>` +
     (proj ? `<span class="tc">${esc(t.projects?.[0] ?? '')}</span>` : '') +
     `<span class="tc">${t.people.map((w) => `@${esc(w)}`).join(' ')}</span>` +
-    `<span class="tc due">${i.due ? esc(fmtDate(i.due)) : ''}${age ? ` <span class="age late">${esc(age.text)}</span>` : ''}</span></li>`
+    `<span class="tc due">${i.due ? esc(fmtDate(i.due)) : ''}${age ? ` <span class="age late">${esc(age.text)}</span>` : stale ? ` <span class="age stale" title="Open for ${stale} days, since ${esc(i.created ?? '')}">${esc(ageSince(i.created, today()) ?? '')}</span>` : ''}</span></li>`
   );
 }
 
@@ -458,6 +460,7 @@ function cardRow(t: HubTask): string {
   const age = ageOf(t);
   // Late says "3d late"; any other open task says how long ago it was added ("2w"), when it has a created date.
   const added = !age && !i.done ? ageSince(i.created, today()) : undefined;
+  const stale = added ? staleDays(i.created, today()) : undefined; // open a month or more: drawn with a dashed edge and italic, not by colour alone
   const dueToday = !age && !i.done && i.due === today();
   const ctx = taskContext(t);
   const chip = (text: string, cls = ''): string => `<span class="cchip${cls}">${esc(text)}</span>`;
@@ -475,7 +478,11 @@ function cardRow(t: HubTask): string {
     `<input type="checkbox" class="selbox" data-hub-select="${esc(i.id)}"${on ? ' checked' : ''} aria-label="Select: ${esc(i.title)}">` +
     `<button class="cb" data-toggle="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${i.done ? 'Mark not done' : 'Mark done'}: ${esc(i.title)}">${i.done ? '✓' : ''}</button>` +
     `<div class="body"><div class="t tt" title="${esc(i.title)}">${priorityBadge(i.priority)}${esc(i.title)}</div>${ctx ? `<div class="cctx" title="${esc(ctx)}">${esc(ctx)}</div>` : ''}${bits.length ? `<div class="cmeta tmeta">${bits.join('')}</div>` : ''}</div>` +
-    (age ? `<span class="age late">${esc(age.text)}</span>` : added ? `<span class="age" title="Added ${esc(added)} ago">${esc(added)}</span>` : '') +
+    (age
+      ? `<span class="age late">${esc(age.text)}</span>`
+      : added
+        ? `<span class="age${stale ? ' stale' : ''}" title="${stale ? `Open for ${stale} days, since ${esc(i.created ?? '')}` : `Added ${esc(added)} ago`}">${esc(added)}</span>`
+        : '') +
     '</li>'
   );
 }
