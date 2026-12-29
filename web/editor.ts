@@ -362,7 +362,7 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
     items.push(mark('cm-chip cm-mention').range(base + s, base + e));
   });
   scan(/(^|\s)(#[\w/-]*[A-Za-z_][\w/-]*)(?![\w/-]|:\d)/g, (_m, s, e) => {
-    items.push(mark('cm-chip').range(base + s, base + e));
+    items.push(mark('cm-chip cm-tag').range(base + s, base + e));
   });
 }
 
@@ -944,6 +944,8 @@ export function createEditor(o: {
   previewLink?: (link: LinkAt) => Promise<LinkPreview | null>;
   /** A click on an `@name`: the screen shows who they are (a card), with the chip it was drawn on and the line it sits on. */
   onMention?: (name: string, chip: HTMLElement, line: number) => void;
+  /** A click on a `#tag`: the screen shows where everything with that tag is listed (a card with the ways there). */
+  onTag?: (tag: string, chip: HTMLElement) => void;
   text: string;
   crlf: boolean;
   today: () => string;
@@ -1078,6 +1080,11 @@ export function createEditor(o: {
             e.preventDefault();
             const pos = view.posAtDOM(el);
             o.onMention((el.textContent ?? '').replace(/^@/, ''), el, view.state.doc.lineAt(pos).number);
+            return true;
+          }
+          if (o.onTag && el.classList?.contains('cm-tag') && e.button === 0 && !e.shiftKey && !e.altKey) {
+            e.preventDefault();
+            o.onTag((el.textContent ?? '').replace(/^#/, ''), el);
             return true;
           }
           return false;

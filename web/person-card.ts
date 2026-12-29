@@ -29,29 +29,17 @@ const initials = (name: string): string =>
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
 
-export function openPersonCard(name: string, chip: HTMLElement, line: number): void {
+/**
+ * Draw a card of buttons under a chip and run `pick` with the `data-pc` value of the button chosen. Shared by the card on an `@name` and
+ * the card on a `#tag`. Esc, a click elsewhere or scrolling closes it, and the note keeps its place.
+ */
+export function showCard(chip: HTMLElement, label: string, innerHtml: string, pick: (what: string) => void): void {
   closePersonCard();
-  const people = builtPeople();
-  const key = people?.resolve(name) ?? name;
-  const person = people?.people.find((p) => p.key === key);
-  const shown = person?.name ?? name;
-  const sub = person
-    ? `${person.note ? 'Person note' : 'No person note'} · last in a note ${agoDay(person.lastSeen)}`
-    : 'Not in your notes yet. It appears here once the note is saved.';
   const el = document.createElement('div');
   el.className = 'mention-card';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', shown);
-  const stat = (n: number, label: string, cls = ''): string => `<span class="pc-stat ${cls}"><b>${n}</b><span>${label}</span></span>`;
-  el.innerHTML =
-    `<div class="pc-head"><span class="pc-av${person?.note ? '' : ' dashed'}" aria-hidden="true">${esc(initials(shown))}</span><div><div class="pc-name">${esc(shown)}</div><div class="muted small">${esc(sub)}</div></div></div>` +
-    (person
-      ? `<div class="pc-stats">${stat(person.open, 'open')}${stat(person.waiting, 'waiting', 'wait')}${stat(person.overdue, 'overdue', person.overdue ? 'late' : '')}</div>`
-      : '') +
-    `<div class="pc-btns">${
-      person ? '<button class="btn primary small" data-pc="person">Open person</button>' : ''
-    }${person?.note ? '<button class="btn small" data-pc="note">Open note</button>' : ''}<button class="btn small" data-pc="search">Search @${esc(person?.key ?? name)}</button></div>` +
-    '<div class="muted small">Esc closes. You stay on this note until you choose.</div>';
+  el.setAttribute('aria-label', label);
+  el.innerHTML = innerHtml;
   document.body.appendChild(el);
   const rect = chip.getBoundingClientRect();
   const w = el.offsetWidth;
@@ -71,9 +59,7 @@ export function openPersonCard(name: string, chip: HTMLElement, line: number): v
     const what = closestEl<HTMLElement>(e.target, '[data-pc]')?.dataset.pc;
     if (!what) return;
     closePersonCard();
-    if (what === 'person' && person) cardActions.person?.(person.key, line);
-    else if (what === 'note' && person?.note) cardActions.note?.(person.note.path);
-    else if (what === 'search') cardActions.search?.(`@${person?.key ?? name}`);
+    pick(what);
   });
   document.addEventListener('mousedown', outside, true);
   document.addEventListener('keydown', key_, true);
@@ -87,4 +73,30 @@ export function openPersonCard(name: string, chip: HTMLElement, line: number): v
     },
   };
   el.querySelector<HTMLElement>('button')?.focus();
+}
+
+export function openPersonCard(name: string, chip: HTMLElement, line: number): void {
+  closePersonCard();
+  const people = builtPeople();
+  const key = people?.resolve(name) ?? name;
+  const person = people?.people.find((p) => p.key === key);
+  const shown = person?.name ?? name;
+  const sub = person
+    ? `${person.note ? 'Person note' : 'No person note'} · last in a note ${agoDay(person.lastSeen)}`
+    : 'Not in your notes yet. It appears here once the note is saved.';
+  const stat = (n: number, label: string, cls = ''): string => `<span class="pc-stat ${cls}"><b>${n}</b><span>${label}</span></span>`;
+  const html =
+    `<div class="pc-head"><span class="pc-av${person?.note ? '' : ' dashed'}" aria-hidden="true">${esc(initials(shown))}</span><div><div class="pc-name">${esc(shown)}</div><div class="muted small">${esc(sub)}</div></div></div>` +
+    (person
+      ? `<div class="pc-stats">${stat(person.open, 'open')}${stat(person.waiting, 'waiting', 'wait')}${stat(person.overdue, 'overdue', person.overdue ? 'late' : '')}</div>`
+      : '') +
+    `<div class="pc-btns">${
+      person ? '<button class="btn primary small" data-pc="person">Open person</button>' : ''
+    }${person?.note ? '<button class="btn small" data-pc="note">Open note</button>' : ''}<button class="btn small" data-pc="search">Search @${esc(person?.key ?? name)}</button></div>` +
+    '<div class="muted small">Esc closes. You stay on this note until you choose.</div>';
+  showCard(chip, shown, html, (what) => {
+    if (what === 'person' && person) cardActions.person?.(person.key, line);
+    else if (what === 'note' && person?.note) cardActions.note?.(person.note.path);
+    else if (what === 'search') cardActions.search?.(`@${person?.key ?? name}`);
+  });
 }

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.127.0] - 2026-12-29
+
+### Added
+- **Click a #tag.** A `#tag` in a note was only a label. Clicking it now opens a small card with the number of open tasks and notes that carry it, the topic that claims it (if any), and the ways to where it is all listed: **Open tasks** (the Tasks screen filtered to the tag), **Open the topic**, and **Search #tag**. Nothing is written; Esc closes it. The card machinery of the `@name` card is shared (`showCard` in `web/person-card.ts`). New `web/tag-card.ts` and `tests/e2e/tag-card.spec.ts`.
+
 ## [2.126.1] - 2026-12-29
 
 ### Changed
