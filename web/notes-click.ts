@@ -12,6 +12,7 @@ import { refreshTrash } from './notes-trash';
 import { updateHistoryButtons } from './notes-history';
 import {
   applyProperty,
+  around,
   createLinked,
   doDelete,
   closeNote,
@@ -28,10 +29,17 @@ import {
   save,
 } from './notes';
 import { treeClick } from './folder-tree';
+import { act as mentionAct } from './mentions';
 
 /** Everything pressed in the Notes screen (the editor's header, the panels, the list): one switch on what was clicked. Returns true when it handled the click. */
 export async function click(target: HTMLElement): Promise<boolean> {
   if (treeClick(target)) return true;
+  const men = target.closest<HTMLElement>('[data-act^="mention-"]');
+  if (men) {
+    await mentionAct(men.dataset.act === 'mention-undo' ? 'undo' : 'link', Number(men.dataset.i), around);
+    refreshSide();
+    return true;
+  }
   const item = target.closest<HTMLElement>('[data-note]')?.dataset.note;
   if (item) {
     await openNote(item);

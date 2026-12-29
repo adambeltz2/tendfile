@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.124.0] - 2026-12-29
+
+### Added
+- **Mentioned, not linked.** The Links tab of a note now lists other notes that say its title or an alias in plain words without a link, with the line and the words marked. **Make it a link** rewrites only those words on that line (`[[words]]`, or `[[file-name|words]]` when they would find another note), shows the exact before and after lines and has Undo. Links, code, comments, web addresses, front matter and longer words are not mentions. Worked out only while the tab is open. New `src/mentions.ts`, `web/mentions.ts`, `test/mentions.test.ts`, a step in `test/storage-contract.test.ts`, `tests/e2e/mentions.spec.ts` and a case in `tests/e2e/clicks.spec.ts`.
+
 ## [2.123.0] - 2026-12-29
 
 ### Added

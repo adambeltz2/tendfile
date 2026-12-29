@@ -1400,3 +1400,7 @@ kbd { border: 1px solid var(--fg); border-radius: var(--r-xs); padding: 0 5px; f
 .kb-due .kb-b, .kb-fmt .kb-b, .kb-tbl .kb-b { font-size: 14px; }
 .kb-date { flex: 1.6 1 0; min-width: 0; min-height: 44px; font: inherit; font-size: 14px; color: var(--fg); background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); padding: 0 4px; }
 html[data-kbbar] body { padding-bottom: 56px; }
+.mentions .mention { padding: 6px 0; border-top: 1px solid var(--line); }
+.mentions .mention .backline { margin: 2px 0 6px; overflow-wrap: anywhere; }
+.mentions mark { background: var(--sel); color: inherit; font-weight: 700; padding: 0 2px; border-radius: var(--r-xs); }
+.mention-done { margin: 8px 0; }
