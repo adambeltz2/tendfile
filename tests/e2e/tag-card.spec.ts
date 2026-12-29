@@ -67,3 +67,43 @@ test('Open Data migration goes to the topic', async ({ page }) => {
   await page.getByRole('dialog', { name: '#datamigration' }).getByRole('button', { name: 'Open Data migration' }).click();
   await expect(page.locator('.cm-content')).toContainText('All about it.');
 });
+
+test('Rename or merge… on the card opens the Tags screen with that rename started; nothing is written until Change, and Undo puts every byte back', async ({
+  page,
+}) => {
+  const dir = await openJournal(page);
+  await tag(page, '#datamigration').click();
+  await page.getByRole('dialog', { name: '#datamigration' }).getByRole('button', { name: 'Rename or merge…' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The rename is started for this tag: the new-name box is there, filled with the old name and focused.
+  const box = page.locator('#tag-new');
+  await expect(box).toHaveValue('datamigration');
+  await expect(box).toBeFocused();
+  await expect(page.locator('.tag-pending')).toContainText('Rename #datamigration to');
+  await box.fill('cutover');
+  await page.getByRole('button', { name: 'Show what changes' }).click();
+  const lines = page.getByRole('group', { name: 'What would change' });
+  await expect(lines).toContainText('4 notes would change'); // Journal, Plan, the task note and the topic that claims it
+  await expect(lines).toContainText('- [ ] Complete the workflow #datamigration');
+  await expect(lines).toContainText('- [ ] Complete the workflow #cutover');
+  for (const [p, t] of Object.entries(FILES)) expect(await readFile(page, dir, p), p).toBe(t); // the preview wrote nothing
+  await page.getByRole('button', { name: 'Change 4 notes' }).click();
+  await expect(page.locator('.tag-done')).toContainText('Renamed #datamigration to #cutover in 4 notes.');
+  expect(await readFile(page, dir, 'journal.md')).toBe(FILES['journal.md']!.replace('#datamigration', '#cutover'));
+  expect(await readFile(page, dir, 'loose.md')).toBe(FILES['loose.md']); // a note without the tag is not touched
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.tag-done')).toContainText('Undone.');
+  for (const [p, t] of Object.entries(FILES)) expect(await readFile(page, dir, p), p).toBe(t);
+});
+
+test('Esc on the started rename leaves the Tags screen with nothing written', async ({ page }) => {
+  const dir = await openJournal(page);
+  await tag(page, '#other').click();
+  await page.getByRole('dialog', { name: '#other' }).getByRole('button', { name: 'Rename or merge…' }).click();
+  await expect(page.locator('#tag-new')).toHaveValue('other');
+  await page.keyboard.press('Escape'); // the first closes the box's suggestions when they are showing
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#tag-new')).toHaveCount(0);
+  await quiet(page, 1200);
+  for (const [p, t] of Object.entries(FILES)) expect(await readFile(page, dir, p), p).toBe(t);
+});
