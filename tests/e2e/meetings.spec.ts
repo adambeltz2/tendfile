@@ -96,6 +96,33 @@ test.describe('Next meeting', () => {
     expect(await readFileOrEmpty(page, dir, `meetings/${NEXT} Daily PMO 2.md`)).toBe('');
   });
 
+  test('the name is chosen in the dialog: a dated title moves to the new day, it follows the date until typed over, and it is the title and the file name', async ({
+    page,
+  }) => {
+    const DEEP = 'projects/transformhj/meetings/daily pmo';
+    const first = `${DEEP}/2026.12.17 - Herff Jones Daily PMO.md`;
+    const dir = await openVault(page, {
+      [first]: `---\ntitle: "2026.12.17 - Herff Jones Daily PMO"\ntype: meeting\ndate: ${D1}\nproject: transformhj\n---\n## Agenda\n-\n`,
+    });
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, /^2026\.12\.17 - Herff Jones Daily PMO$/)).first().click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await page.getByRole('button', { name: 'Next meeting…' }).click();
+    const dlg = page.getByRole('dialog');
+    const day = (iso: string): string => iso.replace(/-/g, '.');
+    const offered = await dlg.locator('#nm-date').inputValue(); // a week after the one meeting there is
+    await expect(dlg.locator('#nm-name')).toHaveValue(`${day(offered)} - Herff Jones Daily PMO`);
+    await expect(dlg.locator('#nm-preview')).toContainText(`${DEEP}/${day(offered)} - Herff Jones Daily PMO.md`);
+    await dlg.locator('#nm-date').fill('2027-03-04');
+    await expect(dlg.locator('#nm-name')).toHaveValue('2027.03.04 - Herff Jones Daily PMO'); // follows the date
+    await dlg.locator('#nm-name').fill('2027.03.04 - Daily PMO (short)');
+    await dlg.locator('#nm-date').fill('2027-03-05');
+    await expect(dlg.locator('#nm-name')).toHaveValue('2027.03.04 - Daily PMO (short)'); // typed by hand: it stays
+    await dlg.getByRole('button', { name: 'Make the next meeting' }).click();
+    const path = `${DEEP}/2027.03.04 - Daily PMO (short).md`;
+    await expect.poll(() => readFileOrEmpty(page, dir, path)).toContain('title: 2027.03.04 - Daily PMO (short)');
+  });
+
   test('makes the next meeting, turns the carried line into a task note both meetings link to, and opens it', async ({ page }) => {
     const dir = await openMeeting(page, /^Leadership meeting 2$/);
     await page.getByRole('button', { name: 'Next meeting…' }).click();

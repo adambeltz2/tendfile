@@ -9,7 +9,9 @@ import {
   meetingTopics,
   meetingDate,
   meetingTemplate,
+  nextMeetingName,
   planNextMeeting,
+  startsWithDate,
   previewNextMeeting,
   seriesOf,
   topicDetail,
@@ -334,5 +336,48 @@ describe('making the next meeting', () => {
   it('refuses a missing date', async () => {
     const { store, index } = await setup(FILES);
     await expect(makeNextMeeting(store, index, OLD, { date: '', topics: [], actions: [] }, TODAY, T)).rejects.toThrow(/Pick a date/);
+  });
+});
+
+describe('the name of the next meeting in a series', () => {
+  it('moves a leading day in the title to the new day in the same style, and leaves other titles alone', () => {
+    expect(nextMeetingName('2026.12.17 - Herff Jones Daily PMO', '2026-12-28')).toBe('2026.12.28 - Herff Jones Daily PMO');
+    expect(nextMeetingName('2026-12-17 Standup', '2027-01-03')).toBe('2027-01-03 Standup');
+    expect(nextMeetingName('2026.1.7 Review', '2026-02-09')).toBe('2026.2.9 Review');
+    expect(nextMeetingName('Weekly sync', '2026-12-28')).toBe('Weekly sync');
+    expect(nextMeetingName('2026 plan', '2026-12-28')).toBe('2026 plan');
+    expect(startsWithDate('2026.12.17 - X')).toBe(true);
+    expect(startsWithDate('Weekly 2026-12-17')).toBe(false);
+  });
+
+  const DAILY = {
+    'pmo/2026-12-28 2026.12.17 - Herff Jones Daily PMO.md':
+      '---\ntitle: "2026.12.17 - Herff Jones Daily PMO"\ntype: meeting\ndate: 2026-12-28\n---\n## Agenda\n-\n',
+  };
+  const from = 'pmo/2026-12-28 2026.12.17 - Herff Jones Daily PMO.md';
+
+  it('a title that begins with a day gives a file named for that day once, not the day twice', async () => {
+    const { index } = await setup(DAILY);
+    const plan = planNextMeeting(index, from, TODAY);
+    const r = previewNextMeeting(index, plan, { date: '2026-12-29', topics: [], actions: [] }, TODAY, meetingTemplate(undefined));
+    expect(r.path).toBe('pmo/2026.12.29 - Herff Jones Daily PMO.md');
+    expect(r.content).toContain('title: 2026.12.29 - Herff Jones Daily PMO');
+  });
+
+  it('a name typed in the dialog is both the title and the file name, and what is written is what was previewed', async () => {
+    const { store, index } = await setup(DAILY);
+    const plan = planNextMeeting(index, from, TODAY);
+    const opts = { date: '2026-12-29', name: '2026.12.29 - Daily PMO (Dana out)', topics: [], actions: [] };
+    expect(previewNextMeeting(index, plan, opts, TODAY, meetingTemplate(undefined)).path).toBe('pmo/2026.12.29 - Daily PMO (Dana out).md');
+    const made = await makeNextMeeting(store, index, from, opts, TODAY, meetingTemplate(undefined));
+    expect(made.path).toBe('pmo/2026.12.29 - Daily PMO (Dana out).md');
+    expect(await store.read(made.path)).toContain('title: 2026.12.29 - Daily PMO (Dana out)');
+  });
+
+  it('a name without a day keeps the day in front of the file name, as before', async () => {
+    const { index } = await setup(FILES);
+    const plan = planNextMeeting(index, `meetings/${M2}.md`, TODAY);
+    const r = previewNextMeeting(index, plan, { date: '2026-12-07', name: 'Leadership offsite', topics: [], actions: [] }, TODAY, meetingTemplate(undefined));
+    expect(r.path).toBe('meetings/2026-12-07 Leadership offsite.md');
   });
 });

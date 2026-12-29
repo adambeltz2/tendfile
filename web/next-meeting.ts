@@ -1,5 +1,5 @@
 import { fmtDate } from '../src/dates';
-import { makeNextMeeting, meetingTemplate, planNextMeeting, previewNextMeeting, QUIET_DAYS, type NextMeetingPlan } from '../src/meetings';
+import { makeNextMeeting, meetingTemplate, nextMeetingName, planNextMeeting, previewNextMeeting, QUIET_DAYS, type NextMeetingPlan } from '../src/meetings';
 import { around, openNote } from './notes';
 import { setStatus } from './notes-state';
 import { errorMessage, render, state, today, writeFailure } from './store';
@@ -9,7 +9,17 @@ import { esc } from './util';
  * The Next meeting step, opened from a meeting note: pick the date, which topics go on the agenda and which open actions come
  * with it, see the file, then make it. Nothing is written until the button.
  */
-export type NextMeetingModal = { step: 'next-meeting'; from: string; date: string; topics: string[]; actions: string[]; error: string; busy?: boolean };
+export type NextMeetingModal = {
+  step: 'next-meeting';
+  from: string;
+  date: string;
+  topics: string[];
+  actions: string[];
+  name: string;
+  nameEdited?: boolean;
+  error: string;
+  busy?: boolean;
+};
 
 export function openNextMeeting(path: string): void {
   const idx = state.index;
@@ -22,6 +32,7 @@ export function openNextMeeting(path: string): void {
       date: plan.date,
       topics: plan.topics.filter((t) => t.checked).map((t) => t.path),
       actions: plan.actions.map((a) => a.key),
+      name: nextMeetingName(plan.title, plan.date),
       error: '',
     };
     render();
@@ -29,6 +40,8 @@ export function openNextMeeting(path: string): void {
     setStatus(errorMessage(e));
   }
 }
+
+const plan0 = (m: NextMeetingModal): NextMeetingPlan | undefined => planOf(m);
 
 function planOf(m: NextMeetingModal): NextMeetingPlan | undefined {
   try {
@@ -42,7 +55,7 @@ function planOf(m: NextMeetingModal): NextMeetingPlan | undefined {
 function previewHtml(m: NextMeetingModal, plan: NextMeetingPlan): string {
   const idx = state.index;
   if (!idx) return '';
-  const r = previewNextMeeting(idx, plan, { date: m.date, topics: m.topics, actions: m.actions }, today(), meetingTemplate(state.templates));
+  const r = previewNextMeeting(idx, plan, { date: m.date, topics: m.topics, actions: m.actions, name: m.name }, today(), meetingTemplate(state.templates));
   const taken = idx.files.has(r.path)
     ? `<div class="notice small" style="margin:0 0 6px">A note named <span class="mono">${esc(r.path)}</span> already exists, so " 2" will be added to the new one.</div>`
     : '';
@@ -86,6 +99,7 @@ export function body(m: NextMeetingModal): string {
   return (
     '<h2>Next meeting</h2><div class="tplgrid"><div>' +
     `<p class="muted small" style="margin:0 0 8px">After <b>${esc(plan.title)}</b>. It starts from your Meeting template, keeps the people and project, and links back to this meeting.</p>` +
+    `<div class="fld"><label for="nm-name">Name</label><input id="nm-name" class="inp" autocomplete="off" value="${esc(m.name)}"><span class="muted small">The title and the file name. It follows the date until you change it.</span></div>` +
     `<div class="fld"><label for="nm-date">Date</label><input id="nm-date" class="inp date" type="date" value="${esc(m.date)}"><span class="muted small">${plan.gapDays} days after this one, the way the last two were</span></div>` +
     `<div class="grp" style="margin-top:10px">Topics for the agenda</div>${topics}` +
     '<p class="muted small" style="margin:2px 0 8px">Ticked: topics on the last agenda that still have open actions, and topics nobody has discussed for more than two weeks.</p>' +
@@ -104,8 +118,18 @@ export function input(m: NextMeetingModal, t: HTMLInputElement): boolean {
   const topic = t.dataset.nmTopic;
   const action = t.dataset.nmAction;
   const flip = (list: string[], key: string): string[] => (t.checked ? [...new Set([...list, key])] : list.filter((x) => x !== key));
-  if (t.id === 'nm-date') m.date = t.value;
-  else if (topic !== undefined) m.topics = flip(m.topics, topic);
+  if (t.id === 'nm-name') {
+    m.name = t.value;
+    m.nameEdited = true;
+  } else if (t.id === 'nm-date') {
+    m.date = t.value;
+    // Until the name has been typed by hand it follows the date: a name that starts with a day moves to the new day.
+    if (!m.nameEdited && plan0(m)) {
+      m.name = nextMeetingName(plan0(m)?.title ?? m.name, m.date);
+      const box = document.getElementById('nm-name') as HTMLInputElement | null;
+      if (box) box.value = m.name;
+    }
+  } else if (topic !== undefined) m.topics = flip(m.topics, topic);
   else if (action !== undefined) m.actions = flip(m.actions, action);
   else return false;
   const plan = planOf(m);
@@ -123,7 +147,7 @@ export async function make(m: NextMeetingModal): Promise<void> {
   try {
     // The meeting being continued may be open for typing: save it first, and pick up its changed lines afterwards.
     const r = await around(() =>
-      makeNextMeeting(storage, index, m.from, { date: m.date, topics: m.topics, actions: m.actions }, today(), meetingTemplate(state.templates)),
+      makeNextMeeting(storage, index, m.from, { date: m.date, topics: m.topics, actions: m.actions, name: m.name }, today(), meetingTemplate(state.templates)),
     );
     state.modal = undefined;
     await openNote(r.path, r.cursor !== undefined ? { offset: r.cursor } : {});
