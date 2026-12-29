@@ -135,3 +135,32 @@ describe('the gathered context is kept until something changes', () => {
     expect(b.meetings[0]!.lines.map((l) => l.text)).toContain('Another point');
   });
 });
+
+describe('a topic spans projects: its open tasks are grouped by project', () => {
+  const T = 'topics/Data migration.md';
+  const files: Record<string, string> = {
+    [T]: '---\ntitle: Data migration\ntype: topic\ntags: [dm]\n---\nx\n',
+    'projects/b/index.md': '---\ntitle: Beta\ntype: project\nactive: true\nsortOrder: 2\n---\n',
+    'projects/a/index.md': '---\ntitle: Alpha\ntype: project\nactive: true\nsortOrder: 1\n---\n',
+    'projects/b/plan.md': '---\ntitle: Beta plan\ntype: note\nproject: Beta\n---\n- [ ] Beta task #dm due:2026-12-10\n',
+    'projects/a/plan.md':
+      '---\ntitle: Alpha plan\ntype: note\nproject: Alpha\n---\n- [ ] Alpha one #dm due:2026-12-12\n- [ ] Alpha two #dm due:2026-12-05\n- [ ] Alpha unrelated\n',
+    'loose.md': '- [ ] Loose task #dm\n- [ ] Plus task +Beta #dm\n',
+  };
+  it('puts each task under its project, in project order, soonest due first inside, and the tasks in no project last', async () => {
+    const index = await setup(files);
+    const c = topicContext(index, T, TODAY)!;
+    expect(c.byProject.map((g) => [g.project, g.tasks.map((t) => t.title)])).toEqual([
+      ['Alpha', ['Alpha two', 'Alpha one']],
+      ['Beta', ['Beta task', 'Plus task']],
+      ['', ['Loose task']],
+    ]);
+    expect(c.byProject.map((g) => g.path)).toEqual(['projects/a/index.md', 'projects/b/index.md', undefined]);
+    expect(c.actions).toHaveLength(5); // the list itself is unchanged: five tasks, each once
+  });
+  it('a vault without projects gives one group with no project, which the screen shows as a plain list', async () => {
+    const index = await setup({ [T]: files[T] as string, 'n.md': '- [ ] Only task #dm\n' });
+    const c = topicContext(index, T, TODAY)!;
+    expect(c.byProject).toEqual([{ project: '', tasks: expect.any(Array) }]);
+  });
+});

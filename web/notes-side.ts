@@ -279,14 +279,22 @@ function contextHtml(c: TopicContext | undefined): string {
         ? `<p class="small" style="margin:0 0 10px">Collects what links here. To collect tagged tasks and lines too, <button class="btn small" data-act="topic-claim" data-tag="${esc(slug)}">Claim #${esc(slug)}</button></p>`
         : '');
   h += `<h2>Open actions <span class="n">${c.actions.length}</span></h2>`;
-  h += c.actions.length
-    ? `<ul class="plain small">${c.actions
-        .map(
-          (t) =>
-            `<li><button class="link" data-open="${esc(t.path)}" data-line="${t.line}">${esc(t.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}${t.who.length ? ` <span class="muted">${esc(t.who.join(' '))}</span>` : ''}</li>`,
-        )
-        .join('')}</ul>`
-    : '<p class="muted small" style="margin:0">None. A task under a link to this topic, or tagged with its tag, shows here.</p>';
+  const row = (t: (typeof c.actions)[number]): string =>
+    `<li><button class="link" data-open="${esc(t.path)}" data-line="${t.line}">${esc(t.title)}</button>${t.due ? ` <span class="muted">${esc(fmtDate(t.due))}</span>` : ''}${t.who.length ? ` <span class="muted">${esc(t.who.join(' '))}</span>` : ''}</li>`;
+  if (!c.actions.length) h += '<p class="muted small" style="margin:0">None. A task under a link to this topic, or tagged with its tag, shows here.</p>';
+  else if (c.byProject.every((g) => !g.project)) h += `<ul class="plain small">${c.actions.map(row).join('')}</ul>`;
+  else {
+    // A topic spans projects: its tasks under the project each one belongs to, the ones in no project last.
+    for (const g of c.byProject)
+      h +=
+        `<div class="grp topic-proj" style="margin-top:10px">${
+          g.path
+            ? `<button class="link" data-open-project="${esc(g.path)}" title="Open the project">${esc(g.project)}</button>`
+            : g.project
+              ? esc(g.project)
+              : 'No project'
+        } <span class="n">${g.tasks.length}</span></div>` + `<ul class="plain small">${g.tasks.map(row).join('')}</ul>`;
+  }
   h += `<h2 style="margin-top:16px">Discussed in <span class="n">${c.meetings.length}</span></h2>`;
   h += c.meetings.length
     ? c.meetings

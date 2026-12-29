@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.128.0] - 2026-12-29
+
+### Changed
+- **A topic's open actions are grouped by project.** A topic cuts across projects, so on its Context tab the open actions now sit under the project each belongs to (in project order, soonest due first inside), with the tasks in no project last; the project's name opens its dashboard. A task in two projects shows under both. Where no task is in a project it stays one plain list. Nothing moves or is written. New `src/topic-projects.ts` and `byProject` on the topic context, with tests.
+
 ## [2.127.1] - 2026-12-29
 
 ### Changed

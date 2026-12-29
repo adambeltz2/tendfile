@@ -135,3 +135,24 @@ test('Vault health lists a tag used across meetings that no topic collects, and 
   expect(made).toContain('type: topic');
   await expect(page.locator('li.res', { hasText: '#vendor-x' })).toHaveCount(0); // it is collected now, so it is not a stray
 });
+
+test('a topic spans projects: its open actions are grouped under each project, tasks in no project last, and a task still opens', async ({ page }) => {
+  await openVault(page, {
+    'topics/Data migration.md': '---\ntitle: Data migration\ntype: topic\ntags: [dm]\n---\nAbout it.\n',
+    'projects/a/index.md': '---\ntitle: Alpha\ntype: project\nactive: true\nsortOrder: 1\n---\n',
+    'projects/b/index.md': '---\ntitle: Beta\ntype: project\nactive: true\nsortOrder: 2\n---\n',
+    'projects/a/plan.md': '---\ntitle: Alpha plan\ntype: note\nproject: Alpha\n---\n- [ ] Alpha task #dm\n',
+    'projects/b/plan.md': '---\ntitle: Beta plan\ntype: note\nproject: Beta\n---\n- [ ] Beta task #dm\n',
+    'loose.md': '- [ ] Loose task #dm\n',
+  });
+  await nav(page, 'Topics').click();
+  await page.locator('.topics-t [data-open]').first().click();
+  const heads = page.locator('.topic-proj');
+  await expect(heads).toHaveCount(3);
+  await expect(heads.nth(0)).toContainText('Alpha');
+  await expect(heads.nth(1)).toContainText('Beta');
+  await expect(heads.nth(2)).toContainText('No project');
+  await expect(page.getByRole('button', { name: 'Loose task' })).toBeVisible();
+  await page.getByRole('button', { name: 'Beta task' }).click();
+  await expect(page.locator('.cm-content')).toContainText('Beta task');
+});

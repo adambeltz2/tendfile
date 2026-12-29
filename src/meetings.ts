@@ -9,6 +9,7 @@ import { ExistsError, type VaultStorage } from './storage';
 import { makeTaskNote, type MadeTaskNote } from './tasklink';
 import { BUILT_IN, numberTitle, renderTemplate, templateExtras, type Rendered, type Template } from './templates';
 import { kindForPrompt } from './vocabulary';
+import { groupByProject, type ProjectGroup } from './topic-projects';
 
 /**
  * Meetings and topics, built from the files as they are.
@@ -327,6 +328,8 @@ export interface TopicContext {
   tags: string[];
   /** Open tasks about it, soonest due first. */
   actions: TaskItem[];
+  /** The same tasks under the project each belongs to (a topic spans projects), the ones in no project last. */
+  byProject: ProjectGroup[];
   /** The meetings that discussed it, newest first, with what was written under it. */
   meetings: TopicMention[];
   /** Other notes that link to it or carry its tag (not the meetings above). */
@@ -416,7 +419,7 @@ function buildTopicContext(index: VaultIndex, path: string, today: string): Topi
   };
   for (const b of index.backlinks(path)) add(b.from);
   if (tags.length) for (const n of index.notes.values()) if (n.tags.some((g) => tags.includes(g))) add(n.path);
-  return { topic: detail.topic, tags, actions: detail.actions, meetings, also };
+  return { topic: detail.topic, tags, actions: detail.actions, byProject: groupByProject(index, detail.actions), meetings, also };
 }
 
 export interface MeetingTopic {
