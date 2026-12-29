@@ -21,6 +21,23 @@ test.describe('rename', () => {
     return dir;
   }
 
+  test('a name that is taken says which note has it and offers the next free name, or opening that note', async ({ page }) => {
+    const dir = await openVault(page, { ...VAULT, 'notes/pricing-analysis.md': 'Already here.\n' });
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Pricing research')).click();
+    await noteMenu(page, /^Rename/);
+    await page.locator('#rn-name').fill('pricing-analysis');
+    await expect(page.locator('#rn-preview')).toContainText('notes/pricing-analysis.md');
+    await expect(page.getByRole('button', { name: 'Rename and update 2 links' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Use “pricing-analysis 2”' }).click();
+    await expect(page.locator('#rn-name')).toHaveValue('pricing-analysis 2');
+    await expect(page.getByRole('button', { name: /^Rename and update/ })).toBeVisible();
+    expect(await readFile(page, dir, 'notes/pricing-analysis.md')).toBe('Already here.\n'); // nothing was written
+    await page.locator('#rn-name').fill('pricing-analysis');
+    await page.getByRole('button', { name: 'Open the note that has this name' }).click();
+    await expect(page.locator('.cm-content')).toContainText('Already here.');
+  });
+
   test('previews every link, then renames the file and rewrites only those links', async ({ page }) => {
     const dir = await startRename(page);
     await page.locator('#rn-name').fill('pricing-analysis');

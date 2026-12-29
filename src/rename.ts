@@ -112,6 +112,26 @@ function collectEdits(index: VaultIndex, c: Collect): { edits: RenameEdit[]; war
   return { edits, warnings };
 }
 
+/**
+ * When the name typed is already taken by another file in the note's folder: that file, and the nearest free name made by adding a number
+ * ("Daily PMO 2"). undefined when the name is free (or is the note's own). The Rename screen offers both instead of only refusing.
+ */
+export function renameClash(index: VaultIndex, from: string, rawName: string): { existing: string; suggestion: string } | undefined {
+  const newName = cleanName(rawName);
+  if (!newName) return undefined;
+  const dir = dirname(from);
+  const pathOf = (name: string): string => `${dir ? `${dir}/` : ''}${name}.md`;
+  const taken = (name: string): string | undefined => {
+    const to = pathOf(name).toLowerCase();
+    return [...index.files].find((f) => f.toLowerCase() === to && f !== from);
+  };
+  const existing = taken(newName);
+  if (!existing) return undefined;
+  let n = 2;
+  while (taken(`${newName} ${n}`)) n++;
+  return { existing, suggestion: `${newName} ${n}` };
+}
+
 /** What renaming a note inside the app would change. Writes nothing. */
 export function planRename(index: VaultIndex, from: string, rawName: string): RenamePlan {
   const note = index.notes.get(from);
