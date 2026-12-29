@@ -14,6 +14,8 @@ export interface LinkRef {
   kind: 'wiki' | 'md';
   target: string;
   line: number; // 1-based
+  /** For `[[Note#Heading]]`, the text after the `#` as written. The target is only the note. */
+  heading?: string;
 }
 
 export interface EmbedRef {
@@ -146,7 +148,7 @@ export function extractWaiting(text: string): string | undefined {
 const TASK_LINE = /^(\s*)([-*+]|\d+[.)]) \[( |x|X)\](?: (.*))?$/;
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6}) +(.*?)(?: +#+)?\s*$/;
-const WIKI = /!?\[\[([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g;
+const WIKI = /!?\[\[([^\]|#]+?)(?:#([^\]|]*))?(?:\|[^\]]*)?\]\]/g;
 const MDLINK = new RegExp(String.raw`(!?)\[[^\]]*\]\((${ADDRESS}?)(?:#${ADDRESS_UNIT}*)?(?:\s+"[^"]*")?\)`, 'g');
 
 /** Web page and domain endings: `[site](example.com)` and `[page](about.html)` are addresses, not files in the vault. */
@@ -351,7 +353,7 @@ export function parseNote(path: string, rawText: string, meta: { mtime: number; 
       const target = (m[1] ?? '').trim();
       if (!target) continue;
       if (m[0].startsWith('!')) embeds.push({ target, line: lineNo });
-      else links.push({ kind: 'wiki', target, line: lineNo });
+      else links.push({ kind: 'wiki', target, line: lineNo, ...(m[2] !== undefined ? { heading: m[2] } : {}) });
     }
     for (const m of masked.matchAll(MDLINK)) {
       const target = decodeURI(m[2] ?? '');
