@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.131.0] - 2026-12-29
+
+### Added
+- **Vault health lists a heading link whose heading is gone.** `[[Plan#Risks]]` where Plan no longer has a "Risks" heading (it was renamed or removed) now shows under Broken links, with the closest heading when there is one (**Link to “Risk log”**), which edits only the heading in the link and keeps its alias. Links to a block (`#^id`) are left alone. The count in the ⋯ menu includes them. A wiki link now keeps its `#heading` as `heading` on the parsed link (the target is still only the note).
+
 ## [2.130.0] - 2026-12-29
 
 ### Added

@@ -64,6 +64,17 @@ function sections(): Section[] {
         fix + create + openBtn(u.from, u.line) + ignoreBtn(u.from),
       );
     }),
+    ...r.missingHeadings.map((u) => {
+      const name = idx.notes.get(u.note)?.name ?? u.note;
+      const fixTo = u.suggestion ? `${u.target.slice(0, u.target.indexOf('#') + 1)}${u.suggestion}` : '';
+      return item(
+        `[[${esc(u.target)}]]`,
+        `${esc(u.from)}:${u.line} · ${esc(name)} has no heading “${esc(u.heading)}”${u.suggestion ? ` · closest heading: ${esc(u.suggestion)}` : ' · no close heading'}`,
+        (fixTo
+          ? `<button class="btn small primary" data-fix-from="${esc(u.from)}" data-fix-line="${u.line}" data-fix-old="${esc(u.target)}" data-fix-to="${esc(fixTo)}">Link to “${esc(u.suggestion ?? '')}”</button>`
+          : '') + openBtn(u.from, u.line),
+      );
+    }),
     ...r.ambiguous.map((u) =>
       item(
         `[[${esc(u.target)}]]`,
@@ -83,7 +94,7 @@ function sections(): Section[] {
     {
       id: 'links',
       name: 'Broken links',
-      help: 'Links that point to nothing, or to more than one note. A fix edits only the link text.',
+      help: 'Links that point to nothing, to more than one note, or to a heading the note no longer has. A fix edits only the link text.',
       count: links.length,
       items: links.join(''),
     },

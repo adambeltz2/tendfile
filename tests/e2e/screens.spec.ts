@@ -236,6 +236,19 @@ test.describe('vault health', () => {
     await expect(page.locator('.empty')).toContainText('Nothing to fix');
   });
 
+  test('a heading link whose heading was renamed is listed with the closest heading, and the fix edits only that heading in the link', async ({ page }) => {
+    const text = 'Intro\nSee [[Plan#Risks|the risks]] now.\n';
+    const dir = await openVault(page, { 'a.md': text, 'Plan.md': '---\ntitle: Plan\ntype: note\n---\n# Plan\n## Risk log\nx\n' });
+    await nav(page, /^Vault health/).click();
+    await expect(page.locator('.res')).toHaveCount(1);
+    await expect(page.locator('.res')).toContainText('[[Plan#Risks]]');
+    await expect(page.locator('.res')).toContainText('Plan has no heading “Risks”');
+    await page.getByRole('button', { name: 'Link to “Risk log”' }).click();
+    await expect(page.locator('.diff .add')).toContainText('[[Plan#Risk log|the risks]]');
+    expect(await readFile(page, dir, 'a.md')).toBe(text.replace('Plan#Risks', 'Plan#Risk log'));
+    await expect(page.locator('.empty')).toContainText('Nothing to fix');
+  });
+
   test('a broken markdown link with a close match is fixed by editing only its address', async ({ page }) => {
     const text = 'Intro\nSee [the plan](../plans/pricing-reserach.md#goals) now.\n';
     const dir = await openVault(page, { 'notes/a.md': text, 'plans/pricing-research.md': 'x' });

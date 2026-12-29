@@ -2,12 +2,15 @@ import { setFrontmatterField } from './frontmatter';
 import type { ChangeResult } from './writeback';
 import type { VaultIndex } from './index';
 import { noteProjects } from './projects';
+import { headingLine, normHeading } from './heading-link';
 import type { Note } from './parse';
 import type { VaultStorage } from './storage';
 
 export interface HealthReport {
   unresolved: { from: string; line: number; target: string; kind: 'wiki' | 'md'; suggestion?: string; suggestionPath?: string }[];
   ambiguous: { from: string; line: number; target: string; kind: 'wiki' | 'md'; candidates: string[] }[];
+  /** A `[[Note#Heading]]` whose note exists but has no such heading (it was renamed or removed). `target` is the link text as written. */
+  missingHeadings: { from: string; line: number; target: string; note: string; heading: string; suggestion?: string }[];
   duplicates: { name: string; paths: string[] }[];
   orphans: string[];
   untyped: string[];
@@ -66,13 +69,49 @@ export function suggestNotePath(index: VaultIndex, target: string): string | und
   return best?.path;
 }
 
+/** Whether two headings have a word each that starts the same way for at least four letters. */
+function sharesStem(a: string, b: string): boolean {
+  const wb = b.split(' ');
+  return a.split(' ').some((x) => x.length >= 4 && wb.some((y) => y.length >= 4 && y.slice(0, 4) === x.slice(0, 4)));
+}
+
+/**
+ * The heading of a note closest to one a link names, when it is plainly the same heading changed a little: one contains the other
+ * ("Risks" and "Risk log" do not, "Risks" and "Risks and issues" do) or they differ by a few letters. undefined when nothing is close.
+ */
+export function suggestHeading(headings: { text: string }[], wanted: string): string | undefined {
+  const w = normHeading(wanted);
+  if (!w) return undefined;
+  const limit = Math.max(2, Math.floor(w.length * 0.3));
+  let best: { text: string; d: number } | undefined;
+  for (const h of headings) {
+    const t = normHeading(h.text);
+    if (!t) continue;
+    const contained = w.length >= 3 && (t.includes(w) || w.includes(t)) ? 0 : undefined;
+    // Failing that, a heading sharing the start of a word ("Risks" and "Risk log" share "risk") is a weaker match than a typo.
+    const stem = contained === undefined && sharesStem(w, t) ? limit : undefined;
+    const d = contained ?? stem ?? levenshtein(w, t, best ? Math.min(limit, best.d) : limit);
+    if (d <= limit && (!best || d < best.d)) best = { text: h.text, d };
+  }
+  return best ? best.text.replace(/\s+#+\s*$/, '').trim() : undefined;
+}
+
 /**
  * Findings only. Nothing here blocks work, and nothing is changed by running it.
  * Pass `suggestions: false` for a quick count, as the navigation badge does.
  */
 export function checkHealth(index: VaultIndex, opts: { suggestions?: boolean } = {}): HealthReport {
   const suggestions = opts.suggestions ?? true;
-  const r: HealthReport = { unresolved: [], ambiguous: [], duplicates: [], orphans: [], untyped: [], missingEmbeds: [], unusedAttachments: [] };
+  const r: HealthReport = {
+    unresolved: [],
+    ambiguous: [],
+    missingHeadings: [],
+    duplicates: [],
+    orphans: [],
+    untyped: [],
+    missingEmbeds: [],
+    unusedAttachments: [],
+  };
   const usedFiles = new Set<string>();
   const byName = new Map<string, string[]>();
 
@@ -95,8 +134,22 @@ export function checkHealth(index: VaultIndex, opts: { suggestions?: boolean } =
     let outgoing = 0;
     for (const l of n.links) {
       const res = index.resolveLink(n, l);
-      if (res.path) outgoing++;
-      else if (res.ambiguous) r.ambiguous.push({ from: n.path, line: l.line, target: l.target, kind: l.kind, candidates: res.ambiguous });
+      if (res.path) {
+        outgoing++;
+        const heading = l.heading?.trim() ?? '';
+        const dest = heading && !heading.startsWith('^') ? index.notes.get(res.path) : undefined; // `^id` names a block, not a heading
+        if (dest && headingLine(dest.headings, heading) === undefined) {
+          const suggestion = suggestions ? suggestHeading(dest.headings, heading) : undefined;
+          r.missingHeadings.push({
+            from: n.path,
+            line: l.line,
+            target: `${l.target}#${l.heading}`,
+            note: dest.path,
+            heading,
+            ...(suggestion ? { suggestion } : {}),
+          });
+        }
+      } else if (res.ambiguous) r.ambiguous.push({ from: n.path, line: l.line, target: l.target, kind: l.kind, candidates: res.ambiguous });
       else {
         // Spelling suggestions cost a comparison against every note, so only work them out when asked.
         const suggestionPath = suggestions ? suggestNotePath(index, l.target) : undefined;

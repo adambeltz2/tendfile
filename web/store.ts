@@ -357,7 +357,7 @@ export function getHealth(withSuggestions = false): HealthReport | undefined {
 
 export function healthCount(): number {
   const h = getHealth();
-  return h ? h.unresolved.length + h.ambiguous.length + h.duplicates.length + h.orphans.length + h.missingEmbeds.length : 0;
+  return h ? h.unresolved.length + h.ambiguous.length + h.missingHeadings.length + h.duplicates.length + h.orphans.length + h.missingEmbeds.length : 0;
 }
 
 /* ---------- capture ---------- */
