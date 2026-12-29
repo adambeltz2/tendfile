@@ -485,10 +485,32 @@ export interface NextMeetingPlan {
 
 export interface NextMeetingOptions {
   date: string;
+  /** The name of the new meeting: its title, and its file name. Empty means the suggested one. */
+  name?: string;
   /** Paths of the topic notes to put on the agenda. */
   topics: string[];
   /** Keys of the open actions to carry over. */
   actions: string[];
+}
+
+const LEADING_DATE = /^(\d{4})([-./])(\d{1,2})\2(\d{1,2})(?!\d)/;
+
+/** A name that starts with a day (`2026.12.17 - Daily PMO`, `2026-12-17 Standup`), so its file needs no date put in front. */
+export const startsWithDate = (name: string): boolean => LEADING_DATE.test(name.trim());
+
+/**
+ * The name offered for the next meeting of a series: the series' title, and when that title begins with a day, that day swapped for the new
+ * one in the same style (`2026.12.17 - Daily PMO` on 2026-12-28 becomes `2026.12.28 - Daily PMO`). Only a suggestion: the dialog lets you type another.
+ */
+export function nextMeetingName(title: string, date: string): string {
+  const m = LEADING_DATE.exec(title.trim());
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m || !d) return title;
+  const sep = m[2] as string;
+  const pad = (m[3] as string).length === 2 && (m[4] as string).length === 2;
+  const month = pad ? (d[2] as string) : String(Number(d[2]));
+  const day = pad ? (d[3] as string) : String(Number(d[3]));
+  return `${d[1]}${sep}${month}${sep}${day}${title.trim().slice(m[0].length)}`;
 }
 
 /** What Next meeting offers for a meeting note. Writes nothing. */
@@ -600,12 +622,18 @@ export function composeNextMeeting(
   linkFor: (a: NextAction) => string,
 ): Rendered {
   const values: Record<string, string> = {};
+  const name = (opts.name ?? '').trim() || nextMeetingName(plan.title, opts.date || today);
   for (const p of template.prompts) {
     const kind = kindForPrompt(p.id);
-    values[p.id] = p.id === 'title' ? plan.title : kind === 'people' ? plan.people : kind === 'projects' ? plan.project : p.default;
+    values[p.id] = p.id === 'title' ? name : kind === 'people' ? plan.people : kind === 'projects' ? plan.project : p.default;
   }
   // A series reuses one title, so the next meeting's file always carries its date, whatever the template's own file name says.
-  const dated = /\{\{date\}\}/.test(template.filename) ? template : { ...template, filename: `{{date}} ${template.filename}` };
+  // A name that already starts with its day is the file name as it stands: the date is not put in front of it a second time.
+  const dated = startsWithDate(name)
+    ? { ...template, filename: '{{title}}' }
+    : /\{\{date\}\}/.test(template.filename)
+      ? template
+      : { ...template, filename: `{{date}} ${template.filename}` };
   const r = renderTemplate(dated, { ...templateExtras(index), ...values }, opts.date || today);
   const from = index.notes.get(plan.from) as Note;
   // The next meeting sits beside the one before it (a series kept in projects/x/meetings/daily pmo/ stays there), not wherever the

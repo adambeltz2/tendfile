@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.126.0] - 2026-12-29
+
+### Changed
+- **Next meeting asks for the name.** The dialog has a Name field, which is the new meeting's title and its file name, so a series needs no rename afterwards. It starts as the series title, and when that title begins with a day (`2026.12.17 - Herff Jones Daily PMO`) the day is moved to the new date in the same style. It follows the date until you type over it. A name that starts with a day is the file name as it stands, instead of getting the date put in front a second time (which made `2026-12-28 2026.12.17 - Herff Jones Daily PMO`). `nextMeetingName` and `startsWithDate` in `src/meetings.ts`, with tests.
+
 ## [2.125.1] - 2026-12-29
 
 ### Fixed
