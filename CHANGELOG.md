@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.133.0] - 2026-12-29
+
+### Added
+- **Snippets fill in the date and time.** `{{date}}`, `{{date+7d}}`, `{{time}}`, `{{weekday}}`, `{{week}}`, `{{month}}`, `{{year}}`, `{{day}}` and `{{datelong}}` in a snippet are worked out when it is inserted, instead of being blanks to type over; any other `{{name}}` is still a blank. New `fillDateVariables` in `src/templates.ts`.
+
 ## [2.132.0] - 2026-12-29
 
 ### Changed
