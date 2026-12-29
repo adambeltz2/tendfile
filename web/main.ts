@@ -1,3 +1,4 @@
+import { BOOKMARK_ICON, pinMenuHtml } from './pin-menu';
 import { installUpdateCheck } from './update-check';
 import { fsaSupported, FsaStorage } from '../src/fsa-storage';
 import { loadScreen, screens } from './lazy-screens';
@@ -167,6 +168,7 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
 ];
 /** The header's ⋯ menu (more screens, the cheat sheet, folder actions, the color theme) is open. */
 let hdrMenuOpen = false;
+let pinMenuOpen = false;
 
 /** Back from a note opened from another screen: that screen again, as it was left (its view, filters, search and scroll). */
 async function backFromNote(): Promise<void> {
@@ -348,6 +350,11 @@ function shell(): string {
   h += '<button class="btn" data-act="palette-open" title="Open a note, add a task, or run an action (Ctrl/Cmd+P)" aria-label="Go to">Go to…</button>';
   h += `<button class="btn icon-btn" data-nav="search" aria-label="Search" title="Search notes and tasks (Ctrl/Cmd+K)" aria-current="${isCurrent('search')}">${SEARCH_ICON}</button>`;
   h += `<button class="btn icon-btn" data-nav="calendar" aria-label="Calendar" title="Calendar" aria-current="${isCurrent('calendar')}">${CALENDAR_ICON}</button>`;
+  // The bookmark list is for a wide screen; on a phone the same notes are on Home's Pinned card.
+  h +=
+    `<span class="hdr-wide"><span class="pin-menu-wrap"><button class="btn icon-btn" data-act="pin-menu" aria-haspopup="menu" aria-expanded="${pinMenuOpen}" aria-label="Pinned" title="Pinned notes and saved searches">${BOOKMARK_ICON}</button>` +
+    (pinMenuOpen ? pinMenuHtml() : '') +
+    '</span></span>';
   h += '<button class="btn primary" data-act="new">+ New</button>';
   const inMore = NAV_MORE.some((n) => isCurrent(n.id)) || state.screen === 'guide';
   const badge = (n: number): string =>
@@ -566,6 +573,12 @@ app.addEventListener('click', (e) => {
     if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
     if (state.modal && (await newmenu.click(target))) return;
 
+    // The bookmark menu closes on a click outside it and after choosing from it. This comes before the handlers below, which return early.
+    if (pinMenuOpen && (!target.closest('.pin-menu-wrap') || target.closest('[role="menuitem"]'))) {
+      pinMenuOpen = false;
+      requestRender();
+    }
+
     const who = target.closest<HTMLElement>('[data-person]')?.dataset.person;
     if (who && state.screen !== 'people')
       return openPersonPage(who, currentNoteAsFrom(Number(target.closest<HTMLElement>('[data-from-line]')?.dataset.fromLine) || undefined));
@@ -630,6 +643,9 @@ app.addEventListener('click', (e) => {
         return newmenu.openNew();
       case 'hdr-menu':
         hdrMenuOpen = !hdrMenuOpen;
+        return requestRender();
+      case 'pin-menu':
+        pinMenuOpen = !pinMenuOpen;
         return requestRender();
       case 'more-toggle':
         moreOpen = !moreOpen;
@@ -897,8 +913,9 @@ document.addEventListener(
 
 // The header More menu closes on Escape. This is on the document because redrawing the header drops the focus.
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && hdrMenuOpen) {
+  if (e.key === 'Escape' && (hdrMenuOpen || pinMenuOpen)) {
     hdrMenuOpen = false;
+    pinMenuOpen = false;
     requestRender();
   }
 });

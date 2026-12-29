@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.134.0] - 2026-12-29
+
+### Added
+- **A bookmark list in the header.** A bookmark icon beside Search and Calendar (wide screens) opens every pinned note, then the searches pinned to Home, from any screen; one click opens or runs it. It closes on Escape, a click elsewhere, or after choosing, and never shows together with the ⋯ menu. With nothing pinned it says how to pin. Nothing is stored for it: it reads the notes' `pinned: true` lines and the saved-search list.
+
 ## [2.133.0] - 2026-12-29
 
 ### Added
