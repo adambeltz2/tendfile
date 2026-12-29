@@ -273,6 +273,19 @@ function expand(s: string, values: Record<string, string>, today: string): strin
   });
 }
 
+/**
+ * The date and time variables of a text worked out (`{{date}}`, `{{date+7d}}`, `{{time}}`, `{{weekday}}`, `{{month}}`, `{{year}}`, `{{day}}`,
+ * `{{week}}`, `{{datelong}}`), and every other `{{name}}` left exactly as it is. Used by snippets, where the other names are blanks to type over.
+ */
+export function fillDateVariables(s: string, today: string, now: Date = new Date()): string {
+  return s.replace(VAR, (m, name: string, plus?: string) => {
+    if (name === 'date') return plus ? addDays(today, Number(plus)) : today;
+    if (name === 'time') return clock(now);
+    const parts = dateParts(today);
+    return Object.hasOwn(parts, name) ? (parts[name] as string) : m;
+  });
+}
+
 /** The prompt default, with date variables already worked out. */
 export function promptDefault(p: TemplatePrompt, today: string): string {
   return expand(p.default, {}, today);

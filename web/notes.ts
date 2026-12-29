@@ -591,7 +591,7 @@ const suggest = {
       command: s.command,
       title: s.title,
       detail: s.body.split('\n')[0]?.slice(0, 60) ?? '',
-      template: toTemplate(s.body),
+      template: toTemplate(s.body, today()),
     }));
   },
 };

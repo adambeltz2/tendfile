@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 const FILES = {
   'snippets/standup.md': '---\ntitle: Standup\ntype: snippet\n---\n\n- Yesterday: {{what}}\n- Today: {{what}}\n- Blocked: {{who}}\n',
   'anywhere/header.md': '---\ntitle: SQL header\ntype: snippet\n---\n-- Owner: Dana\n-- Table: ${HOME}\n',
+  'snippets/log.md': '---\ntitle: Log line\ntype: snippet\n---\n## {{date}} {{weekday}} at {{time}} {{what}}\n',
   'draft.md': 'Draft',
   'plain.md': '---\ntitle: Standup ideas\ntype: note\n---\nnot a snippet\n',
 };
@@ -75,6 +76,19 @@ test.describe('snippets', () => {
     await page.keyboard.press('Enter');
     await expect.poll(() => readFileOrEmpty(page, dir, 'draft.md'), { timeout: 5000 }).toBe('Draft\n-- Owner: Dana\n-- Table: ${HOME}');
     expect(await readFileOrEmpty(page, dir, 'anywhere/header.md')).toBe(FILES['anywhere/header.md']);
+  });
+
+  test('{{date}}, {{weekday}} and {{time}} are filled in at the insert, and only the other names are blanks', async ({ page }) => {
+    const dir = await openDraft(page);
+    await page.keyboard.type('/log-line');
+    await expect(options(page)).toHaveCount(1);
+    await listReady(page);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('shipped it'); // the one blank is selected: type over it
+    await expect
+      .poll(() => readFileOrEmpty(page, dir, 'draft.md'), { timeout: 5000 })
+      .toMatch(/^Draft\n## \d{4}-\d{2}-\d{2} (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) at \d{2}:\d{2} shipped it$/);
+    expect(await readFileOrEmpty(page, dir, 'snippets/log.md')).toBe(FILES['snippets/log.md']);
   });
 
   test('snippet notes are ordinary notes: they are in the list, and typed, so not in the Inbox', async ({ page }) => {
