@@ -570,6 +570,8 @@ function openDateMenu(view: EditorView, chip: HTMLElement, today: () => string):
 /** What the editor can offer while typing. The screen supplies it from the vault. */
 export interface Suggester {
   links(): LinkTarget[];
+  /** The headings of the note a `[[name#` link points to (the open note when the name is empty). */
+  headings?(name: string): string[];
   names(kind: SuggestKind): string[];
   /** Asked for by typing `/tasknote` at the end of a checkbox line: make that line its own task note. */
   makeTask?(line: number): void;
@@ -666,6 +668,16 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
     })();
 
     if (!(fmEnd > 0 && line.number <= fmEnd)) {
+      // [[Note#: offer the headings of that note (or of this one for [[#), and finish the link when one is chosen.
+      const head = /\[\[([^\]|#\n]*)#([^\]|\n]*)$/.exec(before);
+      if (head && s.headings) {
+        const typed = head[2] ?? '';
+        return {
+          from: ctx.pos - typed.length,
+          options: s.headings(head[1] ?? '').map((t, i) => ({ label: t, apply: applyLink(t), type: 'text', boost: 99 - Math.min(i, 198) })), // in the order they stand in the note
+          validFor: /^[^\]|]*$/,
+        };
+      }
       const link = /\[\[([^\]|#\n]*)$/.exec(before);
       if (link) {
         const typed = link[1] ?? '';
@@ -845,6 +857,9 @@ export interface LinkPreview {
   text?: string;
   more?: boolean;
   matches?: string[];
+  /** The heading the link names, when it names one (and `headingMissing` when the note has no such heading, so its opening is shown instead). */
+  heading?: string;
+  headingMissing?: boolean;
 }
 
 /** Hovering a `[[link]]` or `[text](note.md)` shows the first lines of the note it points to (after a short pause), or says it is not made yet. */
@@ -867,7 +882,7 @@ function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Exte
           dom.className = 'cm-link-preview';
           const title = document.createElement('div');
           title.className = 'cm-lp-title';
-          title.textContent = p.title;
+          title.textContent = p.heading ? `${p.title} › ${p.heading}` : p.title;
           dom.appendChild(title);
           if (p.kind === 'found') {
             if (p.path) {
@@ -876,9 +891,15 @@ function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Exte
               where.textContent = p.path;
               dom.appendChild(where);
             }
+            if (p.headingMissing) {
+              const gone = document.createElement('div');
+              gone.className = 'cm-lp-note';
+              gone.textContent = `There is no heading “${p.heading}” in this note. Click the link to open the note.`;
+              dom.appendChild(gone);
+            }
             const body = document.createElement('div');
             body.className = p.text ? 'cm-lp-text' : 'cm-lp-note';
-            body.textContent = p.text ? p.text + (p.more ? '\n…' : '') : 'This note is empty.';
+            body.textContent = p.text ? p.text + (p.more ? '\n…' : '') : p.heading && !p.headingMissing ? 'Nothing under this heading.' : 'This note is empty.';
             dom.appendChild(body);
           } else {
             const note = document.createElement('div');

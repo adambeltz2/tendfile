@@ -5,8 +5,10 @@ export { trimUrl };
 
 export interface LinkAt {
   kind: 'wiki' | 'md' | 'url';
-  /** A note name or path, or for `url` the whole web address. */
+  /** A note name or path, or for `url` the whole web address. Empty for a link to a heading of the same note (`[[#Heading]]`). */
   target: string;
+  /** The heading after the `#`, when the link names one. */
+  heading?: string;
 }
 
 /** A web address pasted or typed in the text, without the punctuation that follows it in a sentence. */
@@ -17,17 +19,22 @@ export function linkAt(line: string, col: number): LinkAt | undefined {
   for (const m of line.matchAll(/\[\[([^\]]+)\]\]/g)) {
     const from = m.index ?? 0;
     if (col > from && col < from + m[0].length) {
-      const target = (m[1] ?? '').split('|')[0]!.split('#')[0]!.trim();
-      return target ? { kind: 'wiki', target } : undefined;
+      const [name = '', ...rest] = (m[1] ?? '').split('|')[0]!.split('#');
+      const target = name.trim();
+      const heading = rest.join('#').trim();
+      if (!target && !heading) return undefined;
+      return heading ? { kind: 'wiki', target, heading } : { kind: 'wiki', target };
     }
   }
   for (const m of line.matchAll(new RegExp(String.raw`(?<!!)\[[^\]]*\]\((${ADDRESS})\)`, 'g'))) {
     const from = m.index ?? 0;
     if (col > from && col < from + m[0].length) {
-      const t = decodeURI((m[1] ?? '').split('#')[0]!);
+      const [path = '', ...frag] = (m[1] ?? '').split('#');
+      const t = decodeURI(path);
       if (/^https?:\/\//i.test(m[1] ?? '')) return { kind: 'url', target: m[1] as string };
       if (!t || /^[a-z][a-z0-9+.-]*:/i.test(t)) return undefined; // empty, or some other kind of address
-      return { kind: 'md', target: t };
+      const heading = decodeURI(frag.join('#')).trim();
+      return heading ? { kind: 'md', target: t, heading } : { kind: 'md', target: t };
     }
   }
   // A web address on its own, or in <angle brackets>.

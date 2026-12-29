@@ -35,7 +35,7 @@ describe('a link address with parentheses in it', () => {
   });
 
   it('does not change how ordinary links, titles and images read', () => {
-    expect(linkAt('[a](b.md#top)', 3)).toEqual({ kind: 'md', target: 'b.md' });
+    expect(linkAt('[a](b.md#top)', 3)).toEqual({ kind: 'md', target: 'b.md', heading: 'top' });
     expect(plainInline('[a](b.md) and (c) and [d](e.md "title")')).toBe('a and (c) and d');
     expect(outline('# Read [here](https://x.org/a(b)) now\n').map((h) => h.title)).toEqual(['Read here now']);
   });
