@@ -173,3 +173,4 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 - `[FEATURE]` Fold all / Unfold all headings (a command in ⋯ More and Go to…), and fold levels (fold everything below ##). Affected: `web/heading-fold.ts`, `web/menu.ts`, `web/palette.ts`.
 - `[DEBT]` Heading fold memory (`plainfile.folds`, by note path) is lost when a note is renamed or moved, and is not shared between devices. Affected: `web/notes.ts`.
 - `[FEATURE]` Vault health does not check that the heading in `[[Note#Heading]]` still exists in the note (a renamed heading leaves a link that opens the note at the top). Affected: `src/health.ts`, `src/heading-link.ts`.
+- `[FEATURE]` Snippets: built-in blanks such as `{{date}}` and `{{cursor}}` (today, where to leave the cursor), and a blank used twice filled in once (needs the editor to allow several cursors, which would change Ctrl-click). Affected: `src/snippets.ts`, `web/editor.ts`.

@@ -3,7 +3,15 @@ import { BARE_URL, linkAt, trimUrl, type LinkAt } from '../src/linknote';
 import { ADDRESS } from '../src/link-syntax';
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import { parseDueWord } from '../src/quickline';
-import { acceptCompletion, autocompletion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete';
+import {
+  acceptCompletion,
+  autocompletion,
+  snippet,
+  type Completion,
+  type CompletionContext,
+  type CompletionResult,
+  type CompletionSource,
+} from '@codemirror/autocomplete';
 import { markdown } from '@codemirror/lang-markdown';
 import { Compartment, EditorSelection, EditorState, Facet, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
 import { renumberList } from '../src/listnumber';
@@ -573,6 +581,8 @@ export interface Suggester {
   /** The headings of the note a `[[name#` link points to (the open note when the name is empty). */
   headings?(name: string): string[];
   names(kind: SuggestKind): string[];
+  /** The notes with `type: snippet`, for the `/` menu: typing `/name` puts the snippet's text at the cursor. */
+  snippets?(): { command: string; title: string; detail: string; template: string }[];
   /** Asked for by typing `/tasknote` at the end of a checkbox line: make that line its own task note. */
   makeTask?(line: number): void;
 }
@@ -610,12 +620,22 @@ function dueOptions(today: string): { label: string; detail: string; apply: stri
 }
 
 /** The `/` commands: typed at the start of a line, they put a block in the note. */
-function slashOptions(): { label: string; detail: string; apply: (view: EditorView, c: unknown, from: number, to: number) => void; type: string }[] {
+function slashOptions(s: Suggester): Completion[] {
+  const snippets: Completion[] = (s.snippets?.() ?? []).map((sn) => ({
+    label: `/${sn.command}`,
+    detail: sn.detail,
+    type: 'text',
+    section: { name: 'Snippets', rank: 0 },
+    // One edit, so Undo takes it back whole; the blanks are fields to Tab through.
+    apply: (view, c, from, to) => snippet(sn.template)(view, c, from, to),
+  }));
   return [
+    ...snippets,
     {
       label: '/table',
       detail: 'Insert a table',
       type: 'keyword',
+      ...(snippets.length ? { section: { name: 'Commands', rank: 1 } } : {}),
       apply: (view, _c, from, to) => openTablePicker(view, from, to), // asks how big, then makes the table
     },
   ];
@@ -687,8 +707,8 @@ function suggestSource(s: Suggester, today: () => string): CompletionSource {
           validFor: /^[^\]|#]*$/,
         };
       }
-      const slash = /^\s*(\/[A-Za-z]*)$/.exec(before);
-      if (slash) return { from: ctx.pos - (slash[1] ?? '').length, options: slashOptions(), validFor: /^\/[A-Za-z]*$/ };
+      const slash = /^\s*(\/[\p{L}\p{N}-]*)$/u.exec(before);
+      if (slash) return { from: ctx.pos - (slash[1] ?? '').length, options: slashOptions(s), validFor: /^\/[\p{L}\p{N}-]*$/u };
       const taskSlash = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+\S.*?\s(\/[A-Za-z]*)$/.exec(before);
       if (taskSlash) return { from: ctx.pos - (taskSlash[1] ?? '').length, options: taskSlashOptions(s), validFor: /^\/[A-Za-z]*$/ };
       const due = /(?:^|[\s(])#?due:([A-Za-z0-9+-]*)$/i.exec(before);
