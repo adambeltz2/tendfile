@@ -1,4 +1,5 @@
 import { addDays } from '../src/query';
+import { groupBacklinks } from '../src/backlink-groups';
 import { isProjectNote, listProjects, noteProjects, projectContents } from '../src/projects';
 import { isMeetingNote, isTopicNote, meetingDate, meetingTopics, previousMeeting, seriesOf, topicContext, type TopicContext } from '../src/meetings';
 import { normalizePriority, PRIORITY_LETTERS } from '../src/priority';
@@ -226,9 +227,18 @@ function tabsHtml(links: number, context?: number): string {
 }
 
 function linksHtml(idx: NonNullable<typeof state.index>, back: { from: string; line: number }[]): string {
-  let h = back.length
-    ? `<ul class="plain backlinks">${back.map((b) => backlinkItem(idx, b)).join('')}</ul>`
-    : '<p class="muted small" style="margin:0">No other note links here.</p>';
+  // Under what each linking note is (meetings, tasks, topics…) when there is more than one kind; a single kind stays one plain list.
+  const groups = groupBacklinks(idx, back);
+  let h = !back.length
+    ? '<p class="muted small" style="margin:0">No other note links here.</p>'
+    : groups.length < 2
+      ? `<ul class="plain backlinks">${back.map((b) => backlinkItem(idx, b)).join('')}</ul>`
+      : groups
+          .map(
+            (g, i) =>
+              `<h2 class="bl-group"${i ? ' style="margin-top:12px"' : ''}>${esc(g.label)} <span class="n">${g.items.length}</span></h2><ul class="plain backlinks">${g.items.map((b) => backlinkItem(idx, b)).join('')}</ul>`,
+          )
+          .join('');
   const me = notes.path ? idx.notes.get(notes.path) : undefined;
   if (me && isMeetingNote(me)) h += meetingTopicsHtml(me.path);
   if (me) h += mentionsHtml(idx, me);

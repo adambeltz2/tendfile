@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.132.0] - 2026-12-29
+
+### Changed
+- **The Links tab groups "linked from" by what each note is.** The notes that link to the open note now sit under Meetings, Journal, Tasks, Projects, Topics, People and Notes (untended notes last), each with a count, instead of one long list. The group is read from the note's `type`, never its folder, so moving a note changes nothing. When all the linking notes are of one kind the list stays plain. New `src/backlink-groups.ts`.
+
 ## [2.131.0] - 2026-12-29
 
 ### Added
