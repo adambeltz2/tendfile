@@ -1,5 +1,5 @@
 import { dirname } from '../src/index';
-import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameKind, type RenamePlan, type RenameResult } from '../src/rename';
+import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameClash, renameKind, type RenamePlan, type RenameResult } from '../src/rename';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
 import { flush, notes, openNote } from './notes';
@@ -87,7 +87,17 @@ function previewHtml(): string {
   let h = '';
   if (rn.error) h += `<div class="notice err">${esc(rn.error)}</div>`;
   const plan = currentPlan();
-  if (typeof plan === 'string') return `${h}<p class="meta" style="margin-top:14px">${esc(plan)}</p>`;
+  if (typeof plan === 'string') {
+    // The name is taken by another file: say which, and offer the way on instead of a dead end.
+    const clash = state.index && rn.path ? renameClash(state.index, rn.path, rn.name) : undefined;
+    if (clash)
+      return (
+        `${h}<div class="notice err small" style="margin-top:14px">A note with this name is already in this folder: <span class="mono">${esc(clash.existing)}</span>. Nothing will be renamed over it.</div>` +
+        `<div class="row-gap"><button class="btn primary" data-rn-use="${esc(clash.suggestion)}">Use “${esc(clash.suggestion)}”</button>` +
+        `<button class="btn" data-open="${esc(clash.existing)}">Open the note that has this name</button></div>`
+      );
+    return `${h}<p class="meta" style="margin-top:14px">${esc(plan)}</p>`;
+  }
   const n = plan.edits.filter((e) => !rn.excluded.has(e.id)).length;
   return `${h}${planHtml(plan, true)}<div class="row-gap"><button class="btn primary" data-act="rn-go">Rename and update ${n} link${n === 1 ? '' : 's'}</button></div>`;
 }
@@ -204,6 +214,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
     render();
     return true;
   }
+  const use = target.closest<HTMLElement>('[data-rn-use]')?.dataset.rnUse;
+  if (use !== undefined) {
+    rn.name = use;
+    rn.error = '';
+    render();
+    return true;
+  }
   if (target.closest('[data-act="rn-go"]')) {
     await go();
     return true;
@@ -220,7 +237,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
     return true;
   }
   const open = target.closest<HTMLElement>('[data-open]')?.dataset.open;
-  if (open && rn.result) {
+  if (open && (rn.result || (rn.mode === 'in' && rn.path))) {
     rn.result = undefined;
     await openNote(open);
     return true;

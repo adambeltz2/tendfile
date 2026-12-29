@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.125.1] - 2026-12-29
+
+### Fixed
+- **Rename with a name that is already taken.** The Rename screen showed only a grey line ("… already exists") and no buttons, which looked like a broken screen. It now says which note has the name and offers **Use “name 2”** (the nearest free name) and **Open the note that has this name**. Nothing is ever renamed over an existing note. New `renameClash` in `src/rename.ts`, with tests.
+
 ## [2.125.0] - 2026-12-29
 
 ### Added

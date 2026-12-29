@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { listVersions, snapshot } from '../src/history';
-import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameKind } from '../src/rename';
+import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameClash, renameKind } from '../src/rename';
 import { ConflictError } from '../src/storage';
 import { StaleError } from '../src/writeback';
 
@@ -51,6 +51,19 @@ describe('planRename', () => {
     expect(() => planRename(index, 'people/dana.md', '  ')).toThrow('Type a new name');
     expect(() => planRename(index, 'people/dana.md', 'dana')).toThrow('current name');
     expect(() => planRename(index, 'projects/a/pricing-research.md', 'kickoff')).toThrow('already exists');
+  });
+
+  it('says which file has a taken name, and the nearest free name, ignoring case and counting up past taken numbers', async () => {
+    const { index } = await setup({
+      'm/2026-12-28 Daily.md': 'a',
+      'm/2026.12.17 Daily.md': 'b',
+      'm/2026.12.17 Daily 2.md': 'c',
+      'other/2026.12.17 Daily.md': 'in another folder',
+    });
+    expect(renameClash(index, 'm/2026-12-28 Daily.md', '2026.12.17 daily')).toEqual({ existing: 'm/2026.12.17 Daily.md', suggestion: '2026.12.17 daily 3' });
+    expect(renameClash(index, 'm/2026-12-28 Daily.md', 'Free name')).toBeUndefined();
+    expect(renameClash(index, 'm/2026-12-28 Daily.md', '2026-12-28 Daily')).toBeUndefined(); // its own name is not a clash
+    expect(renameClash(index, 'm/2026-12-28 Daily.md', '  ')).toBeUndefined();
   });
 
   it('uses the folder path in updated links when another note already has the new name', async () => {
