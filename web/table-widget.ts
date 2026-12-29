@@ -1,7 +1,8 @@
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { closestEl } from './util';
 import { copyText } from './clip';
-import { toSqlValues, toTsv } from '../src/table-export';
+import { toCsv, toSqlValues, toTsv } from '../src/table-export';
+import { downloadText } from './export';
 import { EditorState, Facet, StateField, type Range } from '@codemirror/state';
 import type { LinkAt } from '../src/linknote';
 import { cellHtml } from '../src/render';
@@ -184,6 +185,21 @@ class TableWidget extends WidgetType {
     };
     copyBtn('Copy', 'Copy this table as text for a spreadsheet', toTsv);
     copyBtn('Copy as SQL', 'Copy this table as a SQL VALUES list', toSqlValues);
+    const dl = document.createElement('button');
+    dl.type = 'button';
+    dl.className = 'tcopy-btn';
+    dl.textContent = 'Download CSV';
+    dl.title = 'Download this table as a CSV file';
+    dl.setAttribute('aria-label', 'Download this table as a CSV file');
+    dl.addEventListener('mousedown', (e) => e.preventDefault());
+    dl.addEventListener('click', () => {
+      const block = findTables(docLines(view.state)).find((x) => x.start === ctl.t.start);
+      let m = block && parseTable(block);
+      if (!m) return;
+      if (ctl.active) m = setCell(m, ctl.active.r, ctl.active.c, ctl.active.ta.value);
+      downloadText('table.csv', toCsv(m));
+    });
+    out.appendChild(dl);
     wrap.append(tb, scroll, addRow, below, out);
     scroll.appendChild(table);
 

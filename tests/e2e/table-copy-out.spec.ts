@@ -49,3 +49,16 @@ test.describe('copy a table out', () => {
     expect(await clip(page)).toContain('845\tMDM_SalesOfficeImport');
   });
 });
+
+test('Download CSV hands the browser a CSV file of the table, and writes nothing to the folder', async ({ page }) => {
+  const dir = await open(page);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download this table as a CSV file' }).click()]);
+  expect(file.suggestedFilename()).toBe('table.csv');
+  const chunks: Buffer[] = [];
+  for await (const c of (await file.createReadStream()) as AsyncIterable<Buffer>) chunks.push(Buffer.from(c));
+  const text = Buffer.concat(chunks)
+    .toString('utf8')
+    .replace(/^\ufeff/, '');
+  expect(text).toBe("TemplateID,Template Name\r\n84,MDM_SalesOfficeImport\r\n62,O'Brien\r\n,plain\r\n");
+  expect(await readFile(page, dir, 'n.md')).toBe(NOTE);
+});

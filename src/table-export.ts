@@ -1,3 +1,4 @@
+import { csvCell } from './tasks-csv';
 import type { TableModel } from './tables';
 
 /**
@@ -43,4 +44,10 @@ export function toSqlValues(m: TableModel): string {
   const names = m.head.cells.map(plainCell).join(', ');
   if (!m.rows.length) return `-- ${names}`;
   return `-- ${names}\nVALUES\n${m.rows.map((r) => `  (${r.cells.map(sqlValue).join(', ')})`).join(',\n')}`;
+}
+
+/** The table as CSV text for a file: comma separated, header first, CRLF line ends, a byte order mark so Excel reads accents. Marks are taken off the cells and a cell that would run as a formula is kept as text. */
+export function toCsv(m: TableModel): string {
+  const line = (cells: string[]): string => cells.map((c) => csvCell(plainCell(c))).join(',');
+  return '\ufeff' + [m.head.cells, ...m.rows.map((r) => r.cells)].map(line).join('\r\n') + '\r\n';
 }

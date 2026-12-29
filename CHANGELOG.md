@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.122.0] - 2026-12-29
+
+### Added
+- **Download CSV under every table.** Beside Copy and Copy as SQL: a `table.csv` with the header first, CRLF line ends and a byte order mark so Excel reads accents; marks are taken off the cells and a cell that starts like a formula is kept as text. Nothing is written to the note or the folder. `toCsv` in `src/table-export.ts`.
+
 ## [2.121.0] - 2026-12-28
 
 ### Added
