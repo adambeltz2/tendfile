@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.128.1] - 2026-12-29
+
+### Fixed
+- **A click follows a link only when it lands on the link.** Clicking anywhere in a row whose line ended with a link (the empty space to its right, or the padding to its left) opened that link, so you could not click behind it to see the raw `[[…]]`. The click now has to fall on the link text; the empty space places the caret on the line instead, which shows the raw link. Clicking the link itself, including its first and last letters, still opens the note.
+
 ## [2.128.0] - 2026-12-29
 
 ### Changed
