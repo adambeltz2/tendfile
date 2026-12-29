@@ -17,6 +17,7 @@ import { hooks as treeHooks, treeHtml } from './folder-tree';
 import { pinnedNotes as pinned } from '../src/pins';
 import { localDateOf } from '../src/dates';
 import { openPersonCard } from './person-card';
+import { openTagCard } from './tag-card';
 import { changedToday } from '../src/home';
 import { saveImage, mimeFor } from '../src/attachments';
 import { dirname, joinPath } from '../src/index';
@@ -465,6 +466,7 @@ export async function loadNote(path: string, at: At = {}): Promise<'ok' | 'error
       previewLink,
       folds: foldMemory(path),
       onMention: openPersonCard,
+      onTag: openTagCard,
       frontmatterOpen: at.foldProperties ? notes.fmOpen.has(path) : !notes.fmClosed.has(path),
       onFrontmatter: (open) => {
         if (at.foldProperties) {

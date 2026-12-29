@@ -18,6 +18,7 @@ import * as notesClick from './notes-click';
 import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown } from './folder-tree';
 import * as palette from './palette';
 import { cardActions } from './person-card';
+import { tagActions } from './tag-card';
 import { currentNoteAsFrom, openPersonPage } from './person-nav';
 import * as projectScreen from './project';
 import { installDiagnostics } from './diagnostics';
@@ -541,6 +542,12 @@ app.addEventListener('focusout', (e) => {
 // The card on an @name sits outside the app's own click handling, so the app tells it what its buttons do.
 cardActions.person = (key, line) => void openPersonPage(key, currentNoteAsFrom(line));
 cardActions.note = (path) => void notes.openNote(path);
+tagActions.tasks = (tag) => {
+  void (async () => {
+    await go('tasks'); // saves the note, leaves the editor, and opens the list; then the same list narrowed to the tag
+    projectScreen.openTasks('all', undefined, undefined, [tag]);
+  })();
+};
 cardActions.search = (q) => {
   searchState.q = q;
   void go('search');

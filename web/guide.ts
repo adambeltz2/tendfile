@@ -196,6 +196,7 @@ const SHORTCUTS: [string, string][] = [
     'When the journal before it has open tasks, they are shown exactly as they are and you choose: Move them to the new journal, Copy them (the earlier one stays as it is), or start without them',
   ],
   ['Point at a [[link]]', 'Shows the first lines of the note it links to (or says it does not exist yet). Clicking still opens it'],
+  ['Click a #tag', 'A card shows how many open tasks and notes carry it, and opens the Tasks screen filtered to it, the topic that claims it, or a search'],
   ['Ctrl/Cmd + S', 'Save the open note now (it also saves by itself)'],
   ['Ctrl/Cmd + B / I', 'Bold or italic the selection (press again to take it off); with nothing selected, type between the marks'],
   ['Ctrl/Cmd + V on an image', 'Paste a screenshot into the open note: it is saved in _attachments and shown inline'],
