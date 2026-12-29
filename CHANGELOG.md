@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.126.1] - 2026-12-29
+
+### Changed
+- **Daily journal template.** A new journal now has the sections Priorities, Tasks, Notes and End of day, in that order, with the cursor under Priorities (it used to start with Tasks and an empty checkbox). Tasks added to the journal still go under Tasks. Journals you already have are not touched, and a Daily journal template of your own in `.plainfile/templates/` still wins.
+
 ## [2.126.0] - 2026-12-29
 
 ### Changed
