@@ -555,6 +555,12 @@ tagActions.tasks = (tag) => {
     projectScreen.openTasks('all', undefined, undefined, [tag]);
   })();
 };
+tagActions.rename = (tag) => {
+  void (async () => {
+    await go('tags'); // saves the note and leaves the editor; the rename then starts on the Tags screen
+    screens.tags?.startRename(tag);
+  })();
+};
 cardActions.search = (q) => {
   searchState.q = q;
   void go('search');

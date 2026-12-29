@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.137.0] - 2026-12-29
+
+### Added
+- **Rename or merge a tag from its card.** The card that opens when you click a `#tag` in a note has a **Rename or merge…** button. It opens the Tags screen with that rename already started: type the new name (an existing tag merges them), see every line that would change, press Change, and Undo puts every byte back. The same guarded path as the Tags screen; nothing new is written by the card itself.
+
 ## [2.136.1] - 2026-12-29
 
 ### Changed

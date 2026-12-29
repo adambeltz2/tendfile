@@ -149,6 +149,16 @@ export function html(): string {
   );
 }
 
+/** From a `#tag` card in a note: start renaming (or merging) that tag, as if its Rename button here had been pressed. The lines that would change are shown before anything is written. */
+export function startRename(tag: string): void {
+  tagsState.pending = { change: { kind: 'rename', from: [tag], to: tag }, stage: 'name', edits: [], error: '' };
+  tagsState.done = undefined;
+  render();
+  const box = document.getElementById('tag-new') as HTMLInputElement | null;
+  box?.focus();
+  box?.select();
+}
+
 export function openList(): void {
   tagsState.pending = undefined;
 }
