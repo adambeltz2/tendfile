@@ -155,12 +155,12 @@ const NAV: { id: ScreenId; label: string }[] = [
   { id: 'inbox', label: 'Inbox' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'projects', label: 'Projects' },
+  { id: 'topics', label: 'Topics' },
   { id: 'notes', label: 'Notes' },
 ];
-/** Everything else is under the ⋯ menu (and Calendar has its own icon), so the header stays at four places. */
+/** Everything else is under the ⋯ menu (and Calendar has its own icon), so the header stays short. (On a phone the header tabs become the bottom bar, where Topics stays under More.) */
 const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'people', label: 'People' },
-  { id: 'topics', label: 'Topics' },
   { id: 'tags', label: 'Tags' },
   { id: 'explore', label: 'Explore connections' },
   { id: 'health', label: 'Vault health' },

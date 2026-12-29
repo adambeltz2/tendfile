@@ -34,14 +34,21 @@ test('the header shows the small mark without the name, and clicking it goes Hom
 });
 
 test.describe('the header on a wide screen', () => {
-  test('shows five places, the Search and Calendar icons, and everything else under the ⋯ menu', async ({ page }) => {
+  test('shows six places, the Search and Calendar icons, and everything else under the ⋯ menu', async ({ page }) => {
     await openVault(page, { 'a.md': '# A\n' }, true, 'home');
     const nav = page.locator('.nav');
-    for (const t of ['Home', 'Inbox', 'Tasks', 'Projects', 'Notes']) await expect(nav.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
-    await expect(nav.getByRole('button')).toHaveCount(5);
+    for (const t of ['Home', 'Inbox', 'Tasks', 'Projects', 'Topics', 'Notes'])
+      await expect(nav.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
+    await expect(nav.getByRole('button')).toHaveCount(6);
     await expect(nav.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0); // it is the Tasks tab's first view now
     for (const t of ['Calendar', 'Search', 'People']) await expect(nav.getByRole('button', { name: t, exact: true })).toHaveCount(0);
     await expect(page.locator('header.bar').getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+    await nav.getByRole('button', { name: 'Topics' }).click(); // a place of its own, no longer under ⋯
+    await expect(nav.getByRole('button', { name: 'Topics' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('.title')).toHaveText('Topics');
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.locator('.hdr-menu').getByRole('menuitem', { name: /^Topics/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await page.locator('header.bar').getByRole('button', { name: 'Calendar' }).click(); // the icon
     await expect(page.locator('header.bar').getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.cal-bar')).toBeVisible();
