@@ -22,10 +22,11 @@ export function inlineTaskLine(parsed: Pick<QuickLine, 'text' | 'title'>, today:
 }
 
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-const STUB = /^\s*[-*+]\s+\[ \]\s*$/;
+/** An empty list line a template leaves for you to fill in: an empty checkbox, or an empty bullet. */
+const STUB = /^\s*[-*+](?:\s+\[ \])?\s*$/;
 
 /**
- * Add a line to a note's text. It goes at the end of the "Tasks" section if the note has a heading called Tasks (an empty checkbox
+ * Add a line to a note's text. It goes at the end of the "Tasks" section if the note has a heading called Tasks (an empty checkbox or bullet
  * left there by a template is filled in), and otherwise at the end of the note. The note's line endings are kept, and every other
  * line is untouched.
  */

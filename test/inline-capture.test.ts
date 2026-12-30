@@ -45,6 +45,13 @@ describe('insertTaskLine', () => {
     expect(r.line).toBe(2);
   });
 
+  it("fills in an empty bullet left under Tasks (the journal template's), but never a bullet with text, or an empty one in another section", () => {
+    expect(insertTaskLine('## Tasks\n- \n\n## Notes\n- \n', L).content).toBe('## Tasks\n' + L + '\n\n## Notes\n- \n');
+    expect(insertTaskLine('## Tasks\n-\n', L).content).toBe('## Tasks\n' + L + '\n');
+    expect(insertTaskLine('## Tasks\n- keep me\n', L).content).toBe('## Tasks\n- keep me\n' + L + '\n');
+    expect(insertTaskLine('## Tasks\n- [ ] one\n\n## Notes\n- \n', L).content).toBe('## Tasks\n- [ ] one\n' + L + '\n\n## Notes\n- \n');
+  });
+
   it('a Tasks heading inside a code fence or the front matter does not count', () => {
     const text = '---\nnote: "## Tasks"\n---\n```\n## Tasks\n```\nbody\n';
     expect(insertTaskLine(text, L).content).toBe(text + '\n' + L + '\n');
