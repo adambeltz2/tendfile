@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.139.0] - 2026-12-30
+
+### Added
+- **Tags in the Properties panel.** A note's Properties now has a **tags** row like people and projects: a chip for each tag (click to search it, × to remove it) and an **Add a tag** box with type-ahead from the tags that already exist. Before, tags showed only as read-only chips, and only if the note already had a `tags:` line, so a note like a snippet had no way to add one. It writes only the `tags:` line.
+
 ## [2.138.0] - 2026-12-30
 
 ### Changed

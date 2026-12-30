@@ -108,6 +108,13 @@ export async function click(target: HTMLElement): Promise<boolean> {
       refreshSide();
       return true;
     }
+    case 'tag-remove': {
+      const h = notes.handle;
+      if (!h || !notes.path) return true;
+      h.applyText(removeFrontmatterListItem(h.getText(), 'tags', (act.dataset.name ?? '').replace(/^#/, '')));
+      refreshSide();
+      return true;
+    }
     case 'project-remove': {
       const h = notes.handle;
       if (!h || !notes.path) return true;
