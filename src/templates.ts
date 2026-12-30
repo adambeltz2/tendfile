@@ -183,7 +183,7 @@ export const BUILT_IN: Template[] = [
     filename: '{{date}}',
     prompts: [],
     fm: 'title: {{date}}\ntype: journal\ndate: {{date}}',
-    body: '\n## Priorities\n{{cursor}}\n\n## Tasks\n\n## Notes\n\n## End of day\n',
+    body: '\n## Priorities\n- {{cursor}}\n\n## Tasks\n- \n\n## Notes\n- \n\n## End of day\n- \n',
     source: 'built-in',
     reuse: true,
   },

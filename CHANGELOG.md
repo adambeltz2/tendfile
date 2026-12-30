@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.138.0] - 2026-12-30
+
+### Changed
+- **The Daily journal template has a bullet under each section.** A new day is `## Priorities`, `## Tasks`, `## Notes` and `## End of day`, each followed by an empty `- ` bullet, with the cursor in the first. Journal days already written are not touched. The first task added to a day fills in the empty bullet under Tasks (as it already did for an empty checkbox), so no empty bullet is left above it.
+
 ## [2.137.1] - 2026-12-30
 
 ### Fixed

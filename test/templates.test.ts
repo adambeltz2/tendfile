@@ -31,8 +31,10 @@ describe('the Daily journal template', () => {
   it('has Priorities, Tasks, Notes and End of day, in that order, with the cursor under Priorities', () => {
     const r = renderTemplate(byName('Daily journal'), {}, TODAY);
     expect(r.path).toBe('journal/2026-11-21.md');
-    expect(r.content).toBe('---\ntitle: 2026-11-21\ntype: journal\ndate: 2026-11-21\n---\n\n## Priorities\n\n\n## Tasks\n\n## Notes\n\n## End of day\n');
-    expect(r.cursor).toBe(r.content.indexOf('## Priorities\n') + '## Priorities\n'.length);
+    expect(r.content).toBe(
+      '---\ntitle: 2026-11-21\ntype: journal\ndate: 2026-11-21\n---\n\n## Priorities\n- \n\n## Tasks\n- \n\n## Notes\n- \n\n## End of day\n- \n',
+    );
+    expect(r.cursor).toBe(r.content.indexOf('## Priorities\n') + '## Priorities\n- '.length); // in the first bullet, ready to type
   });
   it('a task added to the journal lands under its Tasks heading, not under Priorities', () => {
     const r = renderTemplate(byName('Daily journal'), {}, TODAY);
@@ -40,6 +42,14 @@ describe('the Daily journal template', () => {
     expect(added).toContain('## Tasks\n- [ ] Call Dana\n');
     expect(added.indexOf('## Priorities')).toBeLessThan(added.indexOf('Call Dana'));
     expect(added.indexOf('Call Dana')).toBeLessThan(added.indexOf('## Notes'));
+  });
+  it('the empty bullet under Tasks is filled in by the first task, not left empty above it, and the other sections are untouched', () => {
+    const r = renderTemplate(byName('Daily journal'), {}, TODAY);
+    const added = insertTaskLine(r.content, '- [ ] Call Dana');
+    expect(added.before).toBe('- ');
+    expect(added.content).toBe(r.content.replace('## Tasks\n- \n', '## Tasks\n- [ ] Call Dana\n'));
+    const second = insertTaskLine(added.content, '- [ ] Email Sam');
+    expect(second.content).toContain('## Tasks\n- [ ] Call Dana\n- [ ] Email Sam\n\n## Notes\n- \n');
   });
 });
 
