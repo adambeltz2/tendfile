@@ -997,6 +997,22 @@ export function addPerson(): void {
   document.getElementById('prop-person')?.focus();
 }
 
+/** Add the tag typed in the Properties panel to the `tags:` list, without the `#`, and with dashes for spaces (a tag has no spaces). */
+export function addTag(): void {
+  const h = notes.handle;
+  const input = document.getElementById('prop-tag') as HTMLInputElement | null;
+  if (!h || !notes.path || !input) return;
+  const name = input.value
+    .trim()
+    .replace(/^#+/, '')
+    .replace(/[,\s]+$/, '')
+    .replace(/\s+/g, '-');
+  if (!name) return;
+  h.applyText(addFrontmatterListItem(h.getText(), 'tags', name));
+  refreshSide();
+  document.getElementById('prop-tag')?.focus();
+}
+
 export function addProject(): void {
   const h = notes.handle;
   const input = document.getElementById('prop-project') as HTMLInputElement | null;

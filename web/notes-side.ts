@@ -127,7 +127,7 @@ function propsHtml(): string {
   }
   if (isMeetingNote(n)) rows.push(...meetingRows(n));
   for (const [k, v] of Object.entries(fm)) {
-    if (k === 'status' || k === 'due' || k === 'priority' || k === 'project' || k === 'people') continue;
+    if (k === 'status' || k === 'due' || k === 'priority' || k === 'project' || k === 'people' || k === 'tags') continue;
     if (isMeetingNote(n) && (k === 'series' || k === 'previous')) continue; // they have their own rows above
     const val = Array.isArray(v) ? v.map((x) => `<span class="chip mono">${esc(String(x))}</span>`).join(' ') : esc(String(v));
     rows.push(`<dt>${esc(k)}</dt><dd>${val}</dd>`);
@@ -165,6 +165,18 @@ function propsHtml(): string {
       .join(
         '',
       )}<form data-proj-add class="projadd"><input id="prop-project" class="inp" type="text" autocomplete="off" data-suggest="projects" placeholder="${mine.length ? '+ Another project' : '+ Add to a project'}" aria-label="Add to a project"><button class="btn small" type="submit">Add</button></form></dd>`,
+  );
+  // Tags: the `tags:` list, with a chip to search each one, a × to take it out, and a box to add one (existing tags are offered as you type).
+  const tagList = listOf(fm.tags);
+  rows.push(
+    `<dt>tags</dt><dd class="projrow">${tagList
+      .map((raw) => {
+        const t = raw.replace(/^#/, '');
+        return `<span class="chip projchip"><button class="plain-btn pname" data-search-q="tag:${esc(t)}" title="Search the notes tagged #${esc(t)}">#${esc(t)}</button><button class="plain-btn x" data-act="tag-remove" data-name="${esc(raw)}" aria-label="Remove #${esc(t)}">×</button></span>`;
+      })
+      .join(
+        '',
+      )}<form data-tag-add class="projadd"><input id="prop-tag" class="inp" type="text" autocomplete="off" data-suggest="tags" data-suggest-one data-suggest-sep="" placeholder="${tagList.length ? '+ Another tag' : '+ Add a tag'}" aria-label="Add a tag"><button class="btn small" type="submit">Add</button></form></dd>`,
   );
   out += rows.length ? `<dl class="props">${rows.join('')}</dl>` : '<p class="muted small" style="margin:0 0 6px">No properties yet.</p>';
   const add: string[] = [];
