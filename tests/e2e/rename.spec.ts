@@ -57,6 +57,30 @@ test.describe('rename', () => {
     await expect(page.locator('.ed-head .path')).toHaveText('notes/pricing-analysis.md');
   });
 
+  test('a note nothing links to skips the link step: no link text, no alias question, a plain Rename that writes only the rename', async ({ page }) => {
+    const dir = await openVault(page, { ...VAULT, 'loner.md': '---\ntitle: Loner\n---\nNobody links here.\n' });
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'Loner')).click();
+    await noteMenu(page, /^Rename/);
+    await page.locator('#rn-name').fill('lone-wolf');
+    await expect(page.getByRole('button', { name: 'Rename', exact: true })).toBeVisible();
+    await expect(page.locator('#rn-alias')).toHaveCount(0);
+    await expect(page.locator('#rn-preview')).not.toContainText('link');
+    await expect(page.locator('#rn-preview')).not.toContainText('aliases');
+    await page.getByRole('button', { name: 'Rename', exact: true }).click();
+    await expect(page.locator('.notice.ok')).toContainText('Renamed to lone-wolf.md');
+    await expect(page.locator('.notice.ok')).not.toContainText('link');
+    expect(await listFiles(page, dir)).toEqual(['a.md', 'b.md', 'lone-wolf.md', 'notes/pricing-research.md', 'people/dana.md']);
+    expect(await readFile(page, dir, 'lone-wolf.md')).toBe('---\ntitle: Loner\n---\nNobody links here.\n'); // byte for byte, no aliases line added
+  });
+
+  test('a note something links to still shows the link step and the alias question', async ({ page }) => {
+    await startRename(page);
+    await page.locator('#rn-name').fill('pricing-analysis');
+    await expect(page.locator('#rn-alias')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rename and update 2 links' })).toBeVisible();
+  });
+
   test('an unchecked link is left alone, and the alias keeps it working', async ({ page }) => {
     const dir = await startRename(page);
     await page.locator('#rn-name').fill('pricing-analysis');

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.137.1] - 2026-12-30
+
+### Fixed
+- **Renaming a note nothing links to no longer asks about links.** The Rename screen showed "0 links will update", an alias question and "Rename and update 0 links" even when no note linked to the one being renamed. With no links, the link step is skipped: just the name and a **Rename** button, and the note's file is not touched beyond the rename (no `aliases:` line is added, which kept an old name alive for links that do not exist). A note with links is unchanged.
+
 ## [2.137.0] - 2026-12-29
 
 ### Added
