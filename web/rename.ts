@@ -47,9 +47,19 @@ function diffLines(before: string, after: string): string {
   );
 }
 
+/** Whether the rename has links to update. With none, the link step and the alias question are skipped: there is nothing for either to protect. */
+const hasLinks = (plan: RenamePlan): boolean => plan.edits.length > 0;
+
 function planHtml(plan: RenamePlan, boxes: boolean): string {
   const chosen = plan.edits.filter((e) => !rn.excluded.has(e.id));
   const files = new Set(chosen.map((e) => e.path));
+  if (!hasLinks(plan)) {
+    let none = '';
+    if (plan.nameClash)
+      none += `<div class="notice small">Another note already has this name, so updated links include the folder: <span class="mono">${esc(plan.to.replace(/\.md$/i, ''))}</span>.</div>`;
+    for (const w of plan.warnings) none += `<div class="notice small">${esc(w)}</div>`;
+    return none;
+  }
   let h = `<p class="meta" style="margin:14px 0 0">${chosen.length} link${chosen.length === 1 ? '' : 's'} in ${files.size} file${files.size === 1 ? '' : 's'} will update · only the link text changes</p>`;
   for (const e of plan.edits) {
     const body = `<span class="mono small">${esc(e.path)} · line ${e.line}</span>${diffLines(e.before, e.after)}`;
@@ -57,7 +67,6 @@ function planHtml(plan: RenamePlan, boxes: boolean): string {
       ? `<div class="fcard"><label class="check"><input type="checkbox" data-include="${esc(e.id)}"${rn.excluded.has(e.id) ? '' : ' checked'}><span style="min-width:0;flex:1">${body}</span></label></div>`
       : `<div class="fcard">${body}</div>`;
   }
-  if (!plan.edits.length) h += '<p class="muted small">No other notes link to this one by name.</p>';
   if (rn.alias && plan.oldName.toLowerCase() !== plan.newName.toLowerCase()) {
     h += `<div class="fcard"><span class="mono small">${esc(plan.to)} · frontmatter</span><div class="diff plain-box"><div class="add"><span class="sg">+</span><span>aliases: [${esc(plan.oldName)}]</span></div></div></div>`;
   }
@@ -71,11 +80,18 @@ function planHtml(plan: RenamePlan, boxes: boolean): string {
   return h;
 }
 
+/** The note being renamed has no links pointing at it, so there is no link step to show. */
+function nothingLinks(): boolean {
+  const plan = currentPlan();
+  if (typeof plan !== 'string') return !hasLinks(plan);
+  return !!state.index && !!rn.path && state.index.backlinks(rn.path).length === 0;
+}
+
 function previewHtml(): string {
   if (rn.result) {
     const r = rn.result;
     const moved = renameKind(r.from, r.to) === 'moved';
-    let h = `<div class="notice ok"><b>${moved ? 'Moved' : 'Renamed'} to ${esc(r.to)}</b><br>${r.changes.length} link${r.changes.length === 1 ? '' : 's'} updated${rn.alias && !moved ? ', old name kept as an alias' : ''}. To undo, ${moved ? 'move' : 'rename'} it back.</div>`;
+    let h = `<div class="notice ok"><b>${moved ? 'Moved' : 'Renamed'} to ${esc(r.to)}</b><br>${r.changes.length ? `${r.changes.length} link${r.changes.length === 1 ? '' : 's'} updated${rn.alias && !moved ? ', old name kept as an alias' : ''}. ` : ''}To undo, ${moved ? 'move' : 'rename'} it back.</div>`;
     h += '<div class="diff"><div class="cap">What changed on disk</div>';
     h += `<div class="del"><span class="sg">−</span><span>${esc(r.from)}</span></div><div class="add"><span class="sg">+</span><span>${esc(r.to)}</span></div>`;
     for (const c of r.changes) {
@@ -99,7 +115,7 @@ function previewHtml(): string {
     return `${h}<p class="meta" style="margin-top:14px">${esc(plan)}</p>`;
   }
   const n = plan.edits.filter((e) => !rn.excluded.has(e.id)).length;
-  return `${h}${planHtml(plan, true)}<div class="row-gap"><button class="btn primary" data-act="rn-go">Rename and update ${n} link${n === 1 ? '' : 's'}</button></div>`;
+  return `${h}${planHtml(plan, true)}<div class="row-gap"><button class="btn primary" data-act="rn-go">${hasLinks(plan) ? `Rename and update ${n} link${n === 1 ? '' : 's'}` : 'Rename'}</button></div>`;
 }
 
 function outsideHtml(): string {
@@ -155,7 +171,9 @@ export function html(): string {
       h +=
         `<div class="fld" style="max-width:26rem"><label for="rn-name">New name</label><div style="display:flex;gap:6px;align-items:center"><input id="rn-name" class="inp" autocomplete="off" spellcheck="true" value="${esc(rn.name)}"${rn.result ? ' disabled' : ''}><span class="mono muted">.md</span></div>` +
         `<span class="muted small mono">${esc(dirname(rn.path) ? `${dirname(rn.path)}/` : '')}</span></div>` +
-        `<label class="check"><input type="checkbox" id="rn-alias"${rn.alias ? ' checked' : ''}${rn.result ? ' disabled' : ''}> Keep the old name as an alias, so old links still resolve</label>` +
+        (nothingLinks()
+          ? ''
+          : `<label class="check"><input type="checkbox" id="rn-alias"${rn.alias ? ' checked' : ''}${rn.result ? ' disabled' : ''}> Keep the old name as an alias, so old links still resolve</label>`) +
         `<div id="rn-preview">${previewHtml()}</div>`;
     }
   } else h += `<div id="rn-out">${outsideHtml()}</div>`;
@@ -176,7 +194,8 @@ async function go(): Promise<void> {
   try {
     const include = new Set(plan.edits.filter((e) => !rn.excluded.has(e.id)).map((e) => e.id));
     const wasOpen = notes.path === plan.from;
-    rn.result = await applyRename(storage, index, plan, { include, keepAlias: rn.alias });
+    // With no links to update there is no alias to keep either: the note's file is not touched beyond the rename.
+    rn.result = await applyRename(storage, index, plan, { include, keepAlias: rn.alias && hasLinks(plan) });
     openedRenamed(rn.result.from, rn.result.to);
     if (wasOpen) {
       notes.handle?.destroy();
@@ -196,7 +215,7 @@ async function fixOutside(from: string): Promise<void> {
   if (!storage || !index || !pair) return;
   try {
     const plan = planOutsideRename(index, pair.from, pair.to);
-    rn.result = await applyOutsideRename(storage, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: rn.alias });
+    rn.result = await applyOutsideRename(storage, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: rn.alias && hasLinks(plan) });
     openedRenamed(rn.result.from, rn.result.to);
     state.renames = state.renames.filter((r) => r.from !== from);
   } catch (e) {
