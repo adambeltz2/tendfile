@@ -4,7 +4,7 @@ import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { parseNote } from '../src/parse';
 import { StaleError } from '../src/writeback';
-import { applyTagChange, checkTagChange, likeness, lookAlikes, normTag, planTagChange, retagText, tagRows } from '../src/tag-manager';
+import { applyTagChange, checkTagChange, likeness, lookAlikes, nestedTags, normTag, planTagChange, retagText, tagRows } from '../src/tag-manager';
 
 const set = (...t: string[]): ReadonlySet<string> => new Set(t);
 
@@ -173,5 +173,66 @@ describe('lookAlikes', () => {
       ['tasks', 'task'],
     ]);
     expect(likeness('Launch-Plan'.toLowerCase())).toBe('launchplan');
+  });
+});
+
+describe('renaming the tags under a tag', () => {
+  const files = {
+    'a.md': '---\ntitle: A\ntags: [work, work/q1, Work/Q1/plan]\n---\nbody #work/q1 and #worker and #work\n',
+    'b.md': 'text #work/q2 #other/work\n',
+    'c.md': '#unrelated\n',
+  };
+  const setup = async () => {
+    const storage = new MemoryStorage({ ...files });
+    const index = new VaultIndex(storage);
+    await index.scan();
+    return { storage, index };
+  };
+
+  it('nestedTags lists the tags under the ones named, not the ones named, and not look-alike prefixes', async () => {
+    const { index } = await setup();
+    expect(nestedTags(index, ['work'])).toEqual(['work/q1', 'work/q1/plan', 'work/q2']);
+    expect(nestedTags(index, ['#Work/'.replace('/', '')])).toEqual(['work/q1', 'work/q1/plan', 'work/q2']);
+    expect(nestedTags(index, ['work/q1'])).toEqual(['work/q1/plan']);
+    expect(nestedTags(index, ['nothing'])).toEqual([]);
+  });
+
+  it('without the option only the named tag changes', async () => {
+    const { storage, index } = await setup();
+    const edits = await planTagChange(storage, index, { kind: 'rename', from: ['work'], to: 'job' });
+    expect(edits.find((e) => e.path === 'a.md')!.after).toBe('---\ntitle: A\ntags: [job, work/q1, Work/Q1/plan]\n---\nbody #work/q1 and #worker and #job\n');
+    expect(edits.some((e) => e.path === 'b.md')).toBe(false);
+  });
+
+  it('with the option every tag under it keeps the rest of its name, in the front matter and the text', async () => {
+    const { storage, index } = await setup();
+    const edits = await planTagChange(storage, index, { kind: 'rename', from: ['work'], to: 'job', nested: true });
+    expect(edits.find((e) => e.path === 'a.md')!.after).toBe('---\ntitle: A\ntags: [job, job/q1, job/q1/plan]\n---\nbody #job/q1 and #worker and #job\n');
+    expect(edits.find((e) => e.path === 'b.md')!.after).toBe('text #job/q2 #other/work\n');
+    expect(edits.some((e) => e.path === 'c.md')).toBe(false);
+  });
+
+  it('applies, leaves other notes byte-identical, and Undo restores every byte', async () => {
+    const { storage, index } = await setup();
+    const edits = await planTagChange(storage, index, { kind: 'rename', from: ['work'], to: 'job', nested: true });
+    await applyTagChange(storage, index, edits);
+    expect(await storage.read('b.md')).toBe('text #job/q2 #other/work\n');
+    expect(await storage.read('c.md')).toBe(files['c.md']);
+    expect(
+      tagRows(index)
+        .map((r) => r.tag)
+        .sort(),
+    ).toEqual(['job', 'job/q1', 'job/q1/plan', 'job/q2', 'other/work', 'unrelated', 'worker']);
+    await applyTagChange(storage, index, edits, 'back');
+    expect(await storage.read('a.md')).toBe(files['a.md']);
+    expect(await storage.read('b.md')).toBe(files['b.md']);
+  });
+
+  it('merging two tags with nesting maps each one’s children onto the new name', async () => {
+    const storage = new MemoryStorage({ 'x.md': '#a/one #b/two #a\n' });
+    const index = new VaultIndex(storage);
+    await index.scan();
+    const edits = await planTagChange(storage, index, { kind: 'rename', from: ['a', 'b'], to: 'c', nested: true });
+    expect(edits[0]!.after).toBe('#c/one #c/two #c\n');
   });
 });

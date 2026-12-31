@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.152.0] - 2026-12-31
+
+### Added
+- **Renaming a tag takes the tags under it along.** Renaming `work` to `job` offers to rename `work/q1` to `job/q1` and `work/q1/plan` to `job/q1/plan` too (ticked by default; untick to rename only `work`). The preview lists every line first and Undo restores every byte.
+
 ## [2.151.0] - 2026-12-31
 
 ### Added

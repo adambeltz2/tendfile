@@ -15,7 +15,21 @@ import { tagCounts } from './vocabulary';
 /** A tag as it is kept: no `#`, spaces as `-`, lower case. */
 export const normTag = (s: string): string => s.trim().replace(/^#+/, '').trim().replace(/\s+/g, '-').toLowerCase();
 
-export type TagChange = { kind: 'rename'; from: string[]; to: string } | { kind: 'delete'; tags: string[] };
+/**
+ * `nested` renames the tags under each one renamed as well: with `a` becoming `x`, `a/b` becomes `x/b` and `a/b/c` becomes `x/b/c`. A tag is
+ * nested by a `/` in its name, and only the tags that are written somewhere in the notes are touched.
+ */
+export type TagChange = { kind: 'rename'; from: string[]; to: string; nested?: boolean } | { kind: 'delete'; tags: string[] };
+
+/** The tags in the vault that sit under any of these (`a/b` is under `a`), without the ones named themselves, in name order. */
+export function nestedTags(index: VaultIndex, under: readonly string[]): string[] {
+  const roots = under.map(normTag).filter(Boolean);
+  const named = new Set(roots);
+  return tagCounts(index)
+    .map((r) => r.tag)
+    .filter((t) => !named.has(t) && roots.some((r) => t.startsWith(`${r}/`)))
+    .sort();
+}
 
 /** Why a change cannot be made, or null. */
 export function checkTagChange(c: TagChange): string | null {
@@ -31,10 +45,11 @@ const FENCE = /^\s*(```|~~~)/;
 const TAG = /(^|\s)#([\w/-]*[A-Za-z_][\w/-]*)(?![\w/-]|:\d)/g;
 
 /** The note's text with the tags changed: `from` (lower case) becomes `to`, or is taken away when `to` is null. Anything else is left exactly as it was. */
-export function retagText(text: string, from: ReadonlySet<string>, to: string | null): string {
+export function retagText(text: string, from: ReadonlySet<string>, to: string | null | ((tag: string) => string | null)): string {
+  const target = (tag: string): string | null => (typeof to === 'function' ? to(tag) : to);
   let out = mapFrontmatterListItems(text, 'tags', (item) => {
     const n = normTag(item);
-    return from.has(n) ? to : item;
+    return from.has(n) ? target(n) : item;
   });
   const lines = out.split('\n');
   let i = 0;
@@ -60,8 +75,9 @@ export function retagText(text: string, from: ReadonlySet<string>, to: string | 
       const lead = m[1] ?? '';
       const at = (m.index ?? 0) + lead.length;
       if (inCode(at) || !from.has((m[2] ?? '').toLowerCase())) continue;
-      if (to !== null) {
-        result += line.slice(last, at) + `#${to}`;
+      const next = target((m[2] ?? '').toLowerCase());
+      if (next !== null) {
+        result += line.slice(last, at) + `#${next}`;
         last = at + 1 + (m[2] ?? '').length;
       } else {
         // The word goes, and one space with it (the one before it, or the one after if it starts the line).
@@ -82,8 +98,19 @@ export function retagText(text: string, from: ReadonlySet<string>, to: string | 
 export async function planTagChange(storage: VaultStorage, index: VaultIndex, c: TagChange): Promise<FileEdit[]> {
   const bad = checkTagChange(c);
   if (bad) throw new Error(bad);
-  const from = new Set((c.kind === 'rename' ? c.from : c.tags).map(normTag));
-  const to = c.kind === 'rename' ? normTag(c.to) : null;
+  const named = (c.kind === 'rename' ? c.from : c.tags).map(normTag);
+  const nested = c.kind === 'rename' && c.nested ? nestedTags(index, named) : [];
+  const from = new Set([...named, ...nested]);
+  const dest = c.kind === 'rename' ? normTag(c.to) : null;
+  // A tag under a renamed one keeps the rest of its name: `a/b` under `a` going to `x` becomes `x/b`.
+  const roots = [...named].sort((a, b) => b.length - a.length);
+  const to =
+    dest === null
+      ? null
+      : (tag: string): string => {
+          const root = roots.find((r) => tag === r || tag.startsWith(`${r}/`));
+          return root && tag !== root ? `${dest}${tag.slice(root.length)}` : dest;
+        };
   const edits: FileEdit[] = [];
   const paths = [...index.notes.values()]
     .filter((n) => n.tags.some((t) => from.has(t)))
