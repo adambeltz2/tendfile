@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { parseNote } from '../src/parse';
-import { listFollowUps, listProjects, nextActions, projectContents, projectDashboard } from '../src/projects';
+import { listFollowUps, listProjects, nextActions, projectContents, projectDashboard, projectHealth } from '../src/projects';
 
 const parse = (text: string, path = 'a.md') => parseNote(path, text, { mtime: 1, size: 0 });
 
@@ -237,5 +237,42 @@ describe('the next action in a project', () => {
   it('prefers a task that has started over one that is waiting or not yet started', async () => {
     const next = await setup();
     expect(next.get('projects/held/index.md')?.title).toBe('Plain one');
+  });
+});
+
+describe('project health: overdue, closed lately, days quiet', () => {
+  const setup = async () => {
+    const s = new MemoryStorage({
+      'site/index.md': '---\ntitle: Site\ntype: project\n---\n',
+      'site/a.md':
+        '---\nproject: Site\n---\n- [ ] late one due:2026-12-01\n- [ ] future due:2027-02-01\n- [ ] no date\n- [x] recent done:2026-12-25\n- [x] edge done:2026-12-17\n- [x] old done:2026-12-16\n- [x] undated done\n',
+      'site/t.md': '---\ntype: task\nstatus: done\nproject: Site\ncompleted: 2026-12-30\n---\n',
+      'site/u.md': '---\ntype: task\nstatus: todo\nproject: Site\ndue: 2026-12-02\n---\n',
+      'other/index.md': '---\ntitle: Other\ntype: project\n---\n- [ ] elsewhere due:2026-01-01\n',
+    });
+    const idx = new VaultIndex(s);
+    await idx.scan();
+    idx.notes.get('site/index.md')!.mtime = Date.parse('2026-12-21T12:00:00');
+    return idx;
+  };
+  it('counts open and overdue tasks, tasks closed in the last 14 days, and days since the project note changed', async () => {
+    const h = projectHealth(await setup(), '2026-12-31').get('site/index.md')!;
+    expect(h.open).toBe(4); // three inline, and the task note u
+    expect(h.overdue).toBe(2); // late one, task note u
+    expect(h.closedRecently).toBe(3); // 12-25, 12-17 (the 14th day back), the task note finished 12-30
+    expect(h.quietDays).toBe(10);
+  });
+  it('a project is judged only on what belongs to it', async () => {
+    const h = projectHealth(await setup(), '2026-12-31').get('other/index.md')!;
+    expect(h).toMatchObject({ open: 1, overdue: 1, closedRecently: 0 });
+  });
+  it('the numbers move with the day it is asked on', async () => {
+    const idx = await setup();
+    expect(projectHealth(idx, '2026-12-01').get('site/index.md')).toMatchObject({ overdue: 0, closedRecently: 0 });
+    expect(projectHealth(idx, '2026-12-21').get('site/index.md')!.quietDays).toBe(0);
+  });
+  it('agrees with the open count on the card', async () => {
+    const idx = await setup();
+    for (const p of listProjects(idx)) expect(projectHealth(idx, '2026-12-31').get(p.path)!.open).toBe(p.openTasks);
   });
 });

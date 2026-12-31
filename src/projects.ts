@@ -3,7 +3,9 @@ import { setFrontmatterField } from './frontmatter';
 import { dirname, type TaskItem, type VaultIndex } from './index';
 import type { Note } from './parse';
 import { byPriority } from './priority';
-import { notStarted } from './query';
+import { daysBetween } from './meetings';
+import { addDays, notStarted } from './query';
+import { localDateOf } from './dates';
 import type { VaultStorage } from './storage';
 import type { ChangeResult } from './writeback';
 
@@ -218,6 +220,50 @@ function buildProjects(index: VaultIndex): Project[] {
   out.sort(byOrder);
   let k = 0;
   for (const p of out) if (p.active) p.number = ++k;
+  return out;
+}
+
+/** How a project is going, in four numbers, for the strip on its card. */
+export interface ProjectHealth {
+  open: number;
+  /** Open tasks due before today. */
+  overdue: number;
+  /** Tasks finished in the last `HEALTH_DAYS` days, by the day they say they were done (`done:`/`completed:`). */
+  closedRecently: number;
+  /** Days since the project's own note was last changed on disk; undefined if that is not known. */
+  quietDays?: number;
+}
+
+export const HEALTH_DAYS = 14;
+
+/**
+ * Health of every project, as of `today`. Counts what each project's card counts (its own note and the notes that name it). Worked out
+ * only when the Projects screen is open, not on every change to the index.
+ */
+export function projectHealth(index: VaultIndex, today: string): Map<string, ProjectHealth> {
+  const since = addDays(today, -HEALTH_DAYS);
+  const covers = scopes(index);
+  const out = new Map<string, ProjectHealth>();
+  for (const n of index.notes.values()) {
+    if (!isProject(n)) continue;
+    const h: ProjectHealth = { open: 0, overdue: 0, closedRecently: 0 };
+    for (const x of covers.get(n.path) ?? [n]) {
+      for (const t of x.tasks) {
+        if (t.state === ' ') {
+          h.open++;
+          if (t.due && t.due < today) h.overdue++;
+        } else if (t.completed && t.completed >= since && t.completed <= today) h.closedRecently++;
+      }
+      const f = x.fileTask;
+      if (!f) continue;
+      if (!f.done) {
+        h.open++;
+        if (f.due && f.due < today) h.overdue++;
+      } else if (f.completed && f.completed >= since && f.completed <= today) h.closedRecently++;
+    }
+    if (n.mtime > 0) h.quietDays = Math.max(0, daysBetween(localDateOf(n.mtime), today));
+    out.set(n.path, h);
+  }
   return out;
 }
 

@@ -437,6 +437,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .ptitle { font-weight: 700; overflow-wrap: anywhere; }
 .pprev { color: var(--mute); font-size: 13px; overflow-wrap: anywhere; grid-column: 2; }
 .pbtn .chips { grid-column: 1 / -1; margin-top: 6px; }
+.phealth { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--mute); }
+.phealth .late { color: var(--late); font-weight: 600; }
+.phealth .cold { font-style: italic; text-decoration: underline dotted; }
 
 /* ---------- footer ---------- */
 .foot { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; padding: 14px 2px 0; margin-top: 6px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12.5px; }

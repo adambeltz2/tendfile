@@ -5,7 +5,6 @@ Deferred work for tendfile, per `CLAUDE.md` §4, grouped by feature area and the
 
 Order is the owner's list order; each is its own pull request. Remove an item when it ships.
 
-- `[FEATURE]` Project health strip on each project card: open, overdue, closed in the last 14 days, days since the project note was touched. `web/project.ts`, `src/hub.ts`.
 - `[FEATURE]` Whole-vault zip backup: one download, read-only, with the date and file count. New `src/zip.ts`, `web/export.ts`.
 - `[FEATURE]` Waiting-on-others view (see "Waiting on you": clarify scope first). `src/home.ts`, `web/home.ts`.
 - `[FEATURE]` Search filters on any property (`status:doing`, `series:"Daily PMO"`), and plain words stop matching frontmatter key names. Owner said "maybe"; confirm the shape first. `src/query.ts`.
