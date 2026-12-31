@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { applyMove, cleanFolder, duplicateNote, folderList, planMove, relativePath } from '../src/move';
+import { applyMove, applyMoveMany, cleanFolder, duplicateNote, folderList, planMove, planMoveMany, relativePath } from '../src/move';
 
 async function setup(files: Record<string, string>) {
   const storage = new MemoryStorage(files);
@@ -156,5 +156,51 @@ describe('moving a note that links to a file', () => {
     expect(plan.outbound.map((e) => e.after)).toEqual(['Ticket [t](../../_attachments/ticket.pdf) and ![p](../../_attachments/p.png)']);
     await applyMove(storage, index, plan, all(plan));
     expect(await storage.read('x/y/n.md')).toBe('Ticket [t](../../_attachments/ticket.pdf) and ![p](../../_attachments/p.png)\n');
+  });
+});
+
+describe('planMoveMany and applyMoveMany', () => {
+  const FILES = {
+    'inbox/a.md': 'A links to [b](b.md) and [[c]]\n',
+    'inbox/b.md': 'B links back to [a](a.md)\n',
+    'inbox/c.md': 'C\n',
+    'ref/c.md': 'Other c\n',
+    'top.md': 'Top: [a](inbox/a.md) and [[inbox/b]]\n',
+    'dest/a.md': 'already here\n',
+  };
+
+  it('plans each note on its own and says which cannot move and why', async () => {
+    const { index } = await setup(FILES);
+    const plan = planMoveMany(index, ['inbox/a.md', 'inbox/b.md', 'inbox/c.md', 'ref/c.md', 'missing.md'], 'dest');
+    expect(plan.plans.map((p) => p.to)).toEqual(['dest/b.md', 'dest/c.md']);
+    expect(plan.skipped.map((s) => s.path)).toEqual(['inbox/a.md', 'ref/c.md', 'missing.md']);
+    expect(plan.skipped[0]!.reason).toMatch(/already exists/);
+    expect(plan.skipped[1]!.reason).toMatch(/also called c\.md/);
+    expect(plan.links).toBeGreaterThan(0);
+  });
+
+  it('moves them all, keeps links between them working, and touches nothing else', async () => {
+    const { storage, index } = await setup(FILES);
+    const r = await applyMoveMany(storage, index, ['inbox/b.md', 'inbox/c.md'], 'archive/2026');
+    expect(r.failed).toBeUndefined();
+    expect(r.moved).toEqual([
+      { from: 'inbox/b.md', to: 'archive/2026/b.md' },
+      { from: 'inbox/c.md', to: 'archive/2026/c.md' },
+    ]);
+    expect([...index.files].sort()).toEqual(['archive/2026/b.md', 'archive/2026/c.md', 'dest/a.md', 'inbox/a.md', 'ref/c.md', 'top.md']);
+    expect(await storage.read('archive/2026/b.md')).toBe('B links back to [a](../../inbox/a.md)\n');
+    expect(await storage.read('inbox/a.md')).toBe('A links to [b](../archive/2026/b.md) and [[archive/2026/c]]\n'); // ref/c.md has the same name, so a plain [[c]] is made explicit
+    expect(await storage.read('top.md')).toBe('Top: [a](inbox/a.md) and [[archive/2026/b]]\n');
+    expect(await storage.read('archive/2026/c.md')).toBe('C\n');
+    expect(await storage.read('dest/a.md')).toBe('already here\n');
+  });
+
+  it('stops at the first failure and says where, leaving what already moved', async () => {
+    const { storage, index } = await setup(FILES);
+    const r = await applyMoveMany(storage, index, ['inbox/b.md', 'inbox/a.md', 'inbox/c.md'], 'dest');
+    expect(r.moved).toEqual([{ from: 'inbox/b.md', to: 'dest/b.md' }]);
+    expect(r.failed?.path).toBe('inbox/a.md');
+    expect(r.failed?.error).toMatch(/already exists/);
+    expect(await storage.read('inbox/c.md')).toBe('C\n');
   });
 });

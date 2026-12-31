@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.150.0] - 2026-12-31
+
+### Added
+- **Move several notes at once.** Ctrl or Cmd+click notes in the folder tree (or press X) to pick them, then Move… or drag any one of them onto a folder. One preview shows which notes go where, how many links change, and which stay put and why; nothing is written until you confirm, and Undo moves each back.
+- **Drag a folder onto another folder** to move it, with the same preview as Rename folder, links rewritten and Undo. A folder cannot go into itself or onto a folder of the same name.
+- **A Top level target** appears at the foot of the tree while you drag, for taking a note or folder out of its folder.
+
 ## [2.149.0] - 2026-12-31
 
 ### Added

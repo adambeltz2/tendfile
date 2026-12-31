@@ -223,6 +223,10 @@ const SHORTCUTS: [string, string][] = [
   ['F2 (on a folder in the tree)', 'Rename that folder. Right-click a folder and choose Rename… for the same'],
   ['Ctrl/Cmd + Shift + M', 'Move the open note to another folder'],
   ['M (on a note in the folder tree)', 'Move that note to another folder. Dragging a note onto a folder opens the same preview'],
+  [
+    'X (on a note in the folder tree)',
+    'Pick the note, to move it together with others picked (Ctrl or Cmd+click does the same). Dragging a picked note takes all of them; a folder can be dragged onto a folder too',
+  ],
   ['Ctrl/Cmd + F', 'Find in this note (Enter or F3 for the next match, Shift for the one before, Esc to close)'],
   ['Ctrl/Cmd + Shift + X', 'Toggle X-ray'],
   ['Ctrl/Cmd + Shift + E', 'Explore notes related to the open note'],

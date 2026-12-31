@@ -1436,3 +1436,10 @@ html[data-kbbar] body { padding-bottom: 56px; }
 .stepnav { display: inline-flex; gap: 2px; align-self: center; }
 .cm-recur { color: var(--mute); }
 .cm-recur::before { content: '↻ '; } /* the sign says it repeats, so colour is not the only signal */
+.tfolder[draggable='true'] { -webkit-user-drag: element; }
+/* A picked note: a soft fill, an accent bar, and a tick, so colour is not the only signal. */
+.tnote.picked { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+.tnote.picked .note-title::before { content: '✓ '; font-weight: 700; }
+.tree-picked { margin: 0 0 6px; align-items: center; }
+.ttop { border: 1px dashed var(--line); border-radius: var(--r); margin: 0 0 4px; padding-left: 6px; }
+.ttop { position: sticky; bottom: 0; background: var(--bg); margin: 4px 0 0; }
