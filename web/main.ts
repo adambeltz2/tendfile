@@ -13,6 +13,8 @@ import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as folderRename from './folder-rename';
 import * as backup from './backup';
+import * as popout from './popout';
+import * as sync from './sync';
 import * as move from './move';
 import * as notes from './notes';
 import { installAddress, syncAddress } from './note-address';
@@ -259,6 +261,17 @@ function standalonePage(): string {
 
 function landing(): string {
   const supported = fsaSupported();
+  if (popout.isPopout && !state.busy) {
+    const again = supported && state.saved ? `<button class="btn primary" data-act="reopen">Reopen ${esc(state.saved.name)}</button>` : '';
+    return (
+      `<div class="theme-corner">${themeControl()}</div><main class="landing popout-landing"><h1>tendfile</h1>` +
+      (state.error ? `<div class="notice err">${esc(state.error)}</div>` : '') +
+      (again
+        ? `<p class="muted">This window needs your folder again.</p><div class="row">${again}</div>`
+        : '<p class="muted">Opening your folder…</p><p class="muted small">If nothing opens, open a folder in the main window of tendfile first, then pop out the Tasks again.</p>') +
+      '</main>'
+    );
+  }
   let h = `<div class="theme-corner">${themeControl()}</div><main class="landing"><h1>tendfile</h1>`;
   h +=
     '<p class="landing-tag"><b>Tend to what matters.</b></p>' +
@@ -329,6 +342,7 @@ function tabbar(hc: number): string {
         })
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
+      '<button class="btn" data-act="popout-open" data-more-item>Pop out Tasks</button>' +
       '<button class="btn" data-act="backup-open" data-more-item>Back up this folder…</button>' +
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
       `${signOutItem(false)}${themeControl()}${moreFoot()}<button class="btn" data-act="more-close">Close</button></div></div>`
@@ -374,6 +388,7 @@ function shell(): string {
         '<div class="menu-sep" role="separator"></div>' +
         `<button role="menuitem" data-nav="guide" aria-current="${state.screen === 'guide'}">Cheat sheet</button>` +
         '<button role="menuitem" class="stack" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
+        '<button role="menuitem" class="stack" data-act="popout-open"><span>Pop out Tasks</span><span class="muted small">a small window for your day</span></button>' +
         '<button role="menuitem" class="stack" data-act="backup-open"><span>Back up this folder…</span><span class="muted small">every file in one zip</span></button>' +
         '<button role="menuitem" class="stack" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
         signOutItem(true) +
@@ -492,6 +507,7 @@ function updateTabTitle(): void {
       name = idx.notes.get(`people/${screens.people?.peopleState.key}.md`)?.title ?? known;
     } else name = state.screen === 'today' ? 'Tasks' : known;
   }
+  if (popout.isPopout && idx && !state.busy) name = 'Tasks';
   document.title = name ? `${name} · tendfile` : 'tendfile';
 }
 
@@ -511,7 +527,13 @@ function render(): void {
   const listScroll = document.getElementById('note-list')?.scrollTop ?? 0;
 
   app.innerHTML =
-    (state.index && !state.busy ? shell() : standalone && !state.busy ? standalonePage() : landing()) +
+    (state.index && !state.busy
+      ? popout.isPopout
+        ? `<div class="wrap popout-wrap">${popout.html()}</div>`
+        : shell()
+      : standalone && !state.busy
+        ? standalonePage()
+        : landing()) +
     newmenu.html() +
     move.html() +
     backup.html() +
@@ -573,6 +595,7 @@ cardActions.search = (q) => {
 app.addEventListener('click', (e) => {
   void (async () => {
     const target = e.target as HTMLElement;
+    if (popout.isPopout && state.index && !state.busy && (await popout.click(target))) return;
     if (!state.index && (await cloudUi.click(target))) return;
     if (target.closest('[data-quick-note]') && state.index && !state.modal) return newmenu.quickNote();
     if (await palette.click(target)) return;
@@ -692,6 +715,11 @@ app.addEventListener('click', (e) => {
         return void rename.openRename(notes.notes.path);
       case 'review-renames':
         return void rename.openRename(undefined, 'out');
+      case 'popout-open':
+        hdrMenuOpen = false;
+        moreOpen = false;
+        if (!popout.openWindow()) state.log = { message: 'Your browser blocked the pop-out window. Allow pop-ups for this site and try again.' };
+        return void render();
       case 'backup-open':
         hdrMenuOpen = false;
         moreOpen = false;
@@ -1060,6 +1088,42 @@ installAddress({
   has: (p) => !!state.index?.notes.has(p),
   open: (p) => notes.openNote(p),
   onFirstVault: (fn) => onVaultChange(() => window.setTimeout(fn, 0)),
+});
+// Two windows on one folder (this one and the pop-out Tasks window) keep each other up to date: the other window's writes are announced,
+// and just those notes are read again here. A note sent from the pop-out to open is opened here, and answered, so it knows we heard.
+if (popout.isPopout) {
+  popout.rememberWhenMoved();
+  popout.listenForAnswers();
+}
+const syncIn = sync.collect((paths, full) => {
+  void (async () => {
+    const idx = state.index;
+    if (!idx || state.busy || state.demo) return;
+    try {
+      if (full) await rescan();
+      else for (const p of paths) await idx.refreshFile(p);
+    } catch {
+      await rescan().catch(() => undefined);
+    }
+    if (state.selected && !idx.getTask(state.selected)) {
+      state.selected = undefined;
+      state.context = undefined;
+    } else if (state.selected) await loadContext(state.selected).catch(() => undefined);
+    await notes.checkExternal();
+    // While you are typing in a note, a change to some other note does not redraw the page under you; the index has it, and the next screen shows it.
+    if (state.screen === 'notes' && notes.notes.path && !full && !paths.includes(notes.notes.path)) return;
+    requestRender();
+  })();
+});
+sync.listen((m) => {
+  if (m.k === 'changed') {
+    if (m.vault === state.name) syncIn(m);
+  } else if (m.k === 'open' && !popout.isPopout && state.index && !state.busy && m.vault === state.name && state.index.notes.has(m.path)) {
+    void notes.openNote(m.path, { line: m.line }).then(() => {
+      sync.post({ k: 'opened', id: m.id });
+      window.focus();
+    });
+  }
 });
 requestRender();
 if (standalone) void loadScreen(standalone).then(() => requestRender()); // the page opened in its own tab needs its screen loaded before it is drawn

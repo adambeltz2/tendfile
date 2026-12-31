@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.144.0] - 2026-12-31
+
+### Added
+- **Pop out Tasks.** **Pop out this view** in the Tasks View menu, and **Pop out Tasks** in the ⋯ menu and the phone's More sheet, open a small second window of the app (`?popout=1`) with no header or footer: quick add, **Overdue**, **Today**, **Waiting on** by person, and **This week**. Ticking a task writes the file at once; clicking a title opens the note in the main window (or in a window of its own when none is open). The window opens again at the size and place you left it.
+- **Windows keep each other up to date.** Every write is announced on a browser `BroadcastChannel` (the paths of the visible notes it touched, never their text) and the other window reads just those notes again, so a tick in one shows in the other within a moment. Writes are still guarded by the file's modified time. New `web/sync.ts` (`announcing`, `collect`) and `web/popout.ts`.
+
 ## [2.143.0] - 2026-12-31
 
 ### Added

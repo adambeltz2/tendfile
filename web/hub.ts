@@ -518,7 +518,11 @@ function viewMenu(tabs: [Tab, string][]): string {
         ([id]) => `<button class="vm-item${hubState.tab === id ? ' on' : ''}" data-hub-tab="${id}" aria-pressed="${hubState.tab === id}">${names[id]}</button>`,
       )
       .join('') +
-    '<button class="vm-item" data-nav="calendar">Calendar →</button></div>' +
+    '<button class="vm-item" data-nav="calendar">Calendar →</button>' +
+    (tasksTab && !isNarrow()
+      ? '<button class="vm-item" data-act="popout-open" title="A small window for your day: quick add, overdue, today, waiting on, this week">⧉ Pop out this view</button>'
+      : '') +
+    '</div>' +
     (tasksTab && !isNarrow()
       ? `<div class="vm-row"><span>Rows</span><span class="seg" role="group" aria-label="Rows">${(['cards', 'compact'] as const)
           .map(
