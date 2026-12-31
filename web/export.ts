@@ -78,14 +78,19 @@ export async function printDocument(md: string, title: string, notePath: string)
   return 'Opening the print view. Choose Save as PDF to make a file.';
 }
 
-/** Hand a text file to the browser's download (the file goes to the Downloads folder or wherever the browser is set to put it). Nothing in the vault is written. */
-export function downloadText(name: string, text: string, mime = 'text/csv;charset=utf-8'): void {
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+/** Hand a file that is already made (a zip, say) to the browser's download. Nothing in the vault is written. */
+export function downloadBlob(name: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+/** Hand a text file to the browser's download (the file goes to the Downloads folder or wherever the browser is set to put it). Nothing in the vault is written. */
+export function downloadText(name: string, text: string, mime = 'text/csv;charset=utf-8'): void {
+  downloadBlob(name, new Blob([text], { type: mime }));
 }

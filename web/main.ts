@@ -12,6 +12,7 @@ import * as taskEditor from './hub';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as folderRename from './folder-rename';
+import * as backup from './backup';
 import * as move from './move';
 import * as notes from './notes';
 import { installAddress, syncAddress } from './note-address';
@@ -328,6 +329,7 @@ function tabbar(hc: number): string {
         })
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
+      '<button class="btn" data-act="backup-open" data-more-item>Back up this folder…</button>' +
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
       `${signOutItem(false)}${themeControl()}${moreFoot()}<button class="btn" data-act="more-close">Close</button></div></div>`
     : '';
@@ -372,6 +374,7 @@ function shell(): string {
         '<div class="menu-sep" role="separator"></div>' +
         `<button role="menuitem" data-nav="guide" aria-current="${state.screen === 'guide'}">Cheat sheet</button>` +
         '<button role="menuitem" class="stack" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
+        '<button role="menuitem" class="stack" data-act="backup-open"><span>Back up this folder…</span><span class="muted small">every file in one zip</span></button>' +
         '<button role="menuitem" class="stack" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
         signOutItem(true) +
         `<div class="menu-theme">${themeControl()}</div>` +
@@ -511,6 +514,7 @@ function render(): void {
     (state.index && !state.busy ? shell() : standalone && !state.busy ? standalonePage() : landing()) +
     newmenu.html() +
     move.html() +
+    backup.html() +
     folderRename.html() +
     menu.html() +
     palette.html();
@@ -573,6 +577,7 @@ app.addEventListener('click', (e) => {
     if (target.closest('[data-quick-note]') && state.index && !state.modal) return newmenu.quickNote();
     if (await palette.click(target)) return;
     if (await journalScreen.click(target)) return;
+    if (await backup.click(target)) return;
     if (await move.click(target)) return;
     if (await folderRename.click(target)) return;
     if (await menu.click(target)) return;
@@ -687,6 +692,10 @@ app.addEventListener('click', (e) => {
         return void rename.openRename(notes.notes.path);
       case 'review-renames':
         return void rename.openRename(undefined, 'out');
+      case 'backup-open':
+        hdrMenuOpen = false;
+        moreOpen = false;
+        return backup.openBackup();
       case 'rescan': {
         await rescan();
         if (state.selected) await loadContext(state.selected).catch(() => undefined);
@@ -915,7 +924,7 @@ window.addEventListener('beforeunload', (e) => {
 document.addEventListener(
   'keydown',
   (e) => {
-    if (palette.keydown(e) || move.keydown(e) || folderRename.keydown(e) || menu.keydown(e)) e.stopPropagation();
+    if (palette.keydown(e) || backup.keydown(e) || move.keydown(e) || folderRename.keydown(e) || menu.keydown(e)) e.stopPropagation();
   },
   true,
 );
