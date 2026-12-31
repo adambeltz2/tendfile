@@ -1443,3 +1443,11 @@ html[data-kbbar] body { padding-bottom: 56px; }
 .tree-picked { margin: 0 0 6px; align-items: center; }
 .ttop { border: 1px dashed var(--line); border-radius: var(--r); margin: 0 0 4px; padding-left: 6px; }
 .ttop { position: sticky; bottom: 0; background: var(--bg); margin: 4px 0 0; }
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.att { border: 1px solid var(--line); border-radius: var(--r); padding: 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.att.unused { border-style: dashed; }
+.att-thumb { height: 96px; display: flex; align-items: center; justify-content: center; background: var(--soft); border-radius: var(--r); overflow: hidden; }
+.att-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.att-ext { font-weight: 700; color: var(--mute); }
+.att-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att .acts { display: flex; gap: 4px; flex-wrap: wrap; }

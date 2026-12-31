@@ -5,6 +5,7 @@ import { noteProjects } from './projects';
 import { headingLine, normHeading } from './heading-link';
 import type { Note } from './parse';
 import type { VaultStorage } from './storage';
+import { isSetAside } from './attachments';
 
 export interface HealthReport {
   unresolved: { from: string; line: number; target: string; kind: 'wiki' | 'md'; suggestion?: string; suggestionPath?: string }[];
@@ -32,7 +33,7 @@ export const isIgnored = (n: Note): boolean => /^(ignore|ignored|skip|true|yes)$
  */
 const isPlaced = (n: Note): boolean => n.name.toLowerCase() === 'index' || !!n.fileTask || !!n.type || n.tags.length > 0 || noteProjects(n).length > 0;
 
-const ATTACHMENT = /\.(png|jpe?g|gif|webp|svg|pdf|heic|mp3|m4a|mp4|mov)$/i;
+export const ATTACHMENT = /\.(png|jpe?g|gif|webp|svg|pdf|heic|mp3|m4a|mp4|mov)$/i;
 
 /**
  * Edit distance between two strings. With `max`, gives up as soon as the distance must exceed it
@@ -173,7 +174,8 @@ export function checkHealth(index: VaultIndex, opts: { suggestions?: boolean } =
   }
 
   for (const [name, paths] of byName) if (paths.length > 1) r.duplicates.push({ name, paths });
-  for (const f of [...index.files].sort()) if (ATTACHMENT.test(f) && !usedFiles.has(f)) r.unusedAttachments.push(f);
+  // Files already set aside (moved to the unused folder on purpose) are not listed again.
+  for (const f of [...index.files].sort()) if (ATTACHMENT.test(f) && !usedFiles.has(f) && !isSetAside(f)) r.unusedAttachments.push(f);
   // A missing picture or file that has moved: exactly one unused attachment with the same file name is the likely new home.
   const base = (p: string): string => (p.split('/').pop() ?? p).toLowerCase();
   for (const m of r.missingEmbeds) {

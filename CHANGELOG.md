@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.151.0] - 2026-12-31
+
+### Added
+- **Set aside or trash unused attachments.** In Vault health, an unused picture or file can be moved to `_unused/` (keeping its path) or to the trash, one at a time or all at once. Each is checked at the moment of the click, the readout names the before and after path, Undo puts it back, and no note is edited. A file set aside is not listed as unused again.
+- **An Attachments grid** in Vault health: every picture and file with a thumbnail, the note that uses it, and All, Used, Unused and Set aside filters.
+
+### Fixed
+- A picture or other file restored from the trash comes back byte for byte (the restore used to read every file as text).
+
 ## [2.150.0] - 2026-12-31
 
 ### Added

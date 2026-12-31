@@ -5,6 +5,12 @@ import { ExistsError, type VaultStorage } from './storage';
 /** Where pasted images are kept, at the top of the vault. */
 export const ATTACHMENTS_DIR = '_attachments';
 
+/** Where unused attachments are set aside to, at the top of the vault, keeping the path they had. A place to put things, not a rule: a file there is an ordinary file. */
+export const UNUSED_DIR = '_unused';
+
+/** Whether a file was set aside, so Vault health does not list it as unused again. */
+export const isSetAside = (path: string): boolean => path.startsWith(`${UNUSED_DIR}/`);
+
 const EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
