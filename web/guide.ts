@@ -181,7 +181,7 @@ const SHORTCUTS: [string, string][] = [
   ],
   [
     'The arrow at the end of a heading',
-    "Folds that heading's section (everything up to the next heading of the same or a higher level) behind one line. Ctrl+Shift+[ folds the section the cursor is in, Ctrl+Shift+] opens it. The text stays in the note, and X-ray shows it all",
+    "Folds that heading's section (everything up to the next heading of the same or a higher level) behind one line. Ctrl+Shift+[ folds the section the cursor is in, Ctrl+Shift+] opens it. Ctrl+Alt+[ folds every heading in the note and Ctrl+Alt+] opens them all (the note's ⋯ More menu has the same two, and Go to… also has Fold headings at level 1, 2 and 3, to see the outline one level down). The text stays in the note, and X-ray shows it all",
   ],
   [
     'Pin to Home (on Search)',

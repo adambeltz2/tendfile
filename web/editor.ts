@@ -21,7 +21,7 @@ import { pasteLink } from '../src/paste-link';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
 import { linkSpan } from '../src/link-preview';
-import { headingFold } from './heading-fold';
+import { foldSections, headingFold, unfoldSections } from './heading-fold';
 import { findExtension, findKeys, openFind } from './find-bar';
 import { createHighlighter, type LineHighlighter } from '../src/code-highlight';
 import { CodeBar } from './code-bar';
@@ -777,6 +777,9 @@ export interface EditorHandle {
   canRedo(): boolean;
   /** Open the find bar at the top of the note. */
   find(): void;
+  /** Fold every heading with text under it, or only those of one level. */
+  foldAll(level?: number): void;
+  unfoldAll(): void;
   goToLine(line: number): void;
   /** Put the cursor on a line and scroll to it, without taking the keyboard focus. */
   scrollToLine(line: number): void;
@@ -1156,6 +1159,8 @@ export function createEditor(o: {
       // A menu or the Go to box gives the focus back to what it came from as it closes: take it again for the find box.
       window.setTimeout(() => view.dom.querySelector<HTMLInputElement>('.cm-find-input')?.focus(), 60);
     },
+    foldAll: (level) => void foldSections(view, level),
+    unfoldAll: () => unfoldSections(view),
     focus: () => view.focus(),
     hasFocus: () => view.hasFocus,
     undo() {
