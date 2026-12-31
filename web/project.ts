@@ -145,8 +145,8 @@ export async function click(target: HTMLElement): Promise<boolean> {
     render();
     return true;
   }
-  // Reschedule buttons in the selected task's panel.
-  if (target.closest('[data-resched]')) return todayScreen.click(target);
+  // Reschedule and Waiting on buttons in the selected task's panel.
+  if (target.closest('[data-resched], [data-wait-open], [data-wait-cancel], [data-wait-done]')) return todayScreen.click(target);
   const tg = target.closest<HTMLElement>('[data-toggle]')?.dataset.toggle;
   if (tg) {
     await toggleTask(tg);

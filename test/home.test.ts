@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedToday, daysSince, fileItem, reschedule, slipped, triage, undated, waitingOn, weekAhead } from '../src/home';
+import { changedToday, daysSince, fileItem, reschedule, slipped, triage, undated, waitOn, waitingByPerson, waitingOn, weekAhead } from '../src/home';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 
@@ -108,5 +108,53 @@ describe('changedToday', () => {
     const paths = changedToday(index, TODAY).map((n) => n.path);
     expect(paths).toEqual([...paths].sort((a, b) => a.localeCompare(b)));
     expect(paths.length).toBe(index.notes.size);
+  });
+});
+
+describe('waiting on people', () => {
+  const T = '2026-12-31';
+  const make = async (extra: Record<string, string>) => {
+    const store = new MemoryStorage({
+      'a.md':
+        '- [ ] Needs the file status:waiting waiting:2026-12-01 @dana\n- [ ] Needs the key status:waiting waiting:2026-12-20 @Dana\n- [ ] Needs a call status:waiting waiting:2026-12-10 @ken\n- [ ] Needs a decision status:waiting waiting:2026-11-01\n- [ ] Plain @dana\n',
+      ...extra,
+    });
+    const index = new VaultIndex(store);
+    await index.scan();
+    return { store, index };
+  };
+  it('groups the waiting list by person: longest wait first, the unnamed last, longest first inside a group', async () => {
+    const { index } = await make({});
+    const g = waitingByPerson(index, T);
+    expect(g.map((x) => x.person.toLowerCase())).toEqual(['dana', 'ken', '']);
+    expect(g[0]!.items.map((i) => [i.task.item.title, i.days])).toEqual([
+      ['Needs the file', 30],
+      ['Needs the key', 11],
+    ]);
+    expect(g[2]!.items.map((i) => i.task.item.title)).toEqual(['Needs a decision']);
+  });
+  it('waitOn marks one task waiting on a person in one guarded write, and only that line changes', async () => {
+    const { store, index } = await make({});
+    const before = await store.read('a.md');
+    const t = index.tasks().find((x) => x.title === 'Plain')!;
+    await waitOn(store, index, t, 'ken', T);
+    const after = await store.read('a.md');
+    expect(
+      after
+        .split('\n')
+        .map((l, i) => (l === before.split('\n')[i] ? '' : l))
+        .filter(Boolean),
+    ).toEqual([`- [ ] Plain @dana status:waiting waiting:${T} @ken`]);
+  });
+  it('waitOn on a task note sets status, the day and people in its frontmatter', async () => {
+    const { store, index } = await make({ 't.md': '---\ntitle: T\ntype: task\nstatus: todo\n---\n' });
+    await waitOn(
+      store,
+      index,
+      index.tasks().find((x) => x.title === 'T')!,
+      'ken',
+      T,
+    );
+    expect(await store.read('t.md')).toBe(`---\ntitle: T\ntype: task\nstatus: waiting\nwaiting: ${T}\npeople: [ken]\n---\n`);
   });
 });

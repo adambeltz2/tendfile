@@ -19,6 +19,8 @@ export type BulkAction =
   | { kind: 'due'; date: string | null }
   | { kind: 'priority'; letter: string | null }
   | { kind: 'person'; name: string }
+  /** Waiting on someone: the status becomes waiting (stamped with `on`) and, if a name is given, the person is added, in one edit. */
+  | { kind: 'waiting'; who: string; on?: string }
   | { kind: 'tag'; tag: string };
 
 export interface FileEdit {
@@ -66,6 +68,10 @@ export function editInlineLine(line: string, a: BulkAction): string | null {
   else if (a.kind === 'due') {
     if (a.date === null) out = body.replace(/\s*#?\bdue:\d{4}-\d{2}-\d{2}/i, '');
     else out = DUE.test(body) ? body.replace(DUE, (_m, k: string) => `${k}${a.date}`) : `${body.replace(/\s+$/, '')} due:${a.date}`;
+  } else if (a.kind === 'waiting') {
+    const s = inlineWithStatus(body, 'waiting', a.on);
+    if (s === null) out = null;
+    else out = a.who.replace(/^@/, '').trim() ? editInlineLine(s, { kind: 'person', name: a.who }) : s;
   } else if (a.kind === 'person') {
     const n = a.name.replace(/^@/, '').trim().replace(/\s+/g, '-');
     out = !n || new RegExp(`(^|\\s)@${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(body) ? body : `${body.replace(/\s+$/, '')} @${n}`;
@@ -95,6 +101,11 @@ export function editFileText(text: string, a: BulkAction): string | null {
       return stampWaiting(stamp(setFrontmatterField(text, 'status', a.done ? 'done' : 'todo'), a.done, a.on), a.done ? 'done' : 'todo', a.on);
     case 'status':
       return stampWaiting(stamp(setFrontmatterField(text, 'status', a.status), a.status === 'done', a.on), a.status, a.on);
+    case 'waiting': {
+      const w = stampWaiting(setFrontmatterField(text, 'status', 'waiting'), 'waiting', a.on);
+      const who = a.who.replace(/^@/, '').trim().replace(/\s+/g, '-');
+      return who ? addFrontmatterListItem(w, 'people', who) : w;
+    }
     case 'due':
       return setFrontmatterField(text, 'due', a.date);
     case 'priority':
