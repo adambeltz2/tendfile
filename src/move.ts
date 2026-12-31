@@ -173,6 +173,65 @@ export async function applyMove(storage: VaultStorage, index: VaultIndex, plan: 
   return { from: plan.from, to: plan.to, changes };
 }
 
+/** What moving several notes into one folder would change: a plan for each note that can move, and the ones that cannot, with why. */
+export interface MoveManyPlan {
+  folder: string;
+  plans: MovePlan[];
+  skipped: { path: string; reason: string }[];
+  /** Links in other notes, and relative links inside the moved notes, that are rewritten. */
+  links: number;
+}
+
+/**
+ * What moving several notes into `destFolder` (the vault root when empty) would change. Each note is planned on its own against the
+ * current files; a note that is already there, has no such file, or would land on a name taken (by a file there, or by another note in the
+ * same batch) is left out and said so. Writes nothing.
+ */
+export function planMoveMany(index: VaultIndex, paths: readonly string[], destFolder: string): MoveManyPlan {
+  const folder = cleanFolder(destFolder);
+  const plans: MovePlan[] = [];
+  const skipped: { path: string; reason: string }[] = [];
+  const names = new Set<string>();
+  for (const path of [...new Set(paths)]) {
+    const file = (path.split('/').pop() as string).toLowerCase();
+    if (names.has(file)) {
+      skipped.push({ path, reason: `another note in this move is also called ${file}` });
+      continue;
+    }
+    try {
+      plans.push(planMove(index, path, folder));
+      names.add(file);
+    } catch (e) {
+      skipped.push({ path, reason: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return { folder, plans, skipped, links: plans.reduce((n, p) => n + p.inbound.length + p.outbound.length, 0) };
+}
+
+export interface MoveManyResult {
+  moved: { from: string; to: string }[];
+  /** The note it stopped at, when a move failed; the ones before it have moved and the ones after it have not. */
+  failed?: { path: string; error: string };
+}
+
+/**
+ * Move the notes one after another. Each is planned again against the files as they are by then, so links between the moved notes,
+ * and links to them, come out right. It stops at the first failure and says where; nothing already moved is undone.
+ */
+export async function applyMoveMany(storage: VaultStorage, index: VaultIndex, paths: readonly string[], destFolder: string): Promise<MoveManyResult> {
+  const moved: { from: string; to: string }[] = [];
+  for (const path of paths) {
+    try {
+      const plan = planMove(index, path, destFolder);
+      const r = await applyMove(storage, index, plan, new Set(plan.inbound.map((e) => e.id)));
+      moved.push({ from: r.from, to: r.to });
+    } catch (e) {
+      return { moved, failed: { path, error: e instanceof Error ? e.message : String(e) } };
+    }
+  }
+  return { moved };
+}
+
 /** A copy of a note beside it, named "Name copy", "Name copy 2" and so on. The content is copied exactly, except that a `title:` in its frontmatter gets " copy" added so the two do not share a title. */
 export async function duplicateNote(storage: VaultStorage, index: VaultIndex, from: string): Promise<string> {
   const note = index.notes.get(from);

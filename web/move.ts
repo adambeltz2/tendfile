@@ -1,5 +1,5 @@
 import { dirname } from '../src/index';
-import { applyMove, cleanFolder, folderList, planMove, type MovePlan } from '../src/move';
+import { applyMove, applyMoveMany, cleanFolder, folderList, planMove, planMoveMany, type MoveManyPlan, type MovePlan } from '../src/move';
 import { flush, notes, openNote } from './notes';
 import { openedRenamed } from './opened';
 import { errorMessage, render, state } from './store';
@@ -15,15 +15,29 @@ export const mv = {
   plan: undefined as MovePlan | undefined,
   error: '',
   busy: false,
+  /** Several notes are being moved at once (picked in the tree): which, and what moving them to the chosen folder would change. */
+  many: undefined as string[] | undefined,
+  manyPlan: undefined as MoveManyPlan | undefined,
   /** The snackbar after a move: where it went, so it can be moved back. */
   done: undefined as undefined | { title: string; from: string; to: string },
+  /** The snackbar after moving several notes: each old and new path, so each can be moved back. */
+  doneMany: undefined as undefined | { moved: { from: string; to: string }[]; folder: string },
   timer: 0,
 };
 
 /** Open the Move dialog for a note. With a folder (a note dropped on a folder in the tree) it goes straight to the preview. */
 export async function openMove(path: string, folder?: string): Promise<void> {
   await flush();
-  Object.assign(mv, { path, query: '', plan: undefined, error: '', busy: false });
+  Object.assign(mv, { path, many: undefined, manyPlan: undefined, query: '', plan: undefined, error: '', busy: false });
+  render();
+  if (folder !== undefined) choose(folder);
+  else document.getElementById('mv-dest')?.focus();
+}
+
+/** Open the Move dialog for several notes at once. With a folder (the notes dropped on a folder in the tree) it goes straight to the preview. */
+export async function openMoveMany(paths: string[], folder?: string): Promise<void> {
+  await flush();
+  Object.assign(mv, { path: undefined, many: [...paths], manyPlan: undefined, query: '', plan: undefined, error: '', busy: false });
   render();
   if (folder !== undefined) choose(folder);
   else document.getElementById('mv-dest')?.focus();
@@ -32,12 +46,28 @@ export async function openMove(path: string, folder?: string): Promise<void> {
 function close(): void {
   mv.path = undefined;
   mv.plan = undefined;
+  mv.many = undefined;
+  mv.manyPlan = undefined;
   render();
 }
 
 function choose(folder: string): void {
   const { index } = state;
-  if (!index || !mv.path) return;
+  if (!index) return;
+  if (mv.many) {
+    try {
+      const plan = planMoveMany(index, mv.many, folder);
+      if (!plan.plans.length) throw new Error(`None of these notes can move there. ${plan.skipped[0]?.reason ?? ''}`.trim());
+      mv.manyPlan = plan;
+      mv.error = '';
+    } catch (e) {
+      mv.manyPlan = undefined;
+      mv.error = errorMessage(e);
+    }
+    render();
+    return;
+  }
+  if (!mv.path) return;
   try {
     mv.plan = planMove(index, mv.path, folder);
     mv.error = '';
@@ -54,7 +84,7 @@ const PICK_MAX = 400;
 /** Every folder that matches what was typed, the top level first, with how many notes each holds. */
 function allFolders(): { folder: string; notes: number }[] {
   const idx = state.index;
-  if (!idx || !mv.path) return [];
+  if (!idx || !(mv.path || mv.many)) return [];
   const q = mv.query.trim().toLowerCase();
   const list = [{ folder: '', notes: [...idx.notes.values()].filter((n) => !dirname(n.path)).length }, ...folderList(idx)];
   return list.filter((f) => !q || f.folder.toLowerCase().includes(q));
@@ -62,6 +92,7 @@ function allFolders(): { folder: string; notes: number }[] {
 
 /** The folders a note can move to: all of them except the one it is in. */
 function folders(): { folder: string; notes: number }[] {
+  if (mv.many) return allFolders();
   const here = mv.path ? dirname(mv.path) : '';
   return allFolders().filter((f) => f.folder !== here);
 }
@@ -78,6 +109,69 @@ function pickRow(f: { folder: string; notes: number }, here: string, flat: boole
   );
 }
 
+/** The folder box and the list of folders to pick from, shared by moving one note and moving several. */
+function pickerHtml(here: string): string {
+  let body = '';
+  const typed = mv.query.trim();
+  let clean = '';
+  try {
+    clean = typed ? cleanFolder(typed) : '';
+  } catch {
+    clean = '';
+  }
+  const list = folders();
+  const shown = allFolders().slice(0, PICK_MAX);
+  body +=
+    `<div class="fld"><label for="mv-dest">Move to folder</label><input id="mv-dest" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(mv.query)}"></div>` +
+    `<ul class="plain mvlist">` +
+    (clean && !list.some((f) => f.folder === clean) && clean !== here
+      ? `<li><button class="mv-row mv-new" data-mv-pick="${esc(clean)}"><span class="mv-name">+ New folder “${esc(clean)}”</span><span class="mv-n">Created when you move</span></button></li>`
+      : '') +
+    shown.map((f) => pickRow(f, here, !!mv.query.trim())).join('') +
+    '</ul>' +
+    (allFolders().length > PICK_MAX
+      ? `<p class="muted small" style="margin:0 0 8px">Showing the first ${PICK_MAX} folders. Type to narrow the list.</p>`
+      : '') +
+    (shown.length ? '' : '<p class="muted small" style="margin:0 0 8px">No folder matches. Press Enter to make it.</p>');
+  return body;
+}
+
+/** The dialog for moving several notes: the folder to pick, then exactly which notes move, which cannot and why, and how many links change. */
+function manyHtml(): string {
+  const idx = state.index;
+  const paths = mv.many;
+  if (!idx || !paths) return '';
+  const name = (path: string): string => esc(idx.notes.get(path)?.title ?? path);
+  let body = '';
+  if (!mv.manyPlan) {
+    body +=
+      `<h2>Move ${paths.length} notes</h2><p class="muted small" style="margin:0 0 8px">Pick the folder to move them to. You will see what changes before anything moves.</p>` +
+      pickerHtml('\u0000');
+  } else {
+    const p = mv.manyPlan;
+    const list = (rows: string[], more: number): string =>
+      `<ul class="plain small mvedits">${rows.join('')}${more > 0 ? `<li class="muted">and ${more} more</li>` : ''}</ul>`;
+    body +=
+      `<h2>Move ${p.plans.length} note${p.plans.length === 1 ? '' : 's'} to <span class="mono">${esc(where(p.folder))}</span></h2>` +
+      list(
+        p.plans.slice(0, 8).map((m) => `<li><b>${name(m.from)}</b> <span class="mono muted">${esc(m.from)} → ${esc(m.to)}</span></li>`),
+        p.plans.length - 8,
+      ) +
+      `<p class="muted small" style="margin:8px 0">${p.links ? `${p.links} link${p.links === 1 ? '' : 's'} will be updated so they still work.` : 'Links to these notes keep working, and their tasks move with them.'}</p>` +
+      (p.skipped.length
+        ? `<div class="notice small"><b>${p.skipped.length} will stay where ${p.skipped.length === 1 ? 'it is' : 'they are'}:</b>` +
+          list(
+            p.skipped.slice(0, 6).map((k) => `<li>${name(k.path)}: ${esc(k.reason)}</li>`),
+            p.skipped.length - 6,
+          ) +
+          '</div>'
+        : '') +
+      `<div class="row-gap"><button class="btn primary" data-act="mv-go-many"${mv.busy ? ' disabled' : ''}>${mv.busy ? 'Moving…' : `Move ${p.plans.length} note${p.plans.length === 1 ? '' : 's'} to ${esc(where(p.folder))}`}</button><button class="btn" data-act="mv-back-many">Pick a different folder</button></div>`;
+  }
+  if (mv.error) body += `<div class="notice err small">${esc(mv.error)}</div>`;
+  return `<div class="modal-back" data-mv-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="Move notes">${body}<button class="modal-x btn small" data-act="mv-close" aria-label="Close">Close</button></div></div>`;
+}
+
 export function html(): string {
   let h = '';
   const idx = state.index;
@@ -88,27 +182,7 @@ export function html(): string {
     let body = '';
     if (!mv.plan) {
       body += `<h2>Move “${title}”</h2><p class="muted small" style="margin:0 0 8px">It is in <span class="mono">${esc(where(here))}</span> now. Pick the folder to move it to, or type a new folder name.</p>`;
-      const typed = mv.query.trim();
-      let clean = '';
-      try {
-        clean = typed ? cleanFolder(typed) : '';
-      } catch {
-        clean = '';
-      }
-      const list = folders();
-      const shown = allFolders().slice(0, PICK_MAX);
-      body +=
-        `<div class="fld"><label for="mv-dest">Move to folder</label><input id="mv-dest" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(mv.query)}"></div>` +
-        `<ul class="plain mvlist">` +
-        (clean && !list.some((f) => f.folder === clean) && clean !== dirname(mv.path)
-          ? `<li><button class="mv-row mv-new" data-mv-pick="${esc(clean)}"><span class="mv-name">+ New folder “${esc(clean)}”</span><span class="mv-n">Created when you move</span></button></li>`
-          : '') +
-        shown.map((f) => pickRow(f, here, !!mv.query.trim())).join('') +
-        '</ul>' +
-        (allFolders().length > PICK_MAX
-          ? `<p class="muted small" style="margin:0 0 8px">Showing the first ${PICK_MAX} folders. Type to narrow the list.</p>`
-          : '') +
-        (shown.length ? '' : '<p class="muted small" style="margin:0 0 8px">No folder matches. Press Enter to make it.</p>');
+      body += pickerHtml(here);
     } else {
       const p = mv.plan;
       const edits = [...p.outbound, ...p.inbound];
@@ -134,10 +208,74 @@ export function html(): string {
     if (mv.error) body += `<div class="notice err small">${esc(mv.error)}</div>`;
     h += `<div class="modal-back" data-mv-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="Move note">${body}<button class="modal-x btn small" data-act="mv-close" aria-label="Close">Close</button></div></div>`;
   }
+  if (mv.many && idx) h += manyHtml();
+  if (mv.doneMany) {
+    const n = mv.doneMany.moved.length;
+    h += `<div class="snack" role="status"><span>Moved ${n} note${n === 1 ? '' : 's'} to <span class="mono">${esc(where(mv.doneMany.folder))}</span></span><button class="btn small" data-act="mv-undo-many">Undo</button><button class="btn small" data-act="mv-dismiss" aria-label="Dismiss">×</button></div>`;
+  }
   if (mv.done) {
     h += `<div class="snack" role="status"><span>Moved “${esc(mv.done.title)}” to <span class="mono">${esc(mv.done.to)}</span></span><button class="btn small" data-act="mv-undo">Undo</button><button class="btn small" data-act="mv-dismiss" aria-label="Dismiss">×</button></div>`;
   }
   return h;
+}
+
+/** Move the planned notes; the tree forgets its picks, and the snackbar can move each one back. */
+async function goMany(): Promise<void> {
+  const { storage, index } = state;
+  const plan = mv.manyPlan;
+  if (!storage || !index || !plan) return;
+  mv.busy = true;
+  mv.error = '';
+  render();
+  const open = notes.path;
+  const r = await applyMoveMany(
+    storage,
+    index,
+    plan.plans.map((p) => p.from),
+    plan.folder,
+  );
+  for (const m of r.moved) openedRenamed(m.from, m.to);
+  window.clearTimeout(mv.timer);
+  mv.busy = false;
+  if (r.moved.length) {
+    mv.doneMany = { moved: r.moved, folder: plan.folder };
+    mv.timer = window.setTimeout(() => ((mv.doneMany = undefined), render()), 15000);
+  }
+  if (r.failed) {
+    mv.error = `Moved ${r.moved.length} of ${plan.plans.length}, then stopped at “${index.notes.get(r.failed.path)?.title ?? r.failed.path}”: ${r.failed.error}`;
+    mv.manyPlan = undefined;
+    mv.many = plan.plans.map((p) => p.from).filter((f) => !r.moved.some((m) => m.from === f));
+    render();
+    return;
+  }
+  mv.many = undefined;
+  mv.manyPlan = undefined;
+  const now = r.moved.find((m) => m.from === open);
+  if (now) await openNote(now.to);
+  else render();
+}
+
+/** Move each note back to the folder it came from. */
+async function undoMany(): Promise<void> {
+  const { storage, index } = state;
+  const d = mv.doneMany;
+  if (!storage || !index || !d) return;
+  mv.doneMany = undefined;
+  const open = notes.path;
+  let back: string | undefined;
+  for (const m of d.moved) {
+    try {
+      const plan = planMove(index, m.to, dirname(m.from));
+      const r = await applyMove(storage, index, plan, new Set(plan.inbound.map((e) => e.id)));
+      openedRenamed(r.from, r.to);
+      if (r.from === open) back = r.to;
+    } catch (e) {
+      mv.error = `Could not move “${m.to}” back. ${errorMessage(e)}`;
+      break;
+    }
+  }
+  if (back) await openNote(back);
+  else render();
 }
 
 async function go(from: string, folder: string, title: string, undo: boolean): Promise<void> {
@@ -167,7 +305,7 @@ async function go(from: string, folder: string, title: string, undo: boolean): P
 
 export async function click(target: HTMLElement): Promise<boolean> {
   const pick = target.closest<HTMLElement>('[data-mv-pick]');
-  if (pick && mv.path) {
+  if (pick && (mv.path || mv.many)) {
     choose(pick.dataset.mvPick ?? '');
     return true;
   }
@@ -199,8 +337,21 @@ export async function click(target: HTMLElement): Promise<boolean> {
         await go(to, dirname(from), title, true);
       }
       return true;
+    case 'mv-go-many':
+      if (!mv.busy) await goMany();
+      return true;
+    case 'mv-back-many':
+      mv.manyPlan = undefined;
+      mv.error = '';
+      render();
+      document.getElementById('mv-dest')?.focus();
+      return true;
+    case 'mv-undo-many':
+      await undoMany();
+      return true;
     case 'mv-dismiss':
       mv.done = undefined;
+      mv.doneMany = undefined;
       render();
       return true;
   }
@@ -217,7 +368,7 @@ export function input(e: Event): boolean {
 
 /** Enter in the folder box picks the top match, or the typed (new) folder. */
 export function keydown(e: KeyboardEvent): boolean {
-  if (!mv.path) return false;
+  if (!mv.path && !mv.many) return false;
   if (e.key === 'Escape') {
     close();
     return true;

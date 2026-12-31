@@ -25,6 +25,10 @@ export const hooks = {
   move: (_path: string, _folder?: string): void => {},
   /** Set by the app: opens the Rename folder dialog for a folder. */
   rename: (_folder: string): void => {},
+  /** Set by the app: opens the Move dialog for several notes, straight to the preview when a folder is given. */
+  moveMany: (_paths: string[], _folder?: string): void => {},
+  /** Set by the app: opens the folder move preview for a folder dropped into another folder (empty: the top level). */
+  moveFolder: (_from: string, _into: string): void => {},
 };
 
 export const treeState = {
@@ -42,8 +46,12 @@ export const treeState = {
   newError: '',
   /** What the last New folder did, shown until the next action. */
   said: '',
-  /** The note being dragged, so a folder can tell a drop is for it. */
-  dragging: '',
+  /** The notes being dragged (one, or all the picked ones), so a folder can tell a drop is for it. */
+  dragging: [] as string[],
+  /** The folder being dragged. */
+  draggingFolder: '',
+  /** The notes picked with Ctrl/Cmd+click (or x), to move together. */
+  picked: new Set<string>(),
 };
 
 function load(): Set<string> | undefined {
@@ -88,14 +96,14 @@ function rowHtml(r: TreeRow, tab: string): string {
     // An open folder with nothing in it says so, so the notes below it are not taken for its contents.
     const hint = r.open && !f.folders.length && !f.notes.length ? `<div class="trow-empty" aria-hidden="true" style="--lv:${r.level + 1}">Empty</div>` : '';
     return (
-      `<div class="nrow tfolder${f.count ? '' : ' tbare'}" role="treeitem" aria-level="${r.level}" aria-expanded="${r.open}" data-tree-folder="${esc(f.path)}" data-tree-row="${esc(rowKey(r))}" tabindex="${tab === rowKey(r) ? 0 : -1}" ${lv}>` +
+      `<div class="nrow tfolder${f.count ? '' : ' tbare'}" draggable="true" role="treeitem" aria-level="${r.level}" aria-expanded="${r.open}" data-tree-folder="${esc(f.path)}" data-tree-row="${esc(rowKey(r))}" tabindex="${tab === rowKey(r) ? 0 : -1}" ${lv}>` +
       `${CHEVRON}${FOLDER}<span class="tname">${esc(f.name)}</span><span class="tcount">${f.count}</span></div>${hint}`
     );
   }
   const n = r.note;
   const un = isUntended(n);
   return (
-    `<div class="item note-item nrow tnote${un ? ' untended' : ''}" draggable="true" role="treeitem" aria-level="${r.level}" data-note="${esc(n.path)}" data-tree-row="${esc(rowKey(r))}" aria-current="${n.path === notes.path}" tabindex="${tab === rowKey(r) ? 0 : -1}" title="${esc(n.title)}"${un ? ' aria-description="Untended: it does not say what it is"' : ''} ${lv}>` +
+    `<div class="item note-item nrow tnote${un ? ' untended' : ''}${treeState.picked.has(n.path) ? ' picked' : ''}" draggable="true" aria-selected="${treeState.picked.has(n.path)}" role="treeitem" aria-level="${r.level}" data-note="${esc(n.path)}" data-tree-row="${esc(rowKey(r))}" aria-current="${n.path === notes.path}" tabindex="${tab === rowKey(r) ? 0 : -1}" title="${esc(n.title)}"${un ? ' aria-description="Untended: it does not say what it is"' : ''} ${lv}>` +
     `<span class="note-title">${kindIcon(n)}${esc(n.title)}</span></div>`
   );
 }
@@ -112,6 +120,8 @@ export function treeHtml(): string {
     for (const a of ancestorsOf(notes.path)) if (!treeState.open.has(a)) (treeState.open.add(a), (added = true));
     if (added) save();
   }
+  // A picked note that is gone (moved, renamed, deleted) is no longer picked.
+  for (const p of treeState.picked) if (!state.index?.notes.has(p)) treeState.picked.delete(p);
   const rows = visibleRows(root, treeState.open, treeState.untendedOnly);
   const limit = notes.listPages * TREE_PAGE;
   const shown = rows.slice(0, limit);
@@ -126,7 +136,10 @@ export function treeHtml(): string {
   const form = treeState.creating
     ? `<form class="tree-new row-gap" data-tree-new-form><label class="sr" for="tree-new-name">New folder name</label><input id="tree-new-name" class="inp" type="text" autocomplete="off" spellcheck="false" placeholder="projects/website-relaunch" value="${esc(newDraft)}"><button type="submit" class="btn small primary">Create</button><button type="button" class="btn small" data-tree-new-cancel>Cancel</button></form>`
     : '';
-  let h = `<div class="tree-tools">${newBtn}${pill}</div>${form}`;
+  const picked = treeState.picked.size
+    ? `<div class="tree-picked row-gap" role="status"><span><b>${treeState.picked.size}</b> picked</span><button class="btn small primary" data-tree-move-picked>Move…</button><button class="btn small" data-tree-clear-picked>Clear</button></div>`
+    : '';
+  let h = `<div class="tree-tools">${newBtn}${pill}</div>${form}${picked}`;
   if (treeState.newError) h += `<div class="notice err small" role="alert">${esc(treeState.newError)}</div>`;
   if (treeState.said) h += `<p class="muted small tree-said" role="status">${esc(treeState.said)}</p>`;
   h += shown.length
@@ -201,6 +214,15 @@ export function treeClick(target: HTMLElement): boolean {
     redraw();
     return true;
   }
+  if (target.closest('[data-tree-move-picked]')) {
+    hooks.moveMany([...treeState.picked]);
+    return true;
+  }
+  if (target.closest('[data-tree-clear-picked]')) {
+    treeState.picked.clear();
+    redraw();
+    return true;
+  }
   if (target.closest('[data-tree-untended]')) {
     toggleUntended();
     return true;
@@ -211,6 +233,24 @@ export function treeClick(target: HTMLElement): boolean {
     return true;
   }
   return false;
+}
+
+/** Pick a note, or let it go, to move it together with the others picked. */
+function togglePick(path: string): void {
+  if (!treeState.picked.delete(path)) treeState.picked.add(path);
+  treeState.focus = `n:${path}`;
+  treeState.refocus = true;
+  redraw();
+}
+
+/** Ctrl or Cmd+click on a note in the tree picks it instead of opening it. Returns true when it was one. */
+export function treePick(e: MouseEvent): boolean {
+  if (!e.ctrlKey && !e.metaKey) return false;
+  const path = closestEl<HTMLElement>(e.target, '#note-list .tnote')?.dataset.note;
+  if (!path) return false;
+  e.preventDefault();
+  togglePick(path);
+  return true;
 }
 
 /**
@@ -278,7 +318,14 @@ export function treeKeydown(e: KeyboardEvent): boolean {
     case 'm':
       if (folder !== undefined || e.shiftKey || !row.dataset.note) return false;
       e.preventDefault();
-      hooks.move(row.dataset.note);
+      if (treeState.picked.size > 1 || (treeState.picked.size === 1 && !treeState.picked.has(row.dataset.note)))
+        hooks.moveMany([...new Set([...treeState.picked, row.dataset.note])]);
+      else hooks.move(row.dataset.note);
+      return true;
+    case 'x':
+      if (folder !== undefined || e.shiftKey || !row.dataset.note) return false;
+      e.preventDefault();
+      togglePick(row.dataset.note);
       return true;
     case 'Enter':
     case ' ':
@@ -314,38 +361,69 @@ export async function createFolder(): Promise<void> {
   if (treeState.newError) document.getElementById('tree-new-name')?.focus();
 }
 
-/* ---------- dragging a note onto a folder ---------- */
+/* ---------- dragging notes and folders onto a folder ---------- */
 
 export function treeDragStart(e: DragEvent): void {
-  const path = closestEl<HTMLElement>(e.target, '#note-list .tnote')?.dataset.note;
-  if (!path || !e.dataTransfer) return;
-  treeState.dragging = path;
-  e.dataTransfer.setData('text/plain', `tree:${path}`);
+  if (!e.dataTransfer) return;
+  const note = closestEl<HTMLElement>(e.target, '#note-list .tnote')?.dataset.note;
+  const folder = closestEl<HTMLElement>(e.target, '#note-list .tfolder')?.dataset.treeFolder;
+  if (note) {
+    // A picked note takes the others picked along; an unpicked one goes alone.
+    treeState.dragging = treeState.picked.has(note) ? [...treeState.picked] : [note];
+    treeState.draggingFolder = '';
+    e.dataTransfer.setData('text/plain', `tree:${note}`);
+  } else if (folder) {
+    treeState.dragging = [];
+    treeState.draggingFolder = folder;
+    e.dataTransfer.setData('text/plain', `tree-folder:${folder}`);
+  } else return;
   e.dataTransfer.effectAllowed = 'move';
+  // The Top level target is added after the drag has started (drawing it cannot cancel the drag) and at the end of the tree, so no row moves from under the pointer.
+  window.setTimeout(() => {
+    const tree = document.querySelector('#note-list .tree');
+    if (!tree || tree.querySelector('.ttop') || (!treeState.dragging.length && !treeState.draggingFolder)) return;
+    tree.insertAdjacentHTML(
+      'beforeend',
+      `<div class="nrow tfolder ttop" data-tree-folder="" data-tree-top>${FOLDER}<span class="tname">Top level</span></div>`,
+    );
+  }, 0);
 }
 
 const clearOver = (): void => document.querySelectorAll('#note-list .tfolder.over').forEach((c) => c.classList.remove('over'));
 
+/** Whether what is being dragged can go into `folder` (empty: the top level). */
+function fits(folder: string): boolean {
+  const from = treeState.draggingFolder;
+  if (from) return folder !== dirname(from) && folder !== from && !`${folder}/`.startsWith(`${from}/`);
+  return treeState.dragging.some((p) => dirname(p) !== folder);
+}
+
 export function treeDragOver(e: DragEvent): void {
-  if (!treeState.dragging) return;
+  if (!treeState.dragging.length && !treeState.draggingFolder) return;
   const f = closestEl<HTMLElement>(e.target, '#note-list [data-tree-folder]');
-  if (!f || f.dataset.treeFolder === dirname(treeState.dragging)) return;
+  if (!f || !fits(f.dataset.treeFolder ?? '')) return;
   e.preventDefault();
   clearOver();
   f.classList.add('over');
 }
 
 export function treeDragEnd(): void {
-  treeState.dragging = '';
+  treeState.dragging = [];
+  treeState.draggingFolder = '';
   clearOver();
+  document.querySelector('#note-list .ttop')?.remove();
 }
 
 /** A drop only opens the Move preview. Nothing moves until it is confirmed there. */
 export function treeDrop(e: DragEvent): void {
-  const path = treeState.dragging;
+  const paths = treeState.dragging;
+  const from = treeState.draggingFolder;
   const f = closestEl<HTMLElement>(e.target, '#note-list [data-tree-folder]')?.dataset.treeFolder;
+  const ok = f !== undefined && fits(f);
   treeDragEnd();
-  if (!path || f === undefined || f === dirname(path)) return;
+  if (!ok || f === undefined) return;
   e.preventDefault();
-  hooks.move(path, f);
+  if (from) hooks.moveFolder(from, f);
+  else if (paths.length > 1) hooks.moveMany(paths, f);
+  else if (paths[0]) hooks.move(paths[0], f);
 }

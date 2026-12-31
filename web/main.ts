@@ -20,7 +20,7 @@ import * as move from './move';
 import * as notes from './notes';
 import { installAddress, syncAddress } from './note-address';
 import * as notesClick from './notes-click';
-import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown } from './folder-tree';
+import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown, treePick } from './folder-tree';
 import * as palette from './palette';
 import { stepNote } from './opened';
 import { cardActions } from './person-card';
@@ -611,6 +611,7 @@ app.addEventListener('click', (e) => {
     if (await journalScreen.click(target)) return;
     if (await backup.click(target)) return;
     if (await move.click(target)) return;
+    if (treePick(e)) return;
     if (await folderRename.click(target)) return;
     if (await menu.click(target)) return;
     if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
@@ -863,6 +864,8 @@ app.addEventListener('change', (e) => {
 });
 
 treeHooks.move = (path, folder) => void move.openMove(path, folder);
+treeHooks.moveMany = (paths, folder) => void move.openMoveMany(paths, folder);
+treeHooks.moveFolder = (from, into) => void folderRename.openFolderMove(from, into);
 treeHooks.rename = (folder) => void folderRename.openFolderRename(folder);
 app.addEventListener('dragstart', (e) => {
   treeDragStart(e);

@@ -16,8 +16,10 @@ export const fr = {
   plan: undefined as FolderMovePlan | undefined,
   error: '',
   busy: false,
-  /** The snackbar after a rename: both names, so it can be renamed back. */
-  done: undefined as undefined | { from: string; to: string },
+  /** The folder is being moved into another folder (dragged in the tree) rather than renamed. */
+  moving: false,
+  /** The snackbar after a rename or move: both paths, so it can be put back. */
+  done: undefined as undefined | { from: string; to: string; moved?: boolean },
   timer: 0,
   /** The small menu on a folder row (right-click or long press). */
   menu: undefined as undefined | { path: string; x: number; y: number },
@@ -28,11 +30,31 @@ const lastName = (path: string): string => path.split('/').pop() ?? path;
 /** Open the dialog for a folder (right-click, F2 or the ⋯ in the tree). */
 export async function openFolderRename(path: string): Promise<void> {
   await flush();
-  Object.assign(fr, { path, name: lastName(path), plan: undefined, error: '', busy: false });
+  Object.assign(fr, { path, name: lastName(path), plan: undefined, error: '', busy: false, moving: false });
   render();
   const box = document.getElementById('fr-name') as HTMLInputElement | null;
   box?.focus();
   box?.select();
+}
+
+/**
+ * Open the dialog for moving a folder into another folder (`into` is empty for the top level), straight to the preview. The folder keeps its
+ * name. When it cannot move there (into itself, or a folder or file of that name is already there) the dialog says why.
+ */
+export async function openFolderMove(from: string, into: string): Promise<void> {
+  await flush();
+  const to = into ? `${into}/${lastName(from)}` : lastName(from);
+  Object.assign(fr, { path: from, name: lastName(from), plan: undefined, error: '', busy: false, moving: true });
+  const idx = state.index;
+  try {
+    if (!idx) throw new Error('No folder is open.');
+    if (dirname(from) === into) throw new Error('It is already there.');
+    if (idx.allFolders().some((f) => f.toLowerCase() === to.toLowerCase())) throw new Error(`A folder called ${slash(to)} is already there.`);
+    fr.plan = planFolderMove(idx, from, to);
+  } catch (e) {
+    fr.error = errorMessage(e);
+  }
+  render();
 }
 
 /** Right-click, or a long press on a phone, on a folder in the tree. Returns true if it opened the menu. */
@@ -95,7 +117,9 @@ export function html(): string {
   }
   if (fr.path && state.index) {
     let body = '';
-    if (!fr.plan) {
+    if (!fr.plan && fr.moving) {
+      body += `<h2>Move the folder “${esc(lastName(fr.path))}”</h2><p class="muted small" style="margin:0 0 8px">It cannot move there.</p>`;
+    } else if (!fr.plan) {
       const n = [...state.index.files].filter((f) => f.startsWith(`${fr.path}/`)).length;
       body +=
         `<h2>Rename the folder “${esc(lastName(fr.path))}”</h2>` +
@@ -107,7 +131,9 @@ export function html(): string {
       const to = (path: string): string => (path.startsWith(`${p.from}/`) ? `${p.to}${path.slice(p.from.length)}` : path);
       const edits = p.edits;
       body +=
-        `<h2>Rename “${esc(lastName(p.from))}” to “${esc(lastName(p.to))}”</h2>` +
+        (fr.moving
+          ? `<h2>Move the folder “${esc(lastName(p.from))}” into <span class="mono">${esc(dirname(p.to) ? slash(dirname(p.to)) : 'the top level')}</span></h2>`
+          : `<h2>Rename “${esc(lastName(p.from))}” to “${esc(lastName(p.to))}”</h2>`) +
         `<dl class="mvfromto"><dt>From</dt><dd class="mono">${esc(slash(p.from))}</dd><dt>To</dt><dd class="mono"><b>${esc(slash(p.to))}</b></dd></dl>` +
         `<p class="muted small" style="margin:0 0 8px">${p.files.length} file${p.files.length === 1 ? '' : 's'} and ${p.folders.length} folder${p.folders.length === 1 ? '' : 's'} (empty ones too) move with it. Nothing inside them changes except links that would stop working.</p>` +
         `<div class="grp">${edits.length ? `${edits.length} link line${edits.length === 1 ? '' : 's'} will be updated so they still work${p.outsideNotes ? `, in ${p.outsideNotes} other note${p.outsideNotes === 1 ? '' : 's'}` : ''}` : 'No links need updating'}</div>` +
@@ -121,13 +147,13 @@ export function html(): string {
               .join('')}${edits.length > 8 ? `<li class="muted">and ${edits.length - 8} more</li>` : ''}</ul>`
           : '') +
         p.warnings.map((w) => `<div class="notice small">${esc(w)}</div>`).join('') +
-        `<div class="row-gap"><button class="btn primary" data-act="fr-go"${fr.busy ? ' disabled' : ''}>${fr.busy ? 'Renaming…' : 'Rename folder'}</button><button class="btn" data-act="fr-back">Change the name</button></div>`;
+        `<div class="row-gap"><button class="btn primary" data-act="fr-go"${fr.busy ? ' disabled' : ''}>${fr.busy ? (fr.moving ? 'Moving…' : 'Renaming…') : fr.moving ? 'Move folder' : 'Rename folder'}</button>${fr.moving ? '<button class="btn" data-act="fr-close">Cancel</button>' : '<button class="btn" data-act="fr-back">Change the name</button>'}</div>`;
     }
     if (fr.error) body += `<div class="notice err small" role="alert">${esc(fr.error)}</div>`;
-    h += `<div class="modal-back" data-fr-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="Rename folder">${body}<button class="modal-x btn small" data-act="fr-close" aria-label="Close">Close</button></div></div>`;
+    h += `<div class="modal-back" data-fr-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="${fr.moving ? 'Move folder' : 'Rename folder'}">${body}<button class="modal-x btn small" data-act="fr-close" aria-label="Close">Close</button></div></div>`;
   }
   if (fr.done) {
-    h += `<div class="snack" role="status"><span>Renamed <span class="mono">${esc(slash(fr.done.from))}</span> to <span class="mono">${esc(slash(fr.done.to))}</span></span><button class="btn small" data-act="fr-undo">Undo</button><button class="btn small" data-act="fr-dismiss" aria-label="Dismiss">×</button></div>`;
+    h += `<div class="snack" role="status"><span>${fr.done.moved ? 'Moved' : 'Renamed'} <span class="mono">${esc(slash(fr.done.from))}</span> to <span class="mono">${esc(slash(fr.done.to))}</span></span><button class="btn small" data-act="fr-undo">Undo</button><button class="btn small" data-act="fr-dismiss" aria-label="Dismiss">×</button></div>`;
   }
   return h;
 }
@@ -146,7 +172,7 @@ async function go(from: string, to: string, undo: boolean): Promise<void> {
     fr.path = undefined;
     fr.plan = undefined;
     fr.busy = false;
-    fr.done = undo ? undefined : { from, to };
+    fr.done = undo ? undefined : { from, to, moved: fr.moving };
     if (fr.done) fr.timer = window.setTimeout(() => ((fr.done = undefined), render()), 15000);
     renamedFolder(from, to);
     // A note that was open in the folder is open at its new path.
