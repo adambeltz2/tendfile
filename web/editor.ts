@@ -29,7 +29,7 @@ import { CodeBar } from './code-bar';
 let plainPasteUntil = 0;
 const HL_MAX_LINES = 600; // a code block is coloured up to this many lines, and lines up to this long: the rest stays plain, so a huge paste cannot slow typing
 const HL_MAX_LINE = 1000;
-import { tableOptions, tableView } from './table-widget';
+import { tableExtension, tableOptions } from './table-widget';
 import { Decoration, EditorView, ViewPlugin, WidgetType, hoverTooltip, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { addDays } from '../src/query';
 import type { LinkTarget, SuggestKind } from '../src/vocabulary';
@@ -1086,7 +1086,7 @@ export function createEditor(o: {
         : []),
       ...(o.previewLink ? [linkHover(o.previewLink)] : []),
       tableOptions.of({ openLink: o.openLink }),
-      mode.of([livePreview, tableView, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])]),
+      mode.of([livePreview, tableExtension, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])]),
       EditorView.domEventHandlers({
         mousedown(e, view) {
           const el = e.target as HTMLElement;
@@ -1145,7 +1145,9 @@ export function createEditor(o: {
     setXray(on) {
       view.dispatch({
         effects: mode.reconfigure(
-          on ? EditorView.contentAttributes.of({ class: 'cm-xray' }) : [livePreview, tableView, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])],
+          on
+            ? EditorView.contentAttributes.of({ class: 'cm-xray' })
+            : [livePreview, tableExtension, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])],
         ),
       });
     },

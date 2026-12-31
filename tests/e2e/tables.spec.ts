@@ -214,6 +214,45 @@ test.describe('tables', () => {
       await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}${T}\n\nNotes\n\`\`\`\nSELECT 1\n\`\`\`\n`);
     });
 
+    test('a click just under a table that a code fence follows makes room and types there, not inside the fence', async ({ page }) => {
+      const dir = await openVault(page, { 'a.md': `${head}${T}\n\`\`\`\nSELECT 1\n\`\`\`\n` }, true, 'home');
+      await open(page, 'Alpha');
+      const box = (await page.locator('.cm-table').boundingBox())!;
+      await page.mouse.click(box.x + 200, box.y + box.height + 3);
+      await page.keyboard.type('Notes');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}${T}\n\nNotes\n\`\`\`\nSELECT 1\n\`\`\`\n`);
+    });
+
+    test('a click well inside the code fence still goes into the fence, and one beside the table is not taken for "below"', async ({ page }) => {
+      const text = `${head}${T}\n\`\`\`\nSELECT 1\n\`\`\`\n`;
+      const dir = await openVault(page, { 'a.md': text }, true, 'home');
+      await open(page, 'Alpha');
+      await page.locator('.cm-code', { hasText: 'SELECT 1' }).click();
+      await page.keyboard.type('X');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(text.replace('SELECT 1', 'SELECT 1X'));
+    });
+
+    test('a click under a table with a blank line below only moves the cursor there', async ({ page }) => {
+      const dir = await openVault(page, { 'a.md': `${head}${T}\n\nAfter\n` }, true, 'home');
+      await open(page, 'Alpha');
+      const box = (await page.locator('.cm-table').boundingBox())!;
+      await page.mouse.click(box.x + 200, box.y + box.height + 3);
+      await page.keyboard.type('X');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}${T}\nX\nAfter\n`);
+    });
+
+    test('a click under a table while a cell is being edited saves the cell first', async ({ page }) => {
+      const dir = await openVault(page, { 'a.md': `${head}${T}\n\`\`\`\nSELECT 1\n\`\`\`\n` }, true, 'home');
+      await open(page, 'Alpha');
+      await page.locator('.cm-table .cv', { hasText: '2' }).click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('22');
+      const box = (await page.locator('.cm-table').boundingBox())!;
+      await page.mouse.click(box.x + 200, box.y + box.height + 3);
+      await page.keyboard.type('Notes');
+      await expect.poll(() => readFileOrEmpty(page, dir, 'a.md')).toBe(`${head}| A | B |\n| --- | --- |\n| 1 | 22 |\n\nNotes\n\`\`\`\nSELECT 1\n\`\`\`\n`);
+    });
+
     test('with a blank line below already, nothing is added: the cursor just goes there', async ({ page }) => {
       const text = `${head}${T}\n\nAfter\n`;
       const dir = await openVault(page, { 'a.md': text }, true, 'home');

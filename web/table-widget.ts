@@ -531,19 +531,7 @@ class TableWidget extends WidgetType {
       e.preventDefault();
       commit();
       deactivate();
-      const doc = view.state.doc;
-      const last = doc.line(Math.min(ctl.t.end + 1, doc.lines));
-      const next = last.number < doc.lines ? doc.line(last.number + 1) : undefined;
-      const room = roomBelowTable(next?.text);
-      if (room.toNext && next) view.dispatch({ selection: { anchor: next.from }, scrollIntoView: true });
-      else
-        view.dispatch({
-          changes: { from: last.to, insert: room.insert },
-          selection: { anchor: last.to + room.insert.length },
-          scrollIntoView: true,
-          userEvent: 'input',
-        });
-      view.focus();
+      goBelowTable(view, ctl.t.end + 1);
     });
 
     /** The toolbar shows the column's alignment, and the header row cannot be deleted. */
@@ -696,6 +684,52 @@ export const tableView = StateField.define<DecorationSet>({
   update: (v, tr) => (tr.docChanged || tr.selection ? tableDecorations(tr.state) : v),
   provide: (f) => EditorView.decorations.from(f),
 });
+
+/** How far under a table (in px) a click counts as "below the table", not as a click on the line that follows it. */
+const BELOW_BAND = 8;
+
+/** Put the caret in room after the table that ends on doc line `endLine` (1-based): the blank line below it, or a new one. */
+function goBelowTable(view: EditorView, endLine: number): void {
+  const doc = view.state.doc;
+  const last = doc.line(Math.min(endLine, doc.lines));
+  const next = last.number < doc.lines ? doc.line(last.number + 1) : undefined;
+  const room = roomBelowTable(next?.text);
+  if (room.toNext && next) view.dispatch({ selection: { anchor: next.from }, scrollIntoView: true });
+  else
+    view.dispatch({
+      changes: { from: last.to, insert: room.insert },
+      selection: { anchor: last.to + room.insert.length },
+      scrollIntoView: true,
+      userEvent: 'input',
+    });
+  view.focus();
+}
+
+/**
+ * A click just under a drawn table means "write below it". Without this, when a code block (or any line) follows the table with
+ * nothing between, the click lands on that line and opens it instead. The room is made the same way the "Add a line below" button
+ * makes it, so the table and the line that follows are left untouched.
+ */
+export const tableBelowClick = EditorView.domEventHandlers({
+  mousedown(e, view) {
+    if (e.button !== 0 || e.detail > 1) return false;
+    for (const el of Array.from(view.dom.querySelectorAll<HTMLElement>('.cm-table'))) {
+      const r = el.getBoundingClientRect();
+      if (e.clientY < r.bottom || e.clientY >= r.bottom + BELOW_BAND || e.clientX < r.left) continue;
+      if (el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); // a cell being edited saves first
+      const start = view.state.doc.lineAt(view.posAtDOM(el)).number - 1;
+      const t = findTables(docLines(view.state)).find((x) => x.start === start);
+      if (!t) return false;
+      e.preventDefault();
+      goBelowTable(view, t.end + 1);
+      return true;
+    }
+    return false;
+  },
+});
+
+/** The table drawing and its click handling, as one editor extension. */
+export const tableExtension = [tableView, tableBelowClick];
 
 /** Ask for the caret to go into a cell of the table that starts on a line of the note (0-based), as soon as it is drawn. */
 export function requestTableFocus(startLine: number, r: number, c: number, select: Focus['select'] = 'all'): void {
