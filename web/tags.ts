@@ -1,5 +1,5 @@
 import type { FileEdit } from '../src/bulk';
-import { applyTagChange, checkTagChange, lookAlikes, normTag, planTagChange, tagRows, type TagChange, type TagRow } from '../src/tag-manager';
+import { applyTagChange, checkTagChange, lookAlikes, nestedTags, normTag, planTagChange, tagRows, type TagChange, type TagRow } from '../src/tag-manager';
 import { around } from './notes';
 import { errorMessage, render, rescan, state, writeFailure } from './store';
 import { esc } from './util';
@@ -71,6 +71,20 @@ function likeHtml(rows: TagRow[]): string {
   );
 }
 
+/** When the tag has tags under it (`work/q1` under `work`), the choice to take them along, each keeping the rest of its name. */
+function nestedHtml(from: string[], on: boolean | undefined): string {
+  const kids = state.index ? nestedTags(state.index, from) : [];
+  if (!kids.length) return '';
+  const shown = kids
+    .slice(0, 4)
+    .map((t) => `#${esc(t)}`)
+    .join(', ');
+  return (
+    `<label class="small" style="display:block;margin:6px 0"><input type="checkbox" data-tag-nested${on ? ' checked' : ''}> ` +
+    `Also rename the ${kids.length} tag${kids.length === 1 ? '' : 's'} under ${from.length > 1 ? 'them' : 'it'} (${shown}${kids.length > 4 ? ', …' : ''}); each keeps the rest of its name.</label>`
+  );
+}
+
 function pendingHtml(p: Pending): string {
   const c = p.change;
   const from = c.kind === 'rename' ? c.from : c.tags;
@@ -80,6 +94,7 @@ function pendingHtml(p: Pending): string {
       `<div class="notice tag-pending" role="group" aria-label="Rename a tag"><div class="fld"><label for="tag-new">${from.length > 1 ? `Merge ${what} into` : `Rename ${what} to`}</label>` +
       `<input id="tag-new" class="inp" type="text" autocomplete="off" data-suggest="tags" value="${esc(c.to)}" placeholder="new-tag"> ` +
       '<span class="muted small">An existing tag merges them. Nothing is written until you have seen the lines that change.</span></div>' +
+      nestedHtml(c.from, c.nested) +
       (p.error ? `<div class="notice err small">${esc(p.error)}</div>` : '') +
       `<div class="row-gap"><button class="btn primary" data-tag-preview${p.busy ? ' disabled' : ''}>${p.busy ? 'Looking…' : 'Show what changes'}</button><button class="btn" data-tag-cancel>Cancel</button></div></div>`
     );
@@ -90,6 +105,7 @@ function pendingHtml(p: Pending): string {
       : from.length > 1
         ? `Merge ${what} into #${esc(normTag(c.kind === 'rename' ? c.to : ''))}`
         : `Rename ${what} to #${esc(normTag(c.kind === 'rename' ? c.to : ''))}`;
+  const withKids = c.kind === 'rename' && c.nested && state.index && nestedTags(state.index, c.from).length ? ' and the tags under it' : '';
   const lines = p.edits
     .slice(0, MAX_FILES)
     .map(
@@ -98,7 +114,7 @@ function pendingHtml(p: Pending): string {
     )
     .join('');
   return (
-    `<div class="notice tag-pending" role="group" aria-label="What would change"><b>${verb}</b> · ${p.edits.length ? `${notes(p.edits.length)} would change` : 'nothing would change'}` +
+    `<div class="notice tag-pending" role="group" aria-label="What would change"><b>${verb}${withKids}</b> · ${p.edits.length ? `${notes(p.edits.length)} would change` : 'nothing would change'}` +
     (p.edits.length
       ? `<ul class="plain tag-lines">${lines}</ul>${p.edits.length > MAX_FILES ? `<p class="muted small">and ${p.edits.length - MAX_FILES} more</p>` : ''}`
       : '') +
@@ -151,7 +167,7 @@ export function html(): string {
 
 /** From a `#tag` card in a note: start renaming (or merging) that tag, as if its Rename button here had been pressed. The lines that would change are shown before anything is written. */
 export function startRename(tag: string): void {
-  tagsState.pending = { change: { kind: 'rename', from: [tag], to: tag }, stage: 'name', edits: [], error: '' };
+  tagsState.pending = { change: { kind: 'rename', from: [tag], to: tag, nested: true }, stage: 'name', edits: [], error: '' };
   tagsState.done = undefined;
   render();
   const box = document.getElementById('tag-new') as HTMLInputElement | null;
@@ -170,6 +186,10 @@ export function input(e: Event): boolean {
     tagsState.filter = t.value;
     const box = document.getElementById('tags-list');
     if (box && state.index) box.innerHTML = listHtml(tagRows(state.index));
+    return true;
+  }
+  if (t.matches('[data-tag-nested]') && tagsState.pending?.change.kind === 'rename') {
+    tagsState.pending.change = { ...tagsState.pending.change, nested: t.checked };
     return true;
   }
   if (t.id === 'tag-new' && tagsState.pending?.change.kind === 'rename') {
@@ -224,7 +244,7 @@ async function apply(): Promise<void> {
   const label =
     c.kind === 'delete'
       ? `Deleted ${c.tags.map((t) => `#${t}`).join(', ')} from ${notes(p.edits.length)}.`
-      : `${c.from.length > 1 ? 'Merged' : 'Renamed'} ${c.from.map((t) => `#${t}`).join(', ')} to #${normTag(c.to)} in ${notes(p.edits.length)}.`;
+      : `${c.from.length > 1 ? 'Merged' : 'Renamed'} ${c.from.map((t) => `#${t}`).join(', ')}${c.nested && nestedTags(index, c.from).length ? ' and the tags under it' : ''} to #${normTag(c.to)} in ${notes(p.edits.length)}.`;
   try {
     await around(() => applyTagChange(storage, index, p.edits));
     tagsState.done = { label, edits: p.edits };
@@ -258,7 +278,7 @@ export async function click(target: HTMLElement): Promise<boolean> {
   const q = (attr: string): string | undefined => target.closest<HTMLElement>(`[${attr}]`)?.getAttribute(attr) ?? undefined;
   const ren = q('data-tag-rename');
   if (ren !== undefined) {
-    tagsState.pending = { change: { kind: 'rename', from: [ren], to: ren }, stage: 'name', edits: [], error: '' };
+    tagsState.pending = { change: { kind: 'rename', from: [ren], to: ren, nested: true }, stage: 'name', edits: [], error: '' };
     tagsState.done = undefined;
     render();
     document.getElementById('tag-new')?.focus();

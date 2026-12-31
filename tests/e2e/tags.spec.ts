@@ -112,3 +112,59 @@ test.describe('Tags', () => {
     expect(await readFile(page, dir, 'e.md')).toBe('just #solo here, edited\n');
   });
 });
+
+test.describe('Tags under a tag', () => {
+  const NESTED = {
+    'a.md': '---\ntitle: A\ntags: [work, work/q1]\n---\nSee #work/q1/plan and #work.\n',
+    'b.md': 'Plain #work/q2 note\n',
+    'c.md': 'unrelated #other/work\n',
+  };
+
+  async function openNested(page: Page): Promise<string> {
+    const dir = await openVault(page, NESTED, true, 'home');
+    await nav(page, 'Tags').click();
+    await expect(page.getByRole('heading', { name: 'Tags' })).toBeVisible();
+    return dir;
+  }
+
+  test('renaming a tag offers the tags under it, takes them along by default, shows the lines, and Undo puts every byte back', async ({ page }) => {
+    const dir = await openNested(page);
+    await row(page, 'work').getByRole('button', { name: 'Rename or merge…' }).click();
+    await page.locator('#tag-new').fill('job');
+    const opt = page.getByLabel(/Also rename the 3 tags under it/);
+    await expect(opt).toBeChecked();
+    await page.getByRole('button', { name: 'Show what changes' }).click();
+    const box = page.getByRole('group', { name: 'What would change' });
+    await expect(box).toContainText('Rename #work to #job and the tags under it');
+    await expect(box).toContainText('2 notes would change');
+    await expect(box).toContainText('tags: [job, job/q1]');
+    expect(await readFile(page, dir, 'a.md')).toBe(NESTED['a.md']); // the preview writes nothing
+    await page.getByRole('button', { name: 'Change 2 notes' }).click();
+    await expect.poll(() => readFile(page, dir, 'a.md')).toBe('---\ntitle: A\ntags: [job, job/q1]\n---\nSee #job/q1/plan and #job.\n');
+    expect(await readFile(page, dir, 'b.md')).toBe('Plain #job/q2 note\n');
+    expect(await readFile(page, dir, 'c.md')).toBe(NESTED['c.md']);
+    await expect(page.locator('.tag-done')).toContainText('and the tags under it to #job');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => readFile(page, dir, 'a.md')).toBe(NESTED['a.md']);
+    expect(await readFile(page, dir, 'b.md')).toBe(NESTED['b.md']);
+  });
+
+  test('unticking the option renames only the tag itself', async ({ page }) => {
+    const dir = await openNested(page);
+    await row(page, 'work').getByRole('button', { name: 'Rename or merge…' }).click();
+    await page.locator('#tag-new').fill('job');
+    await page.getByLabel(/Also rename the 3 tags under it/).uncheck();
+    await page.getByRole('button', { name: 'Show what changes' }).click();
+    await expect(page.getByRole('group', { name: 'What would change' })).toContainText('1 note would change');
+    await page.getByRole('button', { name: 'Change 1 note' }).click();
+    await expect.poll(() => readFile(page, dir, 'a.md')).toBe('---\ntitle: A\ntags: [job, work/q1]\n---\nSee #work/q1/plan and #job.\n');
+    expect(await readFile(page, dir, 'b.md')).toBe(NESTED['b.md']);
+  });
+
+  test('a tag with nothing under it shows no such option', async ({ page }) => {
+    await openNested(page);
+    await row(page, 'work/q2').getByRole('button', { name: 'Rename or merge…' }).click();
+    await expect(page.locator('#tag-new')).toBeVisible();
+    await expect(page.getByLabel(/Also rename/)).toHaveCount(0);
+  });
+});
