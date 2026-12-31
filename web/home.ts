@@ -3,7 +3,7 @@ import { dirname } from '../src/index';
 import { portfolio } from '../src/hub';
 import { homeJournal, journalFor, listJournals } from '../src/journal';
 import { addDays } from '../src/query';
-import { changedToday, waitingOn, weekAhead } from '../src/home';
+import { changedToday, waitingByPerson, waitingOn, weekAhead } from '../src/home';
 import { inboxItems } from '../src/inbox';
 import { listFollowUps, nextActions } from '../src/projects';
 import { todayView } from '../src/query';
@@ -122,17 +122,29 @@ export function html(): string {
       : '<p class="muted small" style="margin:0">The Inbox is clear.</p>',
     unfiled.length ? ` <span class="chip late">${unfiled.length}</span>` : '',
   );
+  const waitingGroups = waitingByPerson(idx, t, waiting);
+  const WAIT_SHOWN = 6;
+  let shown = 0;
   h += card(
     'Waiting on',
     waiting.length
-      ? list(
-          waiting
-            .slice(0, 4)
-            .map(
-              (w) =>
-                `<button class="item note-quick" data-open="${esc(w.task.item.path)}" data-line="${w.task.item.line}"><span>${esc(w.task.item.title)}</span><span class="muted small">${w.task.people.length ? `@${esc(w.task.people[0] ?? '')} · ` : ''}${w.days !== undefined ? `${w.days} d` : ''}</span></button>`,
-            ),
-        )
+      ? waitingGroups
+          .map((g) => {
+            const items = g.items.slice(0, Math.max(0, WAIT_SHOWN - shown));
+            shown += items.length;
+            if (!items.length) return '';
+            return (
+              `<div class="home-wgroup"><div class="small"><b>${g.person ? `@${esc(g.person)}` : 'Nobody named'}</b> <span class="muted">${g.items.length}</span></div>` +
+              list(
+                items.map(
+                  (w) =>
+                    `<button class="item note-quick" data-open="${esc(w.task.item.path)}" data-line="${w.task.item.line}"><span>${esc(w.task.item.title)}</span><span class="muted small">${w.days !== undefined ? `${w.days} d` : ''}${w.task.item.due ? `${w.days !== undefined ? ' · ' : ''}follow up ${esc(fmtDate(w.task.item.due))}` : ''}</span></button>`,
+                ),
+              ) +
+              '</div>'
+            );
+          })
+          .join('') + (waiting.length > shown ? `<p class="muted small" style="margin:4px 0 0">and ${waiting.length - shown} more</p>` : '')
       : '<p class="muted small" style="margin:0">You are not waiting on anything.</p>',
   );
   const followups = listFollowUps(idx);

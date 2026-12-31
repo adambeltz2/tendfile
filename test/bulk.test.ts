@@ -91,3 +91,30 @@ describe('planBulk and applyBulk', () => {
     expect(ConflictError).toBeDefined();
   });
 });
+
+describe('waiting on someone', () => {
+  const W = { kind: 'waiting', who: '@Dana', on: '2026-12-31' } as const;
+  it('a checkbox line gets status:waiting, the day, and the person, and nothing else changes', () => {
+    expect(editInlineLine('- [ ] Send the file due:2026-12-10', W)).toBe('- [ ] Send the file due:2026-12-10 status:waiting waiting:2026-12-31 @Dana');
+    expect(editInlineLine('- [ ] Send the file\r', W)).toBe('- [ ] Send the file status:waiting waiting:2026-12-31 @Dana\r');
+  });
+  it('a line already waiting keeps its first day, and a person already named is not added twice', () => {
+    expect(editInlineLine('- [ ] X status:waiting waiting:2026-12-01 @dana', W)).toBe('- [ ] X status:waiting waiting:2026-12-01 @dana');
+    expect(editInlineLine('- [ ] X status:doing @sam', W)).toBe('- [ ] X status:waiting @sam waiting:2026-12-31 @Dana');
+  });
+  it('without a name it only sets the status', () => {
+    expect(editInlineLine('- [ ] X', { kind: 'waiting', who: '  ', on: '2026-12-31' })).toBe('- [ ] X status:waiting waiting:2026-12-31');
+  });
+  it('a task note gets status, the day it began, and the person in its people list', () => {
+    const out = editFileText(FILES['p/tasks/a.md']!, W)!;
+    expect(out).toBe(
+      '---\ntitle: A\nstatus: waiting\ntype: task\ndue: 2026-11-25\npeople: [dana]\ntags: []\nwaiting: 2026-12-31\n---\nbody\n'.replace(
+        'people: [dana]',
+        'people: [dana]',
+      ),
+    );
+  });
+  it('a line that is not a checkbox is left alone', () => {
+    expect(editInlineLine('Plain line', W)).toBeNull();
+  });
+});

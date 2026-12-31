@@ -443,7 +443,7 @@ function tableRow(t: HubTask): string {
     `<span class="tt" title="${esc(taskContext(t) ? `${i.title}  ·  ${taskContext(t)}` : i.title)}"><span class="t ttl">${priorityBadge(i.priority)}${esc(i.title)}</span>${extra ? ` <span class="tx tmeta">${extra}</span>` : ''}</span>` +
     (proj ? `<span class="tc">${esc(t.projects?.[0] ?? '')}</span>` : '') +
     `<span class="tc">${t.people.map((w) => `@${esc(w)}`).join(' ')}</span>` +
-    `<span class="tc due">${i.due ? esc(fmtDate(i.due)) : ''}${age ? ` <span class="age late">${esc(age.text)}</span>` : stale ? ` <span class="age stale" title="Open for ${stale} days, since ${esc(i.created ?? '')}">${esc(ageSince(i.created, today()) ?? '')}</span>` : ''}</span></li>`
+    `<span class="tc due"${i.due && t.status === 'waiting' ? ' title="Follow up on this day"' : ''}>${i.due ? `${t.status === 'waiting' ? '<span class="muted small">follow up</span> ' : ''}${esc(fmtDate(i.due))}` : ''}${age ? ` <span class="age late">${esc(age.text)}</span>` : stale ? ` <span class="age stale" title="Open for ${stale} days, since ${esc(i.created ?? '')}">${esc(ageSince(i.created, today()) ?? '')}</span>` : ''}</span></li>`
   );
 }
 
@@ -465,7 +465,7 @@ function cardRow(t: HubTask): string {
   const ctx = taskContext(t);
   const chip = (text: string, cls = ''): string => `<span class="cchip${cls}">${esc(text)}</span>`;
   const bits: string[] = [];
-  if (i.due) bits.push(`<span class="cdate">${CAL_ICON}${esc(fmtDate(i.due))}</span>`);
+  if (i.due) bits.push(`<span class="cdate">${CAL_ICON}${t.status === 'waiting' ? 'follow up ' : ''}${esc(fmtDate(i.due))}</span>`);
   if (notStarted(i, today())) bits.push(chip(`starts ${fmtDate(i.start as string)}`));
   if (hubState.project === ALL_PROJECTS && t.projects?.length) bits.push(chip(`+${t.projects[0]}`, ' pj'));
   for (const w of t.people) bits.push(chip(`@${w}`));

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.143.0] - 2026-12-31
+
+### Added
+- **Waiting on… in a task's details.** It asks who and sets `status:waiting`, the day it began and `@name` in one guarded write (a checkbox line gets `status:waiting waiting:<day> @name`; a task note gets `status`, `waiting` and `people`). A waiting task shows who and since when, with **No longer waiting** to take it back. New `waitOn` in `src/home.ts` and a `waiting` bulk action.
+- **Follow up.** On a waiting task, `due:` is the day to follow up: Reschedule is renamed Follow up, and rows and cards say "follow up" before the date.
+- **Home's Waiting on is grouped by person**, the longest wait first, tasks that name nobody last, each with days waited and its follow-up day. The cheat sheet says what `@dana` means on a waiting task.
+
 ## [2.142.0] - 2026-12-31
 
 ### Added

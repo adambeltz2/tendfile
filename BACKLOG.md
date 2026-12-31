@@ -11,7 +11,6 @@ Order is the owner's list order; each is its own pull request. Remove an item wh
 - `[FEATURE]` Person card: "Same as Ken Moore: add the alias ken" when exactly one person note starts with the name.
 - Also approved, moved here from the areas below:
 
-- **Waiting on** (the `waiting:` day is stamped since 2.81.0; typing `status:waiting` yourself still counts days from `created` until the task is moved through the app): a "Waiting on…" action in the task detail that sets the status and asks who (type-ahead, guarded write); use `due:` as the chase-by date and label it "Follow up"; group Home's waiting list by person; say in the cheat sheet that `@dana` on a waiting task means waiting on Dana. `src/home.ts`, `src/hub.ts`, `web/hub.ts`, `web/home.ts`, `web/guide.ts`.
 - A badge with the overdue count on the installed app icon, and notifications while the app is open. `web/main.ts`.
 - Move several notes at once; drag a whole folder onto another ("Move folder…"; the core is `src/folder-move.ts`, and Rename is built); a "Top level" drop target in the tree. `web/folder-tree.ts`, `web/folder-rename.ts`, `src/move.ts`.
 - Delete an attachment, move unused ones to `_unused/`, browse attachments (a grid with the notes that use each). `src/delete.ts`, `web/health.ts`, new `web/attachments.ts`.

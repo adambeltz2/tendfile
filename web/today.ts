@@ -1,8 +1,8 @@
 import { fmtDate } from '../src/dates';
 import { addDays } from '../src/query';
 import type { TaskItem } from '../src/index';
-import { reschedule, setPriority } from '../src/home';
-import { setTaskTitle } from '../src/writeback';
+import { daysSince, reschedule, setPriority, waitOn } from '../src/home';
+import { setTaskStatus, setTaskTitle } from '../src/writeback';
 import { makeTaskNote, taskOrigin } from '../src/tasklink';
 import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/recur';
 import { QUICK_DESTS, type QuickDest } from '../src/inline-capture';
@@ -140,6 +140,69 @@ export async function submitRename(): Promise<void> {
   render();
 }
 
+/** Which task's "Waiting on…" box is open. */
+let waitFor: string | undefined;
+
+/**
+ * "Waiting on…" for the selected open task: one click and a name marks it waiting on that person (status, the day it began and `@name`
+ * together, in one guarded write). A task that is already waiting shows since when and who, with a way back.
+ */
+export function waitingHtml(): string {
+  const t = state.selected ? state.index?.getTask(state.selected) : undefined;
+  if (!t || t.done) return '';
+  if (t.status === 'waiting') {
+    const days = daysSince(t.waiting ?? t.created, today());
+    const since = t.waiting ?? t.created;
+    const who = t.who.map((w) => `@${w.replace(/^@/, '')}`).join(' ');
+    return (
+      '<h2 style="margin-top:14px">Waiting on</h2>' +
+      `<p class="small" style="margin:0 0 6px">${who ? `<b>${esc(who)}</b>` : 'Nobody named'}${since && days !== undefined ? ` · since ${esc(fmtDate(since))} (${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'}`})` : ''}</p>` +
+      '<div class="row-gap" style="margin-top:0"><button class="btn small" data-wait-done>No longer waiting</button></div>'
+    );
+  }
+  if (waitFor === t.id)
+    return (
+      '<h2 style="margin-top:14px">Waiting on</h2>' +
+      '<form data-wait class="row-gap" style="margin-top:0"><input id="wait-who" class="inp" type="text" autocomplete="off" data-suggest="people" data-suggest-one data-suggest-sep="" placeholder="Who? (a name, or leave empty)" aria-label="Who you are waiting on" style="flex:1;min-width:0"> ' +
+      '<button class="btn small primary" type="submit">Mark waiting</button><button class="btn small" type="button" data-wait-cancel>Cancel</button></form>'
+    );
+  return '<h2 style="margin-top:14px">Waiting on</h2><div class="row-gap" style="margin-top:0"><button class="btn small" data-wait-open title="Mark this task as waiting on someone. It then shows on Home under Waiting on, and Reschedule becomes the day to follow up.">Waiting on…</button></div>';
+}
+
+/** Save the name typed in the Waiting on box. */
+export async function submitWaiting(): Promise<void> {
+  const { storage, index } = state;
+  const t = state.selected ? index?.getTask(state.selected) : undefined;
+  const box = document.getElementById('wait-who') as HTMLInputElement | null;
+  if (!storage || !index || !t || !box) return;
+  const who = box.value;
+  waitFor = undefined;
+  try {
+    state.log = await around(() => waitOn(storage, index, t, who, today()));
+  } catch (e) {
+    const friendly = writeFailure(e);
+    if (friendly) await rescan();
+    state.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
+  }
+  if (state.selected) await loadContext(state.selected).catch(() => undefined);
+  render();
+}
+
+async function stopWaiting(): Promise<void> {
+  const { storage, index } = state;
+  const t = state.selected ? index?.getTask(state.selected) : undefined;
+  if (!storage || !index || !t) return;
+  try {
+    state.log = await around(() => setTaskStatus(storage, index, t.id, 'todo', { completedOn: today() }));
+  } catch (e) {
+    const friendly = writeFailure(e);
+    if (friendly) await rescan();
+    state.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
+  }
+  if (state.selected) await loadContext(state.selected).catch(() => undefined);
+  render();
+}
+
 /** Move the chosen task's due date with one click: tomorrow, next Monday, in a week, a date you pick, or none. */
 export function rescheduleHtml(): string {
   const t = state.selected ? state.index?.getTask(state.selected) : undefined;
@@ -149,7 +212,7 @@ export function rescheduleHtml(): string {
   const nextMonday = addDays(d, (8 - dow) % 7 || 7);
   const btn = (label: string, date: string): string => `<button class="btn small" data-resched="${date}">${label}</button>`;
   return (
-    '<h2 style="margin-top:14px">Reschedule</h2><div class="row-gap" style="margin-top:0" role="group" aria-label="Reschedule this task">' +
+    `<h2 style="margin-top:14px">${t.status === 'waiting' ? 'Follow up' : 'Reschedule'}</h2><div class="row-gap" style="margin-top:0" role="group" aria-label="${t.status === 'waiting' ? 'Day to follow up' : 'Reschedule this task'}">` +
     `${btn('Tomorrow', addDays(d, 1))}${btn('Next Monday', nextMonday)}${btn('In a week', addDays(d, 7))}${btn('No date', '')}</div>` +
     `<label class="small muted" style="display:block;margin-top:6px">Pick a date <input type="date" class="inp date" data-resched-pick value="${esc(t.due ?? '')}" aria-label="Pick a new due date"></label>`
   );
@@ -251,7 +314,7 @@ function source(withLog = true, withTrash = false, withActions = true): string {
     // A task that is its own note can go to the trash; a task line inside another note has no file of its own to remove.
     const own = withTrash && state.selected && state.index?.getTask(state.selected)?.kind === 'file';
     h += `</div><div class="row-gap"><button class="btn small primary" data-open="${esc(c.path)}" data-line="${c.hi}">Open note</button>${withActions && task ? makeOwnButton(task) : ''}${own ? `<button class="btn small" data-task-trash="${esc(c.path)}">Move to Trash</button>` : ''}</div>`;
-    h += renameHtml() + rescheduleHtml();
+    h += renameHtml() + waitingHtml() + rescheduleHtml();
   }
   if (withLog) h += logHtml();
   return h;
@@ -299,6 +362,21 @@ export async function submitQuick(): Promise<void> {
 }
 
 export async function click(target: HTMLElement): Promise<boolean> {
+  if (target.closest('[data-wait-open]')) {
+    waitFor = state.selected;
+    render();
+    document.getElementById('wait-who')?.focus();
+    return true;
+  }
+  if (target.closest('[data-wait-cancel]')) {
+    waitFor = undefined;
+    render();
+    return true;
+  }
+  if (target.closest('[data-wait-done]')) {
+    await stopWaiting();
+    return true;
+  }
   const rs = target.closest<HTMLElement>('[data-resched]');
   if (rs) {
     await moveDue(rs.dataset.resched ?? '');

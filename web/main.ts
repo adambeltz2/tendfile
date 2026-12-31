@@ -762,6 +762,9 @@ app.addEventListener('submit', (e) => {
   if (form.matches('[data-quick]')) {
     e.preventDefault();
     void todayScreen.submitQuick();
+  } else if (form.matches('[data-wait]')) {
+    e.preventDefault();
+    void todayScreen.submitWaiting();
   } else if (form.matches('[data-rename]')) {
     e.preventDefault();
     void todayScreen.submitRename();

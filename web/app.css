@@ -1417,3 +1417,6 @@ html[data-kbbar] body { padding-bottom: 56px; }
 .mentions .mention .backline { margin: 2px 0 6px; overflow-wrap: anywhere; }
 .mentions mark { background: var(--sel); color: inherit; font-weight: 700; padding: 0 2px; border-radius: var(--r-xs); }
 .mention-done { margin: 8px 0; }
+
+.home-wgroup + .home-wgroup { margin-top: 8px; }
+.home-wgroup > .small { margin-bottom: 2px; }

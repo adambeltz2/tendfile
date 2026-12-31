@@ -83,6 +83,39 @@ export function waitingOn(index: VaultIndex, today: string): { task: HubTask; da
     .sort((a, b) => (b.days ?? -1) - (a.days ?? -1) || a.task.item.title.localeCompare(b.task.item.title));
 }
 
+/** Mark a task as waiting on someone, in one guarded edit: its status becomes waiting (stamped with today) and the person is added. */
+export async function waitOn(storage: VaultStorage, index: VaultIndex, task: TaskItem, who: string, today: string): Promise<ChangeResult> {
+  const plan = await planBulk(storage, index, [task.id], { kind: 'waiting', who, on: today });
+  const edit = plan.edits[0];
+  if (!edit) return { path: task.path, line: task.line, before: '', after: '', written: false };
+  const [change] = await applyBulk(storage, index, [edit]);
+  if (!change) throw new StaleError(task.path, task.line);
+  return change;
+}
+
+/** One person's share of the waiting list. `person` is empty for tasks that name nobody. */
+export interface WaitingGroup {
+  person: string;
+  items: { task: HubTask; days?: number }[];
+}
+
+/**
+ * What you are waiting on, grouped by the person (the first `@name` on the task). The group waiting longest comes first, and the tasks
+ * that name nobody come last. Inside a group, longest first, as in `waitingOn`.
+ */
+export function waitingByPerson(index: VaultIndex, today: string, list: { task: HubTask; days?: number }[] = waitingOn(index, today)): WaitingGroup[] {
+  const groups = new Map<string, WaitingGroup>();
+  for (const w of list) {
+    const person = (w.task.people[0] ?? '').replace(/^@/, '');
+    const key = person.toLowerCase();
+    const g = groups.get(key) ?? { person, items: [] };
+    g.items.push(w);
+    groups.set(key, g);
+  }
+  const longest = (g: WaitingGroup): number => g.items[0]?.days ?? -1;
+  return [...groups.values()].sort((a, b) => Number(!a.person) - Number(!b.person) || longest(b) - longest(a) || a.person.localeCompare(b.person));
+}
+
 /** Open tasks whose date has passed, longest overdue first. */
 export function slipped(index: VaultIndex, today: string): HubTask[] {
   return allTasks(index)
