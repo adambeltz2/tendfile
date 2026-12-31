@@ -90,6 +90,23 @@ async function createUnique(storage: VaultStorage, path: string, content: string
   throw new Error(`Could not find a free name for ${path}`);
 }
 
+/** Create a file from bytes at the path, or at the same with ` (2)`, ` (3)` before the extension. Never overwrites. */
+export async function createUniqueBinary(storage: VaultStorage, path: string, bytes: Uint8Array): Promise<string> {
+  const dot = path.lastIndexOf('.');
+  const base = dot > path.lastIndexOf('/') ? path.slice(0, dot) : path;
+  const ext = dot > path.lastIndexOf('/') ? path.slice(dot) : '';
+  for (let n = 1; n < 1000; n++) {
+    const p = n === 1 ? path : `${base} (${n})${ext}`;
+    try {
+      await storage.createBinary(p, bytes);
+      return p;
+    } catch (e) {
+      if (!(e instanceof ExistsError)) throw e;
+    }
+  }
+  throw new Error(`Could not find a free name for ${path}`);
+}
+
 export async function deleteNote(storage: VaultStorage, index: VaultIndex, plan: DeletePlan, opts: { trash: boolean }): Promise<DeleteResult> {
   const stat = await storage.stat(plan.path);
   // Compare with what the app last showed, so a change made before this click is noticed too.
@@ -127,7 +144,10 @@ export async function listTrash(storage: VaultStorage): Promise<TrashItem[]> {
 /** Put a trashed note back where it was, or beside it with a number if something is there now. */
 export async function restoreNote(storage: VaultStorage, index: VaultIndex, item: TrashItem): Promise<string> {
   const stat = await storage.stat(item.trashPath);
-  const restored = await createUnique(storage, item.originalPath, await storage.read(item.trashPath));
+  // A picture or other file is put back byte for byte; only notes are text.
+  const restored = /\.md$/i.test(item.originalPath)
+    ? await createUnique(storage, item.originalPath, await storage.read(item.trashPath))
+    : await createUniqueBinary(storage, item.originalPath, await storage.readBinary(item.trashPath));
   await storage.remove(item.trashPath, stat.mtime);
   await index.scan();
   return restored;

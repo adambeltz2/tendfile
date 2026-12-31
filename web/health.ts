@@ -7,9 +7,10 @@ import { newNoteForLink } from '../src/linknote';
 import { createTopicForTag, topicHealth } from '../src/meetings';
 import { ExistsError } from '../src/storage';
 import { errorMessage, getHealth, rescan, render, state, today, writeFailure, type Log } from './store';
+import * as attachmentsUi from './attachments';
 import { esc } from './util';
 
-type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'fields' | 'topics' | 'folders';
+type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'gallery' | 'fields' | 'topics' | 'folders';
 
 /** `cat` is the check you chose; until you choose one, the first check that has something in it is shown. */
 export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: false };
@@ -20,6 +21,8 @@ interface Section {
   help: string;
   count: number;
   items: string;
+  /** A place to look around rather than a problem: its count is not added to the things worth a look. */
+  browse?: boolean;
 }
 
 function ignoreBtn(path: string): string {
@@ -138,7 +141,15 @@ function sections(): Section[] {
       name: 'Unused attachments',
       help: 'Images and files that no note refers to. Nothing is deleted automatically.',
       count: r.unusedAttachments.length,
-      items: r.unusedAttachments.map((p) => item(esc(p), 'Not used by any note.', '')).join(''),
+      items: r.unusedAttachments.map(attachmentsUi.unusedRow).join(''),
+    },
+    {
+      id: 'gallery',
+      name: 'Attachments',
+      help: 'Every picture and file that notes refer to, with the notes that use them. Set aside moves an unused one to the _unused folder and Trash moves it to the trash; both can be undone, and no note is edited.',
+      count: attachmentsUi.infos().length,
+      items: '',
+      browse: true,
     },
     {
       id: 'fields',
@@ -217,14 +228,15 @@ export function html(): string {
   const secs = sections();
   const r = getHealth(true);
   if (!secs.length || !r) return '';
-  const total = secs.reduce((n, s) => n + s.count, 0);
-  const cur = secs.find((s) => s.id === healthState.cat) ?? secs.find((s) => s.count > 0) ?? secs[0]!;
+  const checks = secs.filter((s) => !s.browse);
+  const total = checks.reduce((n, s) => n + s.count, 0);
+  const cur = secs.find((s) => s.id === healthState.cat) ?? checks.find((s) => s.count > 0) ?? secs[0]!;
   let h = '<div class="frame two"><aside class="side"><div><h2>Checks</h2><ul>';
   for (const s of secs) {
-    h += `<li><button class="item" data-cat="${s.id}" aria-current="${s.id === cur.id}">${esc(s.name)} <span class="n">${s.count || '✓'}</span></button></li>`;
+    h += `<li><button class="item" data-cat="${s.id}" aria-current="${s.id === cur.id}">${esc(s.name)} <span class="n">${s.browse ? s.count : s.count || '✓'}</span></button></li>`;
   }
   h += `</ul></div><div class="stat">${state.index?.notes.size ?? 0} notes</div></aside><section class="main"><h2 class="title">Vault health</h2>`;
-  const breakdown = secs
+  const breakdown = checks
     .filter((s) => s.count)
     .map((s) => `${s.name.toLowerCase()}: ${s.count}`)
     .join(', ');
@@ -235,7 +247,10 @@ export function html(): string {
     h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-tidy-fixall>Fix all ${tidyIssues().filter((i) => i.fix).length}</button></div>`;
   if (cur.id === 'folders' && cur.count > 1)
     h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-pf-all>Add project to all ${cur.count}</button></div>`;
-  h += cur.count ? `<ul class="plain">${cur.items}</ul>` : '<div class="empty">Nothing to fix here.</div>';
+  if (cur.id === 'attachments' && cur.count > 0) h += attachmentsUi.bulkHtml(cur.count);
+  if (cur.id === 'gallery') h += attachmentsUi.galleryHtml();
+  else h += cur.count ? `<ul class="plain">${cur.items}</ul>` : '<div class="empty">Nothing to fix here.</div>';
+  if (cur.id === 'attachments' || cur.id === 'gallery') h += attachmentsUi.logHtml();
   const log = healthState.log;
   if (log) {
     if ('message' in log) h += `<div class="diff plain"><div class="cap">${esc(log.title ?? 'Not saved')}</div>${esc(log.message)}</div>`;
@@ -251,6 +266,13 @@ export function html(): string {
 }
 
 export async function click(target: HTMLElement): Promise<boolean> {
+  if (target.closest('[data-att-browse]')) {
+    healthState.cat = 'gallery';
+    healthState.log = undefined;
+    render();
+    return true;
+  }
+  if (await attachmentsUi.click(target)) return true;
   const cat = target.closest<HTMLElement>('[data-cat]')?.dataset.cat as Cat | undefined;
   if (cat) {
     healthState.cat = cat;
