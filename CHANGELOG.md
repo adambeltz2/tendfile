@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.148.0] - 2026-12-31
+
+### Added
+- **A repeat rule is a chip in the editor.** On a task line, `rec:1w`, `rec:+1m` and `🔁 every 2 weeks` get a chip with a ↻ in front and the rule in words as its tooltip. The text is untouched.
+
 ## [2.147.0] - 2026-12-31
 
 ### Added
