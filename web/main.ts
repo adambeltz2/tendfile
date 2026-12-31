@@ -22,6 +22,7 @@ import { installAddress, syncAddress } from './note-address';
 import * as notesClick from './notes-click';
 import { createFolder as createTreeFolder, hooks as treeHooks, treeDragEnd, treeDragOver, treeDragStart, treeDrop, treeKeydown } from './folder-tree';
 import * as palette from './palette';
+import { stepNote } from './opened';
 import { cardActions } from './person-card';
 import { tagActions } from './tag-card';
 import { currentNoteAsFrom, openPersonPage } from './person-nav';
@@ -1005,6 +1006,19 @@ document.addEventListener('keydown', (e) => {
   } else if (mod && e.shiftKey && path && (k === 'm' || k === 'x' || k === 'e')) {
     e.preventDefault();
     void menu.run(k === 'm' ? 'move' : k === 'x' ? 'xray' : 'explore', path);
+  } else if (
+    e.altKey &&
+    !mod &&
+    !e.shiftKey &&
+    path &&
+    (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+    !palette.pal.open &&
+    !menu.menu.open &&
+    !state.modal
+  ) {
+    // Back and forward through the notes you opened. In the editor this stands in for "move by syntax", which nobody needs on Alt+Arrow.
+    e.preventDefault();
+    void stepNote(e.key === 'ArrowLeft' ? -1 : 1, (p) => notes.openNote(p));
   } else if (e.altKey && !mod && e.code === 'KeyN') {
     e.preventDefault();
     void newmenu.quickNote();

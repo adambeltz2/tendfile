@@ -157,6 +157,10 @@ const SHORTCUTS: [string, string][] = [
     'Ctrl/Cmd + P',
     'Go to: open a note by a few letters, add a task by typing it (Call Dana @dana due:friday), make a note, or run an action. Words that appear inside notes and tasks are found too, under "In your notes and tasks". Try "move kick" to move the note whose name matches',
   ],
+  [
+    'Alt + ← / →',
+    'Back and forward through the notes you opened (the ‹ › buttons above the note do the same). Opening a note part way back drops what was ahead.',
+  ],
   ['Ctrl/Cmd + K', 'Search'],
   ['Alt + N (Option + N on a Mac)', 'Quick note: a new note named with the date and time, ready to type'],
   [
