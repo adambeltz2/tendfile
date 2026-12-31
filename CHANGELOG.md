@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.140.1] - 2026-12-31
+
+### Fixed
+- A click just under a table that a code block (or any line) follows with nothing between now makes room and puts the cursor below the table, as "Add a line below" does, instead of landing inside the code block and opening it. A blank line below only gets the cursor; a cell being edited is saved first; a click well inside the code block still goes into it.
+
 ## [2.140.0] - 2026-12-31
 
 ### Changed

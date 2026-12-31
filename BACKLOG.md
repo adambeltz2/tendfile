@@ -11,7 +11,6 @@ Order is the owner's list order; each is its own pull request. Remove an item wh
 - `[FEATURE]` Search filters on any property (`status:doing`, `series:"Daily PMO"`), and plain words stop matching frontmatter key names. Owner said "maybe"; confirm the shape first. `src/query.ts`.
 - `[FEATURE]` Tags: renaming `a` also offers to rename the tags under it (`a/b`) with the new names previewed.
 - `[FEATURE]` Person card: "Same as Ken Moore: add the alias ken" when exactly one person note starts with the name.
-- `[BUG]` A click directly under a table that sits right above a code block lands inside the code block. `web/table-widget.ts`, `web/editor.ts`.
 - Also approved, moved here from the areas below:
 
 - **Waiting on** (the `waiting:` day is stamped since 2.81.0; typing `status:waiting` yourself still counts days from `created` until the task is moved through the app): a "Waiting on…" action in the task detail that sets the status and asks who (type-ahead, guarded write); use `due:` as the chase-by date and label it "Follow up"; group Home's waiting list by person; say in the cheat sheet that `@dana` on a waiting task means waiting on Dana. `src/home.ts`, `src/hub.ts`, `web/hub.ts`, `web/home.ts`, `web/guide.ts`.
@@ -29,7 +28,6 @@ Order is the owner's list order; each is its own pull request. Remove an item wh
 - `[FEATURE]` Hover preview and link preview have no touch equivalent (a long-press on a link could show it). Affected: `web/editor.ts`.
 - `[FEATURE]` Tags: a tag with a slash is its own tag, so renaming `a` leaves `a/b`; offer "also rename the tags under it" with the new names previewed. Affected: `src/tag-manager.ts`, `web/tags.ts`.
 - `[FEATURE]` On the card for an `@name` with no person note, offer "Same as Ken Moore: add the alias ken" when exactly one person note's name starts with it, written to that note's `aliases:` through the guarded write path. Today `@ken` and `@ken-moore` count as two people. Affected: `web/person-card.ts`, `src/people.ts`, `src/frontmatter.ts`.
-- `[BUG]` A click directly under a table that sits right above a code block still lands inside the code block unless "+ Add a line below" is used first (the table has no line of its own to receive it). `web/table-widget.ts`, `web/editor.ts`.
 
 ## 0b. Decided against (do not propose again)
 
