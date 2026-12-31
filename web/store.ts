@@ -14,6 +14,7 @@ import { linkDrift, syncTaskLinks } from '../src/tasklink';
 import { StaleError, type ChangeResult } from '../src/writeback';
 import { cacheNamespace, hasPermission, loadHandle, saveHandle } from './handle-store';
 import { browserCache, pruneCaches } from './index-cache';
+import { announcing } from './sync';
 
 export const SAMPLE_DAY = '2026-11-21';
 
@@ -195,7 +196,9 @@ export async function loadFolder(h: FileSystemDirectoryHandle, name: string = h.
   return loadVault(new FsaStorage(h), name, false, ns.id);
 }
 
-export async function loadVault(storage: VaultStorage, name: string, demo: boolean, cacheName: string = name): Promise<void> {
+export async function loadVault(opened: VaultStorage, name: string, demo: boolean, cacheName: string = name): Promise<void> {
+  // Every write is announced to the app's other windows (the pop-out Tasks window), so each reads what the other changed.
+  const storage = demo ? opened : announcing(opened, name);
   const ctrl = new AbortController();
   Object.assign(loading, { name, phase: 'listing', found: 0, checked: 0, done: 0, total: 0, startedAt: Date.now(), abort: ctrl });
   state.busy = 'Reading your folder…';

@@ -1420,3 +1420,16 @@ html[data-kbbar] body { padding-bottom: 56px; }
 
 .home-wgroup + .home-wgroup { margin-top: 8px; }
 .home-wgroup > .small { margin-bottom: 2px; }
+
+/* The pop-out Tasks window: no header or footer, a narrow single column. */
+.popout-wrap { max-width: none; padding: 0; }
+.popout { padding: 10px 12px 16px; max-width: 640px; margin: 0 auto; }
+.popout .po-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.popout .quick { margin: 0 0 4px; }
+.po-group { margin-top: 14px; }
+.po-group h3 { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); margin: 0 0 4px; font-weight: 700; }
+.po-group.late h3 { color: var(--late); }
+.po-group .n { font-weight: 400; }
+.po-none, .po-more { margin: 2px 0 0; }
+.popout .tasks { margin: 0; }
+.popout-landing { padding-top: 40px; }
