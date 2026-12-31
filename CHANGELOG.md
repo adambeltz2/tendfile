@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.147.0] - 2026-12-31
+
+### Added
+- **Step back and forward through the notes you opened.** **‹** and **›** above the note, and Alt+Left and Alt+Right, open the note you came from and go forward again. The trail (up to 50 notes, in memory only) drops what was ahead when you open a note part way back, skips notes that are gone and follows renames and moves. New `src/note-trail.ts`.
+
 ## [2.146.0] - 2026-12-31
 
 ### Added

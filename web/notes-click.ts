@@ -28,6 +28,7 @@ import {
   restoreVersion,
   save,
 } from './notes';
+import { stepNote } from './opened';
 import { treeClick } from './folder-tree';
 import { act as mentionAct } from './mentions';
 
@@ -143,6 +144,10 @@ export async function click(target: HTMLElement): Promise<boolean> {
       if (list) list.innerHTML = listHtml();
       return true;
     }
+    case 'note-prev':
+    case 'note-next':
+      await stepNote(act?.dataset.act === 'note-prev' ? -1 : 1, (p) => openNote(p));
+      return true;
     case 'note-undo':
       notes.handle?.undo();
       updateHistoryButtons();
