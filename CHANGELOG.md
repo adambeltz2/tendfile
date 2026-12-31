@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.142.0] - 2026-12-31
+
+### Added
+- **Back up this folder.** In the ⋯ menu (and the More sheet on a phone): one zip of every visible file in the folder, downloaded to your Downloads folder, with the file count and size shown when it is done. It only reads. Files are stored exactly as they are, with their folders and dates; a file that cannot be read is listed. The hidden `.tendfile/` folder is not included, and a folder over 1 GB is refused with an explanation. New `src/zip.ts` (a small zip writer, no dependency, checked against Python's and `unzip`'s readers) and `web/backup.ts`.
+
 ## [2.141.0] - 2026-12-31
 
 ### Added
