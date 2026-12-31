@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.141.0] - 2026-12-31
+
+### Added
+- **Project health on each card.** Under a project's preview, a strip shows how many tasks are overdue, how many were closed in the last 14 days, and how many days the project's own note has been quiet. It is worked out only when the Projects screen is open and is left off inactive projects. New `projectHealth` in `src/projects.ts`.
+
 ## [2.140.2] - 2026-12-31
 
 ### Fixed

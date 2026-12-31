@@ -14,9 +14,11 @@ test('an older release’s .plainfile folder is moved to .tendfile on open: hist
     '.plainfile/templates/review.md': '---\nplainfile:\n  name: Weekly review\n  folder: reviews\n---\nbody\n',
   };
   const dir = await openVault(page, FILES);
-  await expect.poll(async () => (await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/')).length, { timeout: 10_000 }).toBe(3);
-  const files = await listFiles(page, dir);
-  expect(files.filter((f) => f.startsWith('.plainfile/'))).toEqual([]);
+  // The app is moving files while this walks the folder, so a folder can vanish mid-walk: count that as "not yet" and look again.
+  const count = async (prefix: string): Promise<number> =>
+    (await listFiles(page, dir).catch(() => ['.plainfile/', '.tendfile/'])).filter((f) => f.startsWith(prefix)).length;
+  await expect.poll(() => count('.tendfile/'), { timeout: 10_000 }).toBe(3);
+  await expect.poll(() => count('.plainfile/'), { timeout: 10_000 }).toBe(0);
   expect(await readFile(page, dir, `.tendfile/history/${enc('notes/a.md')}/2026-11-01T10-00-00.md`)).toBe(
     FILES[`.plainfile/history/${enc('notes/a.md')}/2026-11-01T10-00-00.md`],
   );

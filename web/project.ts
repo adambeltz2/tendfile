@@ -1,5 +1,5 @@
 import { fmtDate, localDateOf } from '../src/dates';
-import { listProjects, nextActions } from '../src/projects';
+import { listProjects, nextActions, projectHealth, HEALTH_DAYS, type ProjectHealth } from '../src/projects';
 import { filtersForView, newFilters, portfolio, type QuickView } from '../src/hub';
 import { ALL_PROJECTS } from '../src/projects';
 import * as hub from './hub';
@@ -99,9 +99,21 @@ function overview(): string {
   if (projectState.view === 'table') return `${h}${toggle}${portfolioTable(idx)}`;
   h += toggle;
   const nexts = nextActions(idx, today());
+  const health = projectHealth(idx, today());
+  const strip = (h: ProjectHealth | undefined): string => {
+    if (!h) return '';
+    const quiet = h.quietDays === undefined ? '' : h.quietDays === 0 ? 'touched today' : `quiet ${h.quietDays} day${h.quietDays === 1 ? '' : 's'}`;
+    return (
+      `<span class="phealth" title="Overdue, closed in the last ${HEALTH_DAYS} days, and days since the project note changed">` +
+      `<span class="${h.overdue ? 'late' : ''}"><b>${h.overdue}</b> overdue</span>` +
+      `<span><b>${h.closedRecently}</b> closed in ${HEALTH_DAYS}d</span>` +
+      (quiet ? `<span class="${(h.quietDays ?? 0) >= 30 ? 'cold' : ''}">${quiet}</span>` : '') +
+      '</span>'
+    );
+  };
   const card = (p: (typeof all)[number]): string =>
     `<li class="pcard${p.active ? '' : ' off'}"><button class="pbtn" data-open-project="${esc(p.path)}">` +
-    `<span class="pnum" aria-hidden="true">${p.number ?? '–'}</span><span class="ptitle">${esc(p.title)}</span><span class="pprev">${esc(p.preview) || '&nbsp;'}</span>${nexts.has(p.path) ? `<span class="pnext"><b>Next:</b> ${esc(nexts.get(p.path)?.title ?? '')}${nexts.get(p.path)?.due ? ` <span class="muted">· ${esc(fmtDate(nexts.get(p.path)?.due as string))}</span>` : ''}</span>` : ''}` +
+    `<span class="pnum" aria-hidden="true">${p.number ?? '–'}</span><span class="ptitle">${esc(p.title)}</span><span class="pprev">${esc(p.preview) || '&nbsp;'}</span>${p.active ? strip(health.get(p.path)) : ''}${nexts.has(p.path) ? `<span class="pnext"><b>Next:</b> ${esc(nexts.get(p.path)?.title ?? '')}${nexts.get(p.path)?.due ? ` <span class="muted">· ${esc(fmtDate(nexts.get(p.path)?.due as string))}</span>` : ''}</span>` : ''}` +
     `<span class="chips"><span class="chip">${p.openTasks} open task${p.openTasks === 1 ? '' : 's'}</span>${p.followups ? `<span class="chip">${p.followups} follow-up${p.followups === 1 ? '' : 's'}</span>` : ''}${p.active ? '' : '<span class="chip quiet">inactive</span>'}</span></button>` +
     `<div class="pacts"><button class="btn small" data-open-project="${esc(p.path)}">Dashboard</button><button class="btn small" data-act="proj-task" data-path="${esc(p.path)}">+ Task</button><button class="btn small" data-act="proj-note" data-path="${esc(p.path)}">+ Note</button></div></li>`;
   const live = all.filter((p) => p.active);
