@@ -31,7 +31,19 @@ let plainPasteUntil = 0;
 const HL_MAX_LINES = 600; // a code block is coloured up to this many lines, and lines up to this long: the rest stays plain, so a huge paste cannot slow typing
 const HL_MAX_LINE = 1000;
 import { tableExtension, tableOptions } from './table-widget';
-import { Decoration, EditorView, ViewPlugin, WidgetType, hoverTooltip, keymap, tooltips, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import {
+  Decoration,
+  EditorView,
+  ViewPlugin,
+  WidgetType,
+  hoverTooltip,
+  keymap,
+  showTooltip,
+  tooltips,
+  type DecorationSet,
+  type Tooltip,
+  type ViewUpdate,
+} from '@codemirror/view';
 import { addDays } from '../src/query';
 import type { LinkTarget, SuggestKind } from '../src/vocabulary';
 
@@ -910,6 +922,41 @@ export interface LinkPreview {
   headingMissing?: boolean;
 }
 
+/** The card the preview shows: the note's title, where it is and its opening lines, or why there is nothing to show. */
+function previewDom(p: LinkPreview): HTMLElement {
+  const dom = document.createElement('div');
+  dom.className = 'cm-link-preview';
+  const title = document.createElement('div');
+  title.className = 'cm-lp-title';
+  title.textContent = p.heading ? `${p.title} › ${p.heading}` : p.title;
+  dom.appendChild(title);
+  if (p.kind === 'found') {
+    if (p.path) {
+      const where = document.createElement('div');
+      where.className = 'cm-lp-path';
+      where.textContent = p.path;
+      dom.appendChild(where);
+    }
+    if (p.headingMissing) {
+      const gone = document.createElement('div');
+      gone.className = 'cm-lp-note';
+      gone.textContent = `There is no heading “${p.heading}” in this note. Click the link to open the note.`;
+      dom.appendChild(gone);
+    }
+    const body = document.createElement('div');
+    body.className = p.text ? 'cm-lp-text' : 'cm-lp-note';
+    body.textContent = p.text ? p.text + (p.more ? '\n…' : '') : p.heading && !p.headingMissing ? 'Nothing under this heading.' : 'This note is empty.';
+    dom.appendChild(body);
+  } else {
+    const note = document.createElement('div');
+    note.className = 'cm-lp-note';
+    note.textContent =
+      p.kind === 'missing' ? 'No note by this name yet. Click the link to make it.' : `More than one note matches: ${(p.matches ?? []).join(', ')}.`;
+    dom.appendChild(note);
+  }
+  return dom;
+}
+
 /** Hovering a `[[link]]` or `[text](note.md)` shows the first lines of the note it points to (after a short pause), or says it is not made yet. */
 function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Extension {
   return hoverTooltip(
@@ -925,43 +972,82 @@ function linkHover(preview: (link: LinkAt) => Promise<LinkPreview | null>): Exte
         pos: line.from + span.from,
         end: line.from + span.to,
         above: true,
-        create() {
-          const dom = document.createElement('div');
-          dom.className = 'cm-link-preview';
-          const title = document.createElement('div');
-          title.className = 'cm-lp-title';
-          title.textContent = p.heading ? `${p.title} › ${p.heading}` : p.title;
-          dom.appendChild(title);
-          if (p.kind === 'found') {
-            if (p.path) {
-              const where = document.createElement('div');
-              where.className = 'cm-lp-path';
-              where.textContent = p.path;
-              dom.appendChild(where);
-            }
-            if (p.headingMissing) {
-              const gone = document.createElement('div');
-              gone.className = 'cm-lp-note';
-              gone.textContent = `There is no heading “${p.heading}” in this note. Click the link to open the note.`;
-              dom.appendChild(gone);
-            }
-            const body = document.createElement('div');
-            body.className = p.text ? 'cm-lp-text' : 'cm-lp-note';
-            body.textContent = p.text ? p.text + (p.more ? '\n…' : '') : p.heading && !p.headingMissing ? 'Nothing under this heading.' : 'This note is empty.';
-            dom.appendChild(body);
-          } else {
-            const note = document.createElement('div');
-            note.className = 'cm-lp-note';
-            note.textContent =
-              p.kind === 'missing' ? 'No note by this name yet. Click the link to make it.' : `More than one note matches: ${(p.matches ?? []).join(', ')}.`;
-            dom.appendChild(note);
-          }
-          return { dom };
-        },
+        create: () => ({ dom: previewDom(p) }),
       };
     },
     { hoverTime: 350 },
   );
+}
+
+/** How long a finger rests on a link before its preview shows, and how far it may drift (in pixels) before it counts as scrolling. */
+export const LONG_PRESS_MS = 500;
+const LONG_PRESS_DRIFT = 10;
+/** When a long press last showed a preview, so the lift of the finger does not also open the link. */
+let touchPreviewAt = 0;
+const showTouchPreview = StateEffect.define<Tooltip | null>();
+
+/**
+ * On a touch screen there is no hovering, so resting a finger on a `[[link]]` or `[text](note.md)` link for half a second shows the same
+ * preview as hovering with a mouse. It stays until the next touch, a scroll or an edit; a short tap still opens the link.
+ */
+function linkLongPress(preview: (link: LinkAt) => Promise<LinkPreview | null>): Extension {
+  const shown = StateField.define<Tooltip | null>({
+    create: () => null,
+    update(v, tr) {
+      for (const e of tr.effects) if (e.is(showTouchPreview)) return e.value;
+      return tr.docChanged ? null : v;
+    },
+    provide: (f) => showTooltip.from(f),
+  });
+  let timer: number | undefined;
+  let at = { x: 0, y: 0 };
+  const stop = (): void => {
+    if (timer !== undefined) window.clearTimeout(timer);
+    timer = undefined;
+  };
+  return [
+    shown,
+    EditorView.domEventHandlers({
+      pointerdown(e, view) {
+        stop();
+        if (e.pointerType !== 'touch') return false;
+        if (view.state.field(shown)) view.dispatch({ effects: showTouchPreview.of(null) });
+        at = { x: e.clientX, y: e.clientY };
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          const pos = view.posAtCoords(at, false);
+          if (pos === null || !overText(view, pos, at.x, at.y)) return;
+          const line = view.state.doc.lineAt(pos);
+          const link = linkAt(line.text, pos - line.from);
+          const span = linkSpan(line.text, pos - line.from);
+          if (!link || link.kind === 'url' || !span) return;
+          void preview(link)
+            .catch(() => null)
+            .then((p) => {
+              if (!p) return;
+              touchPreviewAt = Date.now();
+              view.dispatch({
+                effects: showTouchPreview.of({ pos: line.from + span.from, end: line.from + span.to, above: true, create: () => ({ dom: previewDom(p) }) }),
+              });
+            });
+        }, LONG_PRESS_MS);
+        return false;
+      },
+      pointermove(e) {
+        if (timer !== undefined && Math.hypot(e.clientX - at.x, e.clientY - at.y) > LONG_PRESS_DRIFT) stop();
+        return false;
+      },
+      pointerup: () => (stop(), false),
+      pointercancel: () => (stop(), false),
+      scroll(_e, view) {
+        stop();
+        if (view.state.field(shown)) view.dispatch({ effects: showTouchPreview.of(null) });
+        return false;
+      },
+      // The menu or selection a browser may start on a long press would cover the preview.
+      contextmenu: () => Date.now() - touchPreviewAt < 1500,
+    }),
+  ];
 }
 
 /**
@@ -1101,12 +1187,16 @@ export function createEditor(o: {
             tooltips({ parent: document.body, position: 'fixed' }),
           ]
         : []),
-      ...(o.previewLink ? [linkHover(o.previewLink)] : []),
+      ...(o.previewLink ? [linkHover(o.previewLink), linkLongPress(o.previewLink)] : []),
       tableOptions.of({ openLink: o.openLink }),
       mode.of([livePreview, tableExtension, frontmatterFoldOn, ...(o.folds ? [headingFold(o.folds)] : [])]),
       EditorView.domEventHandlers({
         mousedown(e, view) {
           const el = e.target as HTMLElement;
+          if (Date.now() - touchPreviewAt < 1000) {
+            e.preventDefault(); // lifting the finger after a long press must not also open the link
+            return true;
+          }
           // A click on a link goes to the note, whether it is drawn as a link or is still raw text on the line
           // being typed. It is handled on mouse down, before the cursor lands and redraws the line.
           if (o.openLink && e.button === 0 && !e.shiftKey && !e.altKey) {
