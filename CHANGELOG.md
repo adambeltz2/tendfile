@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.140.2] - 2026-12-31
+
+### Fixed
+- A picture on its own line no longer has an empty row above and below it. Those rows were part of the picture's line, so the cursor seemed to sit one row away from the picture, and clicking or arrowing into that row opened the picture's `![](…)` markdown instead of going where you meant. The line is now exactly as tall as the picture (plus its small margin); the markdown is still one click or arrow key away.
+
 ## [2.140.1] - 2026-12-31
 
 ### Fixed

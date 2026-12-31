@@ -55,3 +55,38 @@ test('![[name.png]] and ![[flow.svg]] on their own line show as pictures, found 
   await expect(page.locator('.cm-img-el')).toHaveCount(2);
   await expect(page.locator('.cm-content')).toContainText('Other note'); // drawn as text, not a picture
 });
+
+const wide = '<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="400"><rect width="3000" height="400" fill="#444"/></svg>';
+
+test('a picture’s line is as tall as the picture: no empty row above or below it to click into the markdown by mistake', async ({ page }) => {
+  await openVault(page, {
+    'n.md': '# T\n**Notes: x\n\n![](_attachments/p.svg)\nField Name\n',
+    '_attachments/p.svg': svg('#444444'),
+  });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: /^T$/ }).click();
+  await expect(page.locator('.cm-img-el')).toBeVisible();
+  const img = (await page.locator('.cm-img-el').boundingBox())!;
+  const line = (await page.locator('.cm-line', { has: page.locator('.cm-img-el') }).boundingBox())!;
+  expect(img.y - line.y).toBeLessThanOrEqual(8); // only the picture’s own margin, not a blank row
+  expect(line.y + line.height - (img.y + img.height)).toBeLessThanOrEqual(8);
+  const before = (await page.locator('.cm-line', { hasText: 'Notes: x' }).boundingBox())!;
+  const blank = (await page.locator('.cm-line').filter({ hasText: /^$/ }).first().boundingBox())!;
+  expect(img.y - (blank.y + blank.height)).toBeLessThanOrEqual(8); // the blank line the cursor sits on is right above the picture
+  expect(blank.y).toBeGreaterThanOrEqual(before.y + before.height - 1);
+  // The markdown is still one keypress away: ArrowDown from the blank line shows it.
+  await page.locator('.cm-line', { hasText: 'Notes: x' }).click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.cm-line', { hasText: '![](_attachments/p.svg)' })).toBeVisible();
+});
+
+test('a picture wider than the note fits the note’s width and does not make it scroll sideways', async ({ page }) => {
+  await openVault(page, { 'n.md': '# T\n\n![](_attachments/w.svg)\n', '_attachments/w.svg': wide });
+  await nav(page, 'Notes').click();
+  await page.locator('.note-item', { hasText: /^T$/ }).click();
+  await expect(page.locator('.cm-img-el')).toBeVisible();
+  const [img, content] = await Promise.all([page.locator('.cm-img-el').boundingBox(), page.locator('.cm-content').boundingBox()]);
+  expect(img!.width).toBeLessThanOrEqual(content!.width);
+  expect(img!.width).toBeGreaterThan(200);
+});
