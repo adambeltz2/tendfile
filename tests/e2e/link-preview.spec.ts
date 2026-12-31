@@ -88,3 +88,57 @@ test.describe('hover preview on note links', () => {
     await expect(tip(page).locator('.cm-lp-text')).toContainText('NEWTEXT');
   });
 });
+
+/** A finger on the screen: pointer events of type touch at the middle of an element, which is what a touch browser sends. */
+async function touch(page: Page, target: ReturnType<typeof link>, kind: 'pointerdown' | 'pointerup' | 'pointermove', dx = 0): Promise<void> {
+  const box = (await target.boundingBox())!;
+  const x = box.x + box.width / 2 + dx;
+  const y = box.y + box.height / 2;
+  await page.evaluate(
+    ({ x, y, kind }) => {
+      const el = document.elementFromPoint(x, y)!;
+      el.dispatchEvent(
+        new PointerEvent(kind, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 7, clientX: x, clientY: y, isPrimary: true }),
+      );
+    },
+    { x, y, kind },
+  );
+}
+
+test.describe('long press on a note link, on a touch screen', () => {
+  test('resting a finger on a [[link]] shows the same preview, stays after the finger lifts, and does not open the link', async ({ page }) => {
+    await open(page);
+    const l = link(page, 'Pricing');
+    await touch(page, l, 'pointerdown');
+    await expect(tip(page)).toBeVisible();
+    await expect(tip(page).locator('.cm-lp-title')).toHaveText('Pricing');
+    await expect(tip(page).locator('.cm-lp-text')).toContainText('The price is **ten**.');
+    await touch(page, l, 'pointerup');
+    await expect(tip(page)).toBeVisible();
+    await expect(page.locator('#note-title')).toHaveValue('Main'); // still in the note
+    // The next touch anywhere puts it away.
+    await touch(page, page.locator('.cm-line', { hasText: 'Cursor goes here' }), 'pointerdown');
+    await expect(tip(page)).toHaveCount(0);
+    await touch(page, page.locator('.cm-line', { hasText: 'Cursor goes here' }), 'pointerup');
+  });
+
+  test('a short touch, or a finger that drifts, shows nothing; a long press on a missing note says so', async ({ page }) => {
+    await open(page);
+    const l = link(page, 'Pricing');
+    await touch(page, l, 'pointerdown');
+    await touch(page, l, 'pointerup');
+    await touch(page, l, 'pointerdown');
+    await touch(page, l, 'pointermove', 40); // dragging: it is a scroll
+    await expect.poll(() => tip(page).count(), { timeout: 1500 }).toBe(0);
+    await touch(page, l, 'pointerup');
+    await touch(page, link(page, 'Nowhere'), 'pointerdown');
+    await expect(tip(page)).toContainText('No note by this name yet');
+    await touch(page, link(page, 'Nowhere'), 'pointerup');
+  });
+
+  test('a mouse press does not start a long press', async ({ page }) => {
+    await open(page);
+    await link(page, 'Pricing').click({ delay: 700 });
+    await expect(page.locator('#note-title')).toHaveValue('Pricing'); // it opened the note, as a click does
+  });
+});

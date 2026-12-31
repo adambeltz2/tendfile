@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.149.0] - 2026-12-31
+
+### Added
+- **Long-press preview on a touch screen.** Resting a finger on a `[[link]]` or `[text](note.md)` link for half a second shows the same preview as hovering with a mouse. It stays after you lift the finger (and does not open the link); the next touch, a scroll or an edit puts it away. A short tap still opens the link.
+
 ## [2.148.0] - 2026-12-31
 
 ### Added
