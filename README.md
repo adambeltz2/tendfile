@@ -18,7 +18,7 @@ folder is the whole repository and works with any editor or sync tool.
 
 **The idea in one line:** your markdown files are the source of truth, and the app is a small, install-free lens on them.
 
-**Name and history.** tendfile was Plainfile, and before that Notebook. The hidden `.plainfile/` folder inside a vault keeps its earlier name for now, so the history, trash and templates you already have keep working.
+**Name and history.** tendfile was Plainfile, and before that Notebook. The hidden folder inside a vault for history, trash and templates is `.tendfile/`; a vault from an earlier release has its `.plainfile/` folder moved across automatically the first time it is opened, with nothing lost.
 
 ## Get started
 

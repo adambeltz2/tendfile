@@ -1,12 +1,13 @@
+import { adoptLegacyDir, appDir, legacyAppDir } from './app-data';
 import type { VaultIndex } from './index';
 import { ConflictError, ExistsError, type VaultStorage } from './storage';
 
 /**
- * Deleting a note. By default it is moved to `.plainfile/trash/` with its original path in the
+ * Deleting a note. By default it is moved to `.tendfile/trash/` with its original path in the
  * file name, so it can be put back. Permanent deletion is a separate choice. Either way the
  * delete is guarded: if the note changed on disk since it was read, nothing is removed.
  */
-export const TRASH_DIR = '.plainfile/trash';
+export const TRASH_DIR = appDir('trash');
 
 export interface DeletePlan {
   path: string;
@@ -114,6 +115,7 @@ export async function deleteNote(storage: VaultStorage, index: VaultIndex, plan:
 
 /** Everything in the trash, newest first. */
 export async function listTrash(storage: VaultStorage): Promise<TrashItem[]> {
+  await adoptLegacyDir(storage, legacyAppDir('trash'), TRASH_DIR); // notes trashed by an older release
   const out: TrashItem[] = [];
   for (const f of await storage.listDir(TRASH_DIR)) {
     const parsed = parseTrashName(f.path.slice(TRASH_DIR.length + 1));

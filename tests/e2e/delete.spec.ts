@@ -16,7 +16,7 @@ async function open(page: Page, title: string): Promise<void> {
   await (await noteItem(page, title)).click();
   await expect(page.locator('.cm-content')).toBeVisible();
 }
-const trashFiles = async (page: Page, dir: string) => (await listFiles(page, dir)).filter((f) => f.startsWith('.plainfile/trash/'));
+const trashFiles = async (page: Page, dir: string) => (await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/trash/'));
 
 test('Delete asks first, and says what links to the note and which tasks go with it', async ({ page }) => {
   const dir = await openVault(page, VAULT);

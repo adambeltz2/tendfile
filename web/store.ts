@@ -1,3 +1,4 @@
+import { migrateAppData } from '../src/app-data';
 import { addTaskNote } from '../src/capture';
 import { addInlineTask, inlineTaskLine, journalForToday, type QuickDest } from '../src/inline-capture';
 import { localToday } from '../src/dates';
@@ -227,6 +228,27 @@ export async function loadVault(storage: VaultStorage, name: string, demo: boole
     justDone.clear();
     logSync(await syncLinks().catch(() => []));
     for (const fn of vaultChangeHooks) fn();
+    // The app's own folder was `.plainfile/` before the rename to tendfile: move what is left there across, quietly and once per vault.
+    if (!demo) {
+      const done = `tendfile:appdata-moved:${cacheName}`;
+      let ran = false;
+      try {
+        ran = localStorage.getItem(done) === '1';
+      } catch {
+        /* private mode: just run it */
+      }
+      if (!ran)
+        void migrateAppData(storage, [...index.notes.keys()]).then(
+          () => {
+            try {
+              localStorage.setItem(done, '1');
+            } catch {
+              /* run again next time */
+            }
+          },
+          () => undefined,
+        );
+    }
   } catch (e) {
     // Cancelling is not an error: just go back to where we were.
     if (!(e instanceof Error && e.name === 'AbortError')) state.error = `Could not read that folder. ${errorMessage(e)}`.trim();

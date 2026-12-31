@@ -63,5 +63,5 @@ My Vault/
   journal/
   people/
   templates/
-  .plainfile/        (history, trash, settings; renaming it to .tendfile/ will be opt-in)
+  .tendfile/         (history, trash, templates; was .plainfile/, moved across automatically)
 ```

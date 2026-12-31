@@ -1,15 +1,16 @@
 import { parse as parseYaml } from 'yaml';
+import { adoptLegacyDir, appDir, legacyAppDir } from './app-data';
 import type { VaultIndex } from './index';
 import { listProjects } from './projects';
 import { kindForPrompt } from './vocabulary';
 import { ExistsError, type VaultStorage } from './storage';
 
 /**
- * Templates are markdown files. The frontmatter's `plainfile:` block holds the
+ * Templates are markdown files. The frontmatter's `tendfile:` block (`plainfile:` in older templates still works) holds the
  * template's own settings and is removed from the file it creates:
  *
  *   ---
- *   plainfile:
+ *   tendfile:
  *     name: Meeting
  *     folder: projects/{{project}}
  *     filename: "{{date}} {{title}}"
@@ -22,7 +23,7 @@ import { ExistsError, type VaultStorage } from './storage';
  * Variables: {{date}}, {{date+7d}}, {{time}}, {{weekday}}, {{month}}, {{year}}, {{day}}, {{week}}, {{datelong}}, {{cursor}} and any
  * other {{name}}, which becomes a prompt.
  */
-export const TEMPLATE_DIR = '.plainfile/templates';
+export const TEMPLATE_DIR = appDir('templates');
 
 export interface TemplatePrompt {
   id: string;
@@ -291,7 +292,7 @@ export function promptDefault(p: TemplatePrompt, today: string): string {
   return expand(p.default, {}, today);
 }
 
-/** Read a template file. Returns null if it has no `plainfile:` settings. */
+/** Read a template file. Returns null if it has no `tendfile:` (or older `plainfile:`) settings. */
 export function parseTemplateFile(path: string, text: string): Template | null {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   if (lines[0] !== '---') return null;
@@ -300,7 +301,7 @@ export function parseTemplateFile(path: string, text: string): Template | null {
   let settings: Record<string, unknown> | undefined;
   try {
     const parsed = parseYaml(lines.slice(1, end).join('\n')) as Record<string, unknown> | null;
-    settings = parsed?.plainfile as Record<string, unknown> | undefined;
+    settings = (parsed?.tendfile ?? parsed?.plainfile) as Record<string, unknown> | undefined;
   } catch {
     return null;
   }
@@ -309,7 +310,7 @@ export function parseTemplateFile(path: string, text: string): Template | null {
   const fmLines: string[] = [];
   let skipping = false;
   for (const l of lines.slice(1, end)) {
-    if (/^plainfile\s*:/.test(l)) {
+    if (/^(?:tendfile|plainfile)\s*:/.test(l)) {
       skipping = true;
       continue;
     }
@@ -356,8 +357,9 @@ export function parseTemplateFile(path: string, text: string): Template | null {
   };
 }
 
-/** Built-in templates, with any template files in `.plainfile/templates/` added or replacing a built-in of the same name. */
+/** Built-in templates, with any template files in `.tendfile/templates/` added or replacing a built-in of the same name. */
 export async function loadTemplates(storage: VaultStorage): Promise<Template[]> {
+  await adoptLegacyDir(storage, legacyAppDir('templates'), TEMPLATE_DIR); // templates kept by an older release
   const found: Template[] = [];
   for (const f of await storage.listDir(TEMPLATE_DIR)) {
     if (!/\.md$/i.test(f.path)) continue;

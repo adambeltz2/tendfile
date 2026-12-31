@@ -47,7 +47,7 @@ A task can be a line inside a note or a note of its own; both show up in the sam
 
 - **The folder is the whole thing.** Open it in any editor, sync it with anything, delete tendfile and every file still opens. The index tendfile builds is only a cache and is safe to delete.
 - **It never rewrites your files.** tendfile changes the smallest piece of text it can. If a file changed outside the app since you opened it, you are told instead of it being overwritten.
-- **Deleting is a move to Trash.** The note goes to `.plainfile/trash/` (the hidden folder keeps tendfile's earlier name for now) and Undo brings it back. Every save also keeps recent history under `.plainfile/history/`.
+- **Deleting is a move to Trash.** The note goes to `.tendfile/trash/` (the hidden folder keeps tendfile's earlier name for now) and Undo brings it back. Every save also keeps recent history under `.tendfile/history/`.
 - **Other people's syntax works.** `due:2026-11-23`, `📅 2026-11-23` (Obsidian Tasks), `[due:: 2026-11-23]` (Dataview) and `[[wikilinks]]` are all read as they are. See [Task formats](TASK-FORMATS.md).
 - **Install it** from the footer to get its own window and an offline copy.
 

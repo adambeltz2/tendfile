@@ -125,7 +125,7 @@ Mostly waiting on your decisions and checks, so it can happen at any point once 
 |---|---|---|
 | 7.1 | **Check the name:** domains (`tendfile.app`, `.io`, `.com`) and a trademark search (classes 9 and 42). ✋ | S ✋ |
 | 7.2 | **A custom address** (such as `tendfile.adambeltz.com`). This changes the Dropbox redirect address and the Dropbox app's display name ("Plainfile"), and the installed app needs re-installing. ✋ | S ✋ |
-| 7.3 | **Finish the rename:** the `.plainfile/` folder in every vault becomes `.tendfile/`, read both forever, written only on an explicit, optional, reversible update, with no history, trash or templates lost; a template's `plainfile:` block; browser storage keys; the `plainfile` command alias. | L |
+| 7.3 | **Finish the rename:** done for the vault folder (`.plainfile/` becomes `.tendfile/`, moved across automatically and read from both, nothing lost; a template's `plainfile:` block still works beside `tendfile:`). Still to decide: browser storage keys, the `plainfile` command alias. | L |
 | 7.4 | **Settings in `.tendfile/config.md`** (week start, date format, autosave delay, text size, line width, folder names), and folder rules that give files a type and template without editing them. | L |
 
 **Exit gate:** a vault made before the rename opens with all history, trash and templates intact, and a second open after the update changes nothing.
