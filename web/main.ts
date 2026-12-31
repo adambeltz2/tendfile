@@ -14,6 +14,7 @@ import * as menu from './menu';
 import * as folderRename from './folder-rename';
 import * as backup from './backup';
 import * as popout from './popout';
+import * as appBadge from './badge';
 import * as sync from './sync';
 import * as move from './move';
 import * as notes from './notes';
@@ -343,6 +344,9 @@ function tabbar(hc: number): string {
         .join('') +
       '<button class="btn" data-act="rescan" data-more-item>Check for changes</button>' +
       '<button class="btn" data-act="popout-open" data-more-item>Pop out Tasks</button>' +
+      (appBadge.remindersSupported()
+        ? `<button class="btn" data-act="reminders-toggle" data-more-item>Daily reminder: ${appBadge.remindersOn() ? 'on' : 'off'}</button>`
+        : '') +
       '<button class="btn" data-act="backup-open" data-more-item>Back up this folder…</button>' +
       '<button class="btn" data-act="switch-vault" data-more-item>Change folder or service…</button>' +
       `${signOutItem(false)}${themeControl()}${moreFoot()}<button class="btn" data-act="more-close">Close</button></div></div>`
@@ -389,6 +393,9 @@ function shell(): string {
         `<button role="menuitem" data-nav="guide" aria-current="${state.screen === 'guide'}">Cheat sheet</button>` +
         '<button role="menuitem" class="stack" data-act="rescan"><span>Check for changes</span><span class="muted small">read the folder again</span></button>' +
         '<button role="menuitem" class="stack" data-act="popout-open"><span>Pop out Tasks</span><span class="muted small">a small window for your day</span></button>' +
+        (appBadge.remindersSupported()
+          ? `<button role="menuitem" class="stack" data-act="reminders-toggle"><span>Daily reminder: ${appBadge.remindersOn() ? 'on' : 'off'}</span><span class="muted small">what is late and due, once a day</span></button>`
+          : '') +
         '<button role="menuitem" class="stack" data-act="backup-open"><span>Back up this folder…</span><span class="muted small">every file in one zip</span></button>' +
         '<button role="menuitem" class="stack" data-act="switch-vault"><span>Change folder or service…</span><span class="muted small">back to the first screen</span></button>' +
         signOutItem(true) +
@@ -545,6 +552,7 @@ function render(): void {
   foldSidePanels();
   updateTabTitle();
   syncAddress();
+  appBadge.updateBadge();
   const list = document.getElementById('note-list');
   if (list && listScroll) list.scrollTop = listScroll;
   if (state.index && state.screen === 'notes') notes.afterRender(editorFocus);
@@ -715,10 +723,17 @@ app.addEventListener('click', (e) => {
         return void rename.openRename(notes.notes.path);
       case 'review-renames':
         return void rename.openRename(undefined, 'out');
+      case 'reminders-toggle': {
+        hdrMenuOpen = false;
+        moreOpen = false;
+        state.log = { message: await appBadge.toggleReminders(), title: 'Daily reminder' };
+        return void render();
+      }
       case 'popout-open':
         hdrMenuOpen = false;
         moreOpen = false;
-        if (!popout.openWindow()) state.log = { message: 'Your browser blocked the pop-out window. Allow pop-ups for this site and try again.' };
+        if (!popout.openWindow())
+          state.log = { message: 'Your browser blocked the pop-out window. Allow pop-ups for this site and try again.', title: 'Pop-out blocked' };
         return void render();
       case 'backup-open':
         hdrMenuOpen = false;
@@ -931,6 +946,12 @@ function returnedToTab(): void {
   })();
 }
 installUpdateCheck();
+// The icon's number follows the day (it can turn over while the app sits open), and the day's reminder is said once when the app is in the background.
+window.setInterval(() => {
+  appBadge.updateBadge();
+  appBadge.checkReminder();
+}, 300_000);
+document.addEventListener('visibilitychange', () => appBadge.checkReminder());
 window.addEventListener('focus', returnedToTab);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') returnedToTab();

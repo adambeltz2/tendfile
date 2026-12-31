@@ -72,7 +72,7 @@ export type Log =
       /** Lines changed in other files along with this one (a checkbox line following the task note it links to). */
       more?: { path: string; line: number; before: string; after: string }[];
     }
-  | { message: string };
+  | { message: string; /** The heading over it; "Not saved" when it is an error. */ title?: string };
 
 export const state = {
   storage: undefined as VaultStorage | undefined,

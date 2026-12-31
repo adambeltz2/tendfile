@@ -99,7 +99,7 @@ export async function toggleTask(id: string): Promise<void> {
 export function logHtml(): string {
   const log = state.log;
   if (!log) return '';
-  if ('message' in log) return `<div class="diff plain"><div class="cap">Not saved</div>${esc(log.message)}</div>`;
+  if ('message' in log) return `<div class="diff plain"><div class="cap">${esc(log.title ?? 'Not saved')}</div>${esc(log.message)}</div>`;
   if (!log.written) return '<div class="diff plain"><div class="cap">What changed on disk</div>Nothing. It was already in that state.</div>';
   return (
     `<div class="diff"><div class="cap">What changed on disk</div><div class="muted">${esc(log.path)}:${log.line}</div>` +

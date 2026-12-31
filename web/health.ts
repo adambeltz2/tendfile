@@ -238,7 +238,7 @@ export function html(): string {
   h += cur.count ? `<ul class="plain">${cur.items}</ul>` : '<div class="empty">Nothing to fix here.</div>';
   const log = healthState.log;
   if (log) {
-    if ('message' in log) h += `<div class="diff plain"><div class="cap">Not saved</div>${esc(log.message)}</div>`;
+    if ('message' in log) h += `<div class="diff plain"><div class="cap">${esc(log.title ?? 'Not saved')}</div>${esc(log.message)}</div>`;
     else {
       h +=
         `<div class="diff"><div class="cap">What changed on disk</div><div class="muted">${esc(log.path)}:${log.line}</div>` +
