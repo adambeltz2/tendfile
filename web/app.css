@@ -1433,3 +1433,4 @@ html[data-kbbar] body { padding-bottom: 56px; }
 .po-none, .po-more { margin: 2px 0 0; }
 .popout .tasks { margin: 0; }
 .popout-landing { padding-top: 40px; }
+.stepnav { display: inline-flex; gap: 2px; align-self: center; }
