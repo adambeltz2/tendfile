@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.145.0] - 2026-12-31
+
+### Added
+- **The installed app's icon shows the overdue count.** Uses the Badging API (Chrome and Edge on desktop, Android); nothing is asked of you. It is the same count as Overdue on Today, follows ticking and edits, and clears at zero. Not set for the sample vault.
+- **Daily reminder** (⋯ menu, off until you turn it on): asks the browser for permission, then once a day, while the app is open in the background, says what is overdue and due today. Tapping it brings the app forward. It only works while the app is open. New `src/reminder.ts` (`dayCounts`, `reminderText`) and `web/badge.ts`.
+- A short message in the readout can now carry its own heading (it used to say "Not saved" for everything).
+
 ## [2.144.0] - 2026-12-31
 
 ### Added
