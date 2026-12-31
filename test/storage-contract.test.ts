@@ -415,7 +415,7 @@ for (const { name, make } of ADAPTERS) {
       const del = planDelete(index, 'plain.md', '2026-11-21T00-00-00');
       await deleteNote(s, index, del, { trash: true });
       expect(Object.keys(await tree(s)).sort()).toEqual(['projects/site/Kickoff.md', 'ref/Renamed.md', 'tasks/Contract task.md']);
-      expect((await s.listDir('.plainfile/trash')).length).toBe(1);
+      expect((await s.listDir('.tendfile/trash')).length).toBe(1);
       expect(await folders(s)).toEqual(expect.arrayContaining(['archive', 'archive/2026', 'projects/site']));
 
       // Renaming a folder moves its files and its empty folders, rewrites the links to it, and leaves no old folder behind.

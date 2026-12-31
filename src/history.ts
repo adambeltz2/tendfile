@@ -1,12 +1,13 @@
+import { adoptLegacyDir, appDir, legacyAppDir } from './app-data';
 import { ExistsError, type FileEntry, type VaultStorage } from './storage';
 
 /**
  * A local safety net. Before the app overwrites a note, the previous content is kept in
- * `.plainfile/history/<note path>/` so a mistake can be undone even after the note is closed.
+ * `.tendfile/history/<note path>/` so a mistake can be undone even after the note is closed.
  * The first save in a session always keeps one, then at most one every few minutes, and only the
  * newest 30 per note are kept. Snapshots live in a hidden folder, so they are not part of the vault.
  */
-export const HISTORY_DIR = '.plainfile/history';
+export const HISTORY_DIR = appDir('history');
 export const KEEP_VERSIONS = 30;
 export const SNAPSHOT_GAP_MS = 5 * 60 * 1000;
 
@@ -37,6 +38,8 @@ export function shouldSnapshot(lastAt: number | undefined, now: number, gap: num
 /** Saved versions of a note, newest first. */
 export async function listVersions(storage: VaultStorage, notePath: string): Promise<Version[]> {
   const dir = versionDir(notePath);
+  // Versions kept by an older release are under `.plainfile/`: bring them across the first time this note is looked at.
+  await adoptLegacyDir(storage, legacyAppDir(`history/${encodeURIComponent(notePath)}`), dir);
   const out: (Version & { n: number })[] = [];
   for (const f of await storage.listDir(dir)) {
     const m = /\/(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2})(?:-(\d+))?\.md$/.exec(f.path);

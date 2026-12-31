@@ -88,7 +88,7 @@ Decisions (from the mockup):
   stay for flat views and phones.
 - **Empty folders are real.** A new folder is made on disk (`createFolder` in the storage
   contract and every adapter, including Dropbox) so it persists and shows on every device.
-- **Hidden follows the file system.** Dot folders (`.plainfile/`, `.git/`) are hidden. Anything
+- **Hidden follows the file system.** Dot folders (`.tendfile/`, `.git/`) are hidden. Anything
   the file system shows, including `_attachments/`, is shown.
 - **A drag only opens the move preview.** It never moves a note by itself; Move to… and the `m`
   key do the same thing without dragging.

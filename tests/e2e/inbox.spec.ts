@@ -125,7 +125,7 @@ test.describe('the Inbox', () => {
     const dir = await openInbox(page);
     await card(page, 'plain').getByRole('button', { name: 'Discard' }).click();
     await expect(card(page, 'plain')).toHaveCount(0);
-    expect((await listFiles(page, dir)).some((f) => f.startsWith('.plainfile/trash/'))).toBe(true);
+    expect((await listFiles(page, dir)).some((f) => f.startsWith('.tendfile/trash/'))).toBe(true);
     expect(await readFileOrEmpty(page, dir, 'inbox/plain.md')).toBe('');
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(card(page, 'plain')).toBeVisible();

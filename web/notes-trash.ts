@@ -31,7 +31,7 @@ export function deleteConfirmHtml(): string {
   } else {
     h +=
       `<div class="row-gap"><button class="btn primary" data-act="delete-trash"${notes.deleting ? ' disabled' : ''}>${notes.deleting ? 'Moving to trash…' : 'Move to trash'}</button><button class="btn" data-act="delete-perm"${notes.deleting ? ' disabled' : ''}>Delete permanently…</button><button class="btn" data-act="delete-cancel"${notes.deleting ? ' disabled' : ''}>Cancel</button></div>` +
-      '<p class="muted small" style="margin:6px 0 0">Moving to trash keeps a copy in <span class="mono">.plainfile/trash/</span> that you can restore.</p>';
+      '<p class="muted small" style="margin:6px 0 0">Moving to trash keeps a copy in <span class="mono">.tendfile/trash/</span> that you can restore.</p>';
   }
   return `${h}</div>`;
 }

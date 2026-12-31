@@ -15,7 +15,7 @@ async function typeAtEnd(page: Page, text: string): Promise<void> {
   await page.keyboard.press('Control+End');
   await page.keyboard.type(text);
 }
-const historyFiles = async (page: Page, dir: string) => (await listFiles(page, dir)).filter((f) => f.startsWith('.plainfile/history/'));
+const historyFiles = async (page: Page, dir: string) => (await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/history/'));
 
 test.describe('saving and undo', () => {
   test('saves by itself a moment after you stop typing, with no Save button to press', async ({ page }) => {

@@ -107,27 +107,27 @@ describe('createFromTemplate', () => {
 });
 
 describe('template files', () => {
-  const file = `---\nplainfile:\n  name: Weekly review\n  folder: reviews\n  filename: "{{date}} review"\n  description: Look back\ntitle: Review {{date}}\ntags: [review]\n---\n## Wins\n{{cursor}}\n## Next week {{focus}}\n`;
+  const file = `---\ntendfile:\n  name: Weekly review\n  folder: reviews\n  filename: "{{date}} review"\n  description: Look back\ntitle: Review {{date}}\ntags: [review]\n---\n## Wins\n{{cursor}}\n## Next week {{focus}}\n`;
 
   it('reads settings, strips them from the new file and finds prompts', () => {
-    const t = parseTemplateFile('.plainfile/templates/review.md', file)!;
+    const t = parseTemplateFile('.tendfile/templates/review.md', file)!;
     expect(t).toMatchObject({ name: 'Weekly review', folder: 'reviews', description: 'Look back' });
     expect(t.fm).toBe('title: Review {{date}}\ntags: [review]');
     expect(t.prompts.map((p) => p.id)).toEqual(['focus']);
     const r = renderTemplate(t, { focus: 'launch' }, TODAY);
     expect(r.path).toBe('reviews/2026-11-21 review.md');
-    expect(r.content).not.toContain('plainfile');
+    expect(r.content).not.toContain('tendfile');
     expect(r.content).toContain('## Next week launch');
   });
 
-  it('ignores a markdown file without plainfile settings', () => {
+  it('ignores a markdown file without tendfile settings', () => {
     expect(parseTemplateFile('t.md', '---\ntitle: x\n---\nbody')).toBeNull();
     expect(parseTemplateFile('t.md', 'no frontmatter')).toBeNull();
   });
 
   it('loads user templates from the hidden folder and lets them replace a built-in', async () => {
     const own = file.replace('Weekly review', 'Meeting');
-    const { store } = await setup({ '.plainfile/templates/review.md': file, '.plainfile/templates/meeting.md': own });
+    const { store } = await setup({ '.tendfile/templates/review.md': file, '.tendfile/templates/meeting.md': own });
     const all = await loadTemplates(store);
     expect(all.map((t) => t.name)).toEqual([
       'Note',
@@ -143,7 +143,7 @@ describe('template files', () => {
       'Weekly review',
       'Meeting',
     ]);
-    expect(all.find((t) => t.name === 'Meeting')!.source).toBe('.plainfile/templates/meeting.md');
+    expect(all.find((t) => t.name === 'Meeting')!.source).toBe('.tendfile/templates/meeting.md');
   });
 });
 
@@ -345,8 +345,8 @@ describe('reuse', () => {
     expect(BUILT_IN.find((t) => t.name === 'Daily journal')?.reuse).toBe(true);
     expect(BUILT_IN.find((t) => t.name === 'Note')?.reuse).toBeFalsy();
     const t = parseTemplateFile(
-      '.plainfile/templates/Daily.md',
-      '---\nplainfile:\n  name: Daily\n  folder: days\n  filename: "{{date}}"\n  reuse: true\n---\nbody\n',
+      '.tendfile/templates/Daily.md',
+      '---\ntendfile:\n  name: Daily\n  folder: days\n  filename: "{{date}}"\n  reuse: true\n---\nbody\n',
     );
     expect(t?.reuse).toBe(true);
   });

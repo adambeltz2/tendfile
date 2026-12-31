@@ -30,7 +30,7 @@ test('edits made elsewhere to a different part of the note are combined with you
   await expect(page.locator('#note-banner .notice.err')).toHaveCount(0);
   await expect(page.locator('#note-status')).toHaveText('Saved');
   // What was typed before the merge is kept as a version.
-  expect((await listFiles(page, dir)).filter((f) => f.startsWith('.plainfile/history/')).length).toBeGreaterThan(0);
+  expect((await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/history/')).length).toBeGreaterThan(0);
 });
 
 test('the same line changed in both places is not merged: the banner offers Keep both, Reload and Overwrite', async ({ page }) => {
@@ -46,7 +46,7 @@ test('Reload from disk keeps what you typed in Version history first', async ({ 
   await page.getByRole('button', { name: 'Reload from disk' }).click();
   await expect(page.locator('.cm-content')).toContainText('Last line changed outside');
   expect(await readFile(page, dir, 'n.md')).toBe(BASE.replace('Last line', 'Last line changed outside'));
-  const versions = (await listFiles(page, dir)).filter((f) => f.startsWith('.plainfile/history/'));
+  const versions = (await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/history/'));
   const texts = await Promise.all(versions.map((v) => readFile(page, dir, v)));
   expect(texts).toContain(BASE + ' my unsaved words');
 });

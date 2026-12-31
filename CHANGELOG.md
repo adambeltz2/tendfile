@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.140.0] - 2026-12-31
+
+### Changed
+- **The app's folder in a vault is now `.tendfile/`** (it was `.plainfile/`). History, trash and templates move across automatically from a vault written by an earlier release: a note's history the first time it is looked at, the trash and templates when they are first read, and a quiet sweep of every note's history when the vault is opened (once per device). Each file is copied byte for byte before the old one is removed; a file that cannot be moved stays where it is and is tried again; two different files with the same name are both kept. Notes are never touched, and a vault with no old folder gets no new one. A template's `plainfile:` settings block still works beside the new `tendfile:`. The browser storage keys and the `window.__plainfile` test hook keep their old names for now, because renaming them could sign you out of Dropbox or make the browser forget your folder (see `BACKLOG.md`). New `src/app-data.ts`.
+
 ## [2.139.0] - 2026-12-30
 
 ### Added
