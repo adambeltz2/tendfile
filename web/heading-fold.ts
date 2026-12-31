@@ -11,6 +11,8 @@ import { foldedLines, foldKeys, sections } from '../src/fold';
 
 /** Fold or unfold the heading whose line starts at this position. */
 const toggleFold = StateEffect.define<number>();
+/** Replace which headings are folded (start positions of their lines): Fold all, Fold level, Unfold all. */
+const setFolds = StateEffect.define<number[]>();
 /** Where the remembered folds of the open note come from, asked when the editor is made. */
 export const foldMemory = Facet.define<{ get: () => string[]; set: (keys: string[]) => void }, { get: () => string[]; set: (keys: string[]) => void }>({
   combine: (v) => v[0] ?? { get: () => [], set: () => undefined },
@@ -135,6 +137,9 @@ const foldField: StateField<FoldState> = StateField.define<FoldState>({
         said = true;
         const p = tr.state.doc.lineAt(tr.changes.mapPos(e.value, -1)).from;
         at = at.includes(p) ? at.filter((x) => x !== p) : [...at, p];
+      } else if (e.is(setFolds)) {
+        said = true;
+        at = e.value.map((p) => tr.state.doc.lineAt(tr.changes.mapPos(p, -1)).from);
       }
     // A cursor that lands in a hidden section opens it (Find, an arrow key, a jump), unless this very change folded it.
     if (!said && at.length && (tr.docChanged || tr.selection)) {
@@ -154,6 +159,24 @@ const foldField: StateField<FoldState> = StateField.define<FoldState>({
   provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
 });
 
+/**
+ * Fold every heading that has text under it (or only the headings of one level, so a note shows its outline one level down), or unfold
+ * them all. A cursor left in text that is now hidden moves to the end of the outermost folded heading above it. Returns how many headings are folded.
+ */
+export function foldSections(view: EditorView, level?: number): number {
+  const st = view.state;
+  const secs = sections(st.doc.toString()).filter((s) => s.bodyTo && (level === undefined || s.level === level));
+  const from = secs.map((s) => st.doc.line(s.line).from);
+  const head = st.selection.main.head;
+  const hit = secs.find((s) => head > st.doc.line(s.line).to && head <= st.doc.line(s.bodyTo).to);
+  view.dispatch({ effects: setFolds.of(from), ...(hit ? { selection: EditorSelection.cursor(st.doc.line(hit.line).to) } : {}) });
+  return from.length;
+}
+
+export function unfoldSections(view: EditorView): void {
+  view.dispatch({ effects: setFolds.of([]) });
+}
+
 /** The fold nearest the cursor: the deepest heading whose section holds the cursor's line. */
 function sectionAtCursor(state: EditorState, folded: boolean): number | undefined {
   const n = state.doc.lineAt(state.selection.main.head).number;
@@ -164,6 +187,20 @@ function sectionAtCursor(state: EditorState, folded: boolean): number | undefine
 }
 
 const foldKeys2 = keymap.of([
+  {
+    key: 'Mod-Alt-[',
+    run(view) {
+      foldSections(view);
+      return true;
+    },
+  },
+  {
+    key: 'Mod-Alt-]',
+    run(view) {
+      unfoldSections(view);
+      return true;
+    },
+  },
   {
     key: 'Ctrl-Shift-[',
     run(view) {

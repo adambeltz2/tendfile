@@ -23,6 +23,11 @@ export type NoteAction =
   | 'open'
   | 'xray'
   | 'find'
+  | 'foldall'
+  | 'unfoldall'
+  | 'fold1'
+  | 'fold2'
+  | 'fold3'
   | 'explore'
   | 'history'
   | 'move'
@@ -38,6 +43,8 @@ export type NoteAction =
 export const KEYS: Partial<Record<NoteAction, string>> = {
   xray: `${MOD}Shift+X`,
   find: `${MOD}F`,
+  foldall: `${MOD}Alt+[`,
+  unfoldall: `${MOD}Alt+]`,
   explore: `${MOD}Shift+E`,
   move: `${MOD}Shift+M`,
   rename: 'F2',
@@ -107,6 +114,7 @@ export function itemsFor(path: string, inNote: boolean, line?: number): (Item | 
     { action: 'print', label: 'Print or save as PDF' },
     '-',
   );
+  if (inNote) items.push({ action: 'foldall', label: 'Fold all headings' }, { action: 'unfoldall', label: 'Unfold all headings' }, '-');
   if (inNote) items.push({ action: 'image', label: 'Insert image…' });
   if (inNote && !hasFrontmatter(path)) items.push({ action: 'frontmatter', label: 'Add default frontmatter' });
   items.push({ action: 'delete', label: 'Delete…' });
@@ -179,6 +187,15 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       return openNote(path);
     case 'find':
       return notes.handle?.find();
+    case 'foldall':
+    case 'unfoldall':
+    case 'fold1':
+    case 'fold2':
+    case 'fold3':
+      render(); // closes the menu; the fold itself is drawn by the editor
+      if (action === 'unfoldall') notes.handle?.unfoldAll();
+      else notes.handle?.foldAll(action === 'foldall' ? undefined : Number(action.slice(4)));
+      return;
     case 'xray':
       await notesClick(fake('xray'));
       return render();

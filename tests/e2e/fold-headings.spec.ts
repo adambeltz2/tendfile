@@ -125,4 +125,59 @@ test.describe('fold headings', () => {
     await expect(page.locator('.cm-content')).toContainText('first body line');
     await expect(page.locator('.cm-fold-chev')).toHaveCount(0);
   });
+
+  test.describe('fold all, fold a level, unfold all', () => {
+    const bars = (page: Page) => page.locator('.cm-fold-bar');
+    const palette = async (page: Page, words: string, pick: RegExp): Promise<void> => {
+      await page.keyboard.press('Control+p');
+      await page.locator('#pal-q').fill(words);
+      await page.locator('.pal-item', { hasText: pick }).first().click();
+    };
+
+    test('the keys fold every heading with text under it, and unfold them all, without changing the file', async ({ page }) => {
+      const dir = await open(page);
+      const before = await readFile(page, dir, 'n.md');
+      await page.locator('.cm-content').click();
+      await page.keyboard.press('Control+Alt+[');
+      await expect(bars(page)).toHaveCount(2); // One (which holds Two) and Three
+      await expect(page.locator('.cm-content')).not.toContainText('inner text');
+      await page.keyboard.press('Control+Alt+]');
+      await expect(bars(page)).toHaveCount(0);
+      await expect(page.locator('.cm-content')).toContainText('inner text');
+      expect(await readFile(page, dir, 'n.md')).toBe(before);
+    });
+
+    test('the More menu of the note and Go to… fold all and unfold all', async ({ page }) => {
+      await open(page);
+      await page.locator('.ed-actions').getByRole('button', { name: /More/ }).click();
+      await page.getByRole('menuitem', { name: /Fold all headings/ }).click();
+      await expect(bars(page)).toHaveCount(2);
+      await page.locator('.ed-actions').getByRole('button', { name: /More/ }).click();
+      await page.getByRole('menuitem', { name: /Unfold all headings/ }).click();
+      await expect(bars(page)).toHaveCount(0);
+      await palette(page, 'fold all', /Fold all headings/);
+      await expect(bars(page)).toHaveCount(2);
+      await palette(page, 'unfold all', /Unfold all headings/);
+      await expect(bars(page)).toHaveCount(0);
+    });
+
+    test('Fold level 2 folds only the second-level sections, so One stays open with Two folded inside it', async ({ page }) => {
+      await open(page);
+      await page.locator('.cm-content').click();
+      await palette(page, 'fold headings at level 2', /Fold headings at level 2/);
+      await expect(bars(page)).toHaveCount(1);
+      await expect(page.locator('.cm-content')).toContainText('first body line');
+      await expect(page.locator('.cm-content')).not.toContainText('inner text');
+      await expect(page.locator('.cm-content')).toContainText('last body');
+    });
+
+    test('a cursor inside text that gets folded moves to the end of its heading', async ({ page }) => {
+      await open(page);
+      await page.locator('.cm-line', { hasText: 'inner text' }).click();
+      await page.keyboard.press('Control+Alt+[');
+      await page.keyboard.type('!');
+      await page.keyboard.press('Control+Alt+]');
+      await expect(page.locator('.cm-content')).toContainText('# One!'); // typed at the end of the heading it was folded under
+    });
+  });
 });

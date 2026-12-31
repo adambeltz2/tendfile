@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.146.0] - 2026-12-31
+
+### Added
+- **Fold all, Unfold all and fold a level.** Ctrl+Alt+[ folds every heading that has text under it and Ctrl+Alt+] opens them all; both are in the note's ⋯ More menu, and Go to… adds Fold headings at level 1, 2 and 3 (only the headings of that level, to see the outline one level down). A cursor left in text that gets folded moves to the end of its heading. Nothing is written to the note.
+
 ## [2.145.0] - 2026-12-31
 
 ### Added
