@@ -21,6 +21,7 @@ import { pasteLink } from '../src/paste-link';
 import { pasteTable } from '../src/paste-table';
 import { fenceLang } from '../src/code-block';
 import { linkSpan } from '../src/link-preview';
+import { describeRecurrence, OBSIDIAN_RE, parseRecurrence, REC_RE } from '../src/recur';
 import { foldSections, headingFold, unfoldSections } from './heading-fold';
 import { findExtension, findKeys, openFind } from './find-bar';
 import { createHighlighter, type LineHighlighter } from '../src/code-highlight';
@@ -134,6 +135,8 @@ class ImageWidget extends WidgetType {
 
 const hide = Decoration.replace({});
 const mark = (cls: string) => Decoration.mark({ class: cls });
+/** A mark with a tooltip: used for a repeat rule, which says in words what it asks for. */
+const markTitled = (cls: string, title: string) => Decoration.mark({ class: cls, attributes: { title } });
 
 /** Which lines are frontmatter, and the line number where it ends (0 if none). */
 function frontmatterEnd(view: EditorView): number {
@@ -352,6 +355,17 @@ function inline(text: string, base: number, start: number, items: Range<Decorati
       ['cm-waiting', new RegExp(String.raw`(^|\s)(waiting:\s?${D})(?![\w-])`, 'gi')],
     ];
     for (const [cls, re] of quiet) scan(re, (_m, s, e) => items.push(mark(`cm-chip ${cls}`).range(base + s, base + e)));
+  }
+  // How a task repeats: `rec:1w`, `rec:+2w`, or Obsidian Tasks' `🔁 every week`. A chip with the rule in words as its tooltip, and a ↻ so it
+  // does not rely on colour. The text itself stays as it was written.
+  if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {
+    for (const re of [new RegExp(REC_RE.source, 'gi'), new RegExp(OBSIDIAN_RE.source, 'gi')]) {
+      scan(re, (m, s, e) => {
+        const r = parseRecurrence(m[0] ?? '');
+        if (!r) return;
+        items.push(markTitled('cm-chip cm-recur', `Repeats ${describeRecurrence(r)}`).range(base + s, base + e));
+      });
+    }
   }
   // `+website` on a checkbox line is the project it belongs to.
   if (/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]/.test(text)) {

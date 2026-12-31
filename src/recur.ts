@@ -24,7 +24,7 @@ const WORD_RULE: Record<string, Recurrence> = {
 };
 
 export const REC_RE = /(^|\s)rec:(\+?)(\d{1,3})([dwmy])\b/i;
-const OBSIDIAN_RE =
+export const OBSIDIAN_RE =
   /🔁\s*every\s+(?:(\d{1,3})\s+)?(day|days|week|weeks|month|months|year|years|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(\s+when done)?/i;
 
 /** The recurrence a checkbox line asks for, if any. */

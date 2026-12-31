@@ -1434,3 +1434,5 @@ html[data-kbbar] body { padding-bottom: 56px; }
 .popout .tasks { margin: 0; }
 .popout-landing { padding-top: 40px; }
 .stepnav { display: inline-flex; gap: 2px; align-self: center; }
+.cm-recur { color: var(--mute); }
+.cm-recur::before { content: '↻ '; } /* the sign says it repeats, so colour is not the only signal */
