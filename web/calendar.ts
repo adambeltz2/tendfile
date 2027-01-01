@@ -28,6 +28,8 @@ export const cal = {
 
 const MAX_CHIPS = 3;
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** The column headings, starting on the day the week starts on (a setting of the folder). */
+const dow = (): string[] => (state.config.weekStart === 0 ? [DOW[6] as string, ...DOW.slice(0, 6)] : DOW);
 
 function ensure(): void {
   if (!cal.anchor) cal.anchor = today();
@@ -67,7 +69,7 @@ function kindSwitches(): string {
 function monthHtml(): string {
   const idx = state.index;
   if (!idx) return '';
-  const weeks = monthGrid(cal.anchor);
+  const weeks = monthGrid(cal.anchor, state.config.weekStart);
   const from = weeks[0]?.[0] ?? cal.anchor;
   const to = weeks.at(-1)?.[6] ?? cal.anchor;
   const ev = eventsBetween(idx, from, to, cal.kinds);
@@ -75,7 +77,9 @@ function monthHtml(): string {
   for (const e of ev) by.set(e.date, [...(by.get(e.date) ?? []), e]);
   const month = cal.anchor.slice(0, 7);
   return (
-    `<div class="cal-grid" aria-label="${esc(monthLabel(cal.anchor))}">${DOW.map((d) => `<div class="cal-h">${d}</div>`).join('')}` +
+    `<div class="cal-grid" aria-label="${esc(monthLabel(cal.anchor))}">${dow()
+      .map((d) => `<div class="cal-h">${d}</div>`)
+      .join('')}` +
     weeks
       .flat()
       .map((d) => {
@@ -97,7 +101,7 @@ function monthHtml(): string {
 function weekHtml(): string {
   const idx = state.index;
   if (!idx) return '';
-  const days = weekOf(cal.anchor);
+  const days = weekOf(cal.anchor, state.config.weekStart);
   const ev = eventsBetween(idx, days[0] as string, days[6] as string, cal.kinds);
   return (
     '<div class="cal-week">' +
@@ -180,7 +184,12 @@ export function openAtToday(): void {
 
 export function html(): string {
   ensure();
-  const label = cal.view === 'month' ? monthLabel(cal.anchor) : cal.view === 'week' ? `Week of ${fmtDate(weekOf(cal.anchor)[0] as string)}` : 'Agenda';
+  const label =
+    cal.view === 'month'
+      ? monthLabel(cal.anchor)
+      : cal.view === 'week'
+        ? `Week of ${fmtDate(weekOf(cal.anchor, state.config.weekStart)[0] as string)}`
+        : 'Agenda';
   const view = (v: View, l: string): string => `<button class="btn small" data-cal-view="${v}" aria-pressed="${cal.view === v}">${l}</button>`;
   return (
     '<div class="frame" style="grid-template-columns:minmax(0,1fr)"><section class="main calendar">' +

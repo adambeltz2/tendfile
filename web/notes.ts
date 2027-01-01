@@ -59,7 +59,7 @@ onVaultChange(() => {
 function schedule(): void {
   window.clearTimeout(notes.timer);
   setStatus('Unsaved changes');
-  notes.timer = window.setTimeout(() => void save(), 800);
+  notes.timer = window.setTimeout(() => void save(), state.config.autosaveMs);
 }
 
 export function isDirty(): boolean {

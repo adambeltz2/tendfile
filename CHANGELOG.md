@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.157.0] - 2026-12-31
+
+### Added
+- **Settings** (⋯ menu): the week start (Monday or Sunday, used by the Calendar) and the autosave pause are kept in the folder's `.tendfile/config.md`, each change shown as the line that changed, with Undo; the width of text is kept on the device.
+- A folder with no notes shows a **first-run card** on Home: choose the week start, add a Welcome note or start empty. Nothing is written until a button is pressed.
+
 ## [2.156.0] - 2026-12-31
 
 ### Added
