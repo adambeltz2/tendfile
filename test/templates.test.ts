@@ -13,8 +13,10 @@ import {
   parseTemplateFile,
   promptDefault,
   renderTemplate,
+  saveTemplateFile,
   slug,
   templateExtras,
+  templateFromNote,
 } from '../src/templates';
 
 const TODAY = '2026-11-21';
@@ -318,7 +320,16 @@ describe('the same title twice', () => {
 import { dateParts, peopleList } from '../src/templates';
 describe('date variables', () => {
   it('gives the weekday, month, year, day, ISO week and a long date', () => {
-    expect(dateParts('2026-11-23')).toEqual({ weekday: 'Monday', month: 'November', year: '2026', day: '23', week: '48', datelong: 'Monday 23 November 2026' });
+    expect(dateParts('2026-11-23')).toEqual({
+      weekday: 'Monday',
+      weekdayshort: 'Mon',
+      month: 'November',
+      monthshort: 'Nov',
+      year: '2026',
+      day: '23',
+      week: '48',
+      datelong: 'Monday 23 November 2026',
+    });
     expect(dateParts('2026-01-01').week).toBe('1');
     expect(dateParts('2027-01-01').week).toBe('53'); // a Friday in the last ISO week of 2026
     expect(dateParts('2024-12-30').week).toBe('1'); // already week 1 of 2025
@@ -382,5 +393,61 @@ describe('Meeting file names', () => {
   it('a taken name still gets a number, so nothing is overwritten', () => {
     const r = renderTemplate(byName('Meeting'), { title: 'Sync', attendees: '', project: '' }, '2026-12-04');
     expect(freePath(new Set(['meetings/Sync.md']), r.path).path).toBe('meetings/Sync 2.md');
+  });
+});
+
+describe('more date variables', () => {
+  const t = (body: string) => parseTemplateFile('t.md', `---\ntendfile:\n  name: T\n  folder: x\n  filename: f\n---\n${body}`)!;
+  const out = (body: string, today = '2026-11-25') => renderTemplate(t(body), {}, today).content; // a Wednesday
+
+  it('moves a date backwards as well as forwards', () => {
+    expect(out('{{date-1d}} {{date+1d}} {{date-30d}}')).toBe('2026-11-24 2026-11-26 2026-10-26');
+  });
+  it('gives the Monday and the Sunday of the week, which also move by days', () => {
+    expect(out('{{weekstart}} {{weekend}} {{weekstart+7d}} {{weekend-7d}}')).toBe('2026-11-23 2026-11-29 2026-11-30 2026-11-22');
+    expect(out('{{weekstart}} {{weekend}}', '2026-11-23')).toBe('2026-11-23 2026-11-29'); // on a Monday
+    expect(out('{{weekstart}} {{weekend}}', '2026-11-29')).toBe('2026-11-23 2026-11-29'); // on a Sunday
+  });
+  it('gives short names and the date with the time', () => {
+    expect(out('{{weekdayshort}} {{monthshort}}')).toBe('Wed Nov');
+    expect(out('{{datetime}}')).toMatch(/^2026-11-25 \d\d:\d\d$/);
+  });
+  it('none of them is asked for as a prompt (a date part used to be)', () => {
+    const made = t('{{weekday}} {{weekdayshort}} {{month}} {{year}} {{week}} {{weekstart}} {{datetime}} {{datelong}} {{who}}');
+    expect(made.prompts.map((p) => p.id)).toEqual(['who']);
+  });
+});
+
+describe('templateFromNote and saveTemplateFile', () => {
+  const note =
+    '---\ntitle: Kickoff with Acme\ntype: meeting\ndate: 2026-11-20\ncreated: 2026-11-01\naliases:\n  - kick\n  - ko\npinned: true\ntags: [client]\n---\n## Agenda\n- [ ] Intro\n';
+
+  it('keeps the body and the fields, and makes the title and date new each time', () => {
+    const text = templateFromNote(note, { name: 'Client kickoff', description: 'From a real one', folder: 'meetings' });
+    const t = parseTemplateFile('.tendfile/templates/client-kickoff.md', text)!;
+    expect(t).toMatchObject({ name: 'Client kickoff', description: 'From a real one', folder: 'meetings', filename: '{{title}}' });
+    expect(t.fm).toBe('title: {{title}}\ntype: meeting\ndate: {{date}}\ntags: [client]');
+    expect(t.body).toBe('## Agenda\n- [ ] Intro\n');
+    expect(t.prompts.map((p) => p.id)).toEqual(['title']);
+    const r = renderTemplate(t, { title: 'Kickoff with Beta' }, TODAY);
+    expect(r.path).toBe('meetings/Kickoff with Beta.md');
+    expect(r.content).toBe('---\ntitle: Kickoff with Beta\ntype: meeting\ndate: 2026-11-21\ntags: [client]\n---\n## Agenda\n- [ ] Intro\n');
+  });
+
+  it('a note with no front matter becomes a template with a title to fill in', () => {
+    const t = parseTemplateFile('t.md', templateFromNote('Just text\n', { name: 'Plain', folder: '' }))!;
+    expect(t.folder).toBe('inbox');
+    expect(t.fm).toBe('title: {{title}}');
+    expect(t.body).toBe('Just text\n');
+  });
+
+  it('writes the file into the hidden templates folder, never over another, and loadTemplates finds it', async () => {
+    const { store } = await setup();
+    const text = templateFromNote(note, { name: 'Client kickoff', folder: 'meetings' });
+    const a = await saveTemplateFile(store, 'Client kickoff', text);
+    const b = await saveTemplateFile(store, 'Client kickoff', text);
+    expect([a, b]).toEqual(['.tendfile/templates/client-kickoff.md', '.tendfile/templates/client-kickoff-2.md']);
+    expect(await store.read(a)).toBe(text);
+    expect((await loadTemplates(store)).filter((x) => x.name === 'Client kickoff')).toHaveLength(2);
   });
 });

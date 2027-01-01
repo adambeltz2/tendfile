@@ -20,8 +20,9 @@ import { ExistsError, type VaultStorage } from './storage';
  *   ## Agenda
  *   - {{cursor}}
  *
- * Variables: {{date}}, {{date+7d}}, {{time}}, {{weekday}}, {{month}}, {{year}}, {{day}}, {{week}}, {{datelong}}, {{cursor}} and any
- * other {{name}}, which becomes a prompt.
+ * Variables: {{date}}, {{date+7d}}, {{date-1d}}, {{time}}, {{datetime}}, {{weekday}}, {{weekdayshort}}, {{month}}, {{monthshort}}, {{year}},
+ * {{day}}, {{week}}, {{weekstart}} (the Monday of this week), {{weekend}} (the Sunday), {{datelong}}, {{cursor}} and any other {{name}},
+ * which becomes a prompt. {{weekstart}} and {{weekend}} take + and - days like {{date}}.
  */
 export const TEMPLATE_DIR = appDir('templates');
 
@@ -203,8 +204,39 @@ export const BUILT_IN: Template[] = [
   },
 ];
 
-const VAR = /\{\{\s*(\w+)(?:\+(\d+)d)?(?:\|(\w+))?\s*\}\}/g;
-const BUILT_IN_VARS = new Set(['date', 'time', 'timefile', 'cursor', 'sortOrder', 'projectDir', 'projectName']);
+const VAR = /\{\{\s*(\w+)(?:([+-])(\d+)d)?(?:\|(\w+))?\s*\}\}/g;
+/** Names the app fills in itself, so they are never asked for. */
+const BUILT_IN_VARS = new Set([
+  'date',
+  'time',
+  'timefile',
+  'datetime',
+  'weekday',
+  'weekdayshort',
+  'month',
+  'monthshort',
+  'year',
+  'day',
+  'week',
+  'weekstart',
+  'weekend',
+  'datelong',
+  'cursor',
+  'sortOrder',
+  'projectDir',
+  'projectName',
+]);
+
+/** The date variables that are a day, which can be moved with `+Nd` and `-Nd`: {{date}}, {{weekstart}} (Monday) and {{weekend}} (Sunday). */
+function dayVariable(name: string, today: string): string | undefined {
+  if (name === 'date') return today;
+  if (name !== 'weekstart' && name !== 'weekend') return undefined;
+  const back = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // days since Monday
+  return addDays(today, name === 'weekstart' ? -back : 6 - back);
+}
+
+/** `+3` or `-3` days from the optional sign and number of a variable. */
+const shift = (sign?: string, n?: string): number => (n ? (sign === '-' ? -Number(n) : Number(n)) : 0);
 
 const two = (n: number): string => String(n).padStart(2, '0');
 /** The time now as 14:35, or 1435 where a file name cannot hold a colon. */
@@ -253,7 +285,9 @@ export function dateParts(iso: string): Record<string, string> {
   const month = MONTHS[d.getUTCMonth()] ?? '';
   return {
     weekday,
+    weekdayshort: weekday.slice(0, 3),
     month,
+    monthshort: month.slice(0, 3),
     year: String(d.getUTCFullYear()),
     day: String(day),
     week: String(week),
@@ -262,12 +296,14 @@ export function dateParts(iso: string): Record<string, string> {
 }
 
 function expand(s: string, values: Record<string, string>, today: string): string {
-  return s.replace(VAR, (m, name: string, plus?: string, mod?: string) => {
-    if (name === 'date') return plus ? addDays(today, Number(plus)) : today;
+  return s.replace(VAR, (m, name: string, sign?: string, n?: string, mod?: string) => {
+    const day = dayVariable(name, today);
+    if (day !== undefined) return addDays(day, shift(sign, n));
     if (name === 'cursor') return m;
     const part = dateParts(today)[name];
     if (part !== undefined) return part;
     if (name === 'time') return values.time ?? clock();
+    if (name === 'datetime') return `${today} ${values.time ?? clock()}`;
     if (name === 'timefile') return values.timefile ?? clock(new Date(), true);
     const v = values[name] ?? '';
     return mod === 'slug' ? slug(v) : v;
@@ -279,9 +315,11 @@ function expand(s: string, values: Record<string, string>, today: string): strin
  * `{{week}}`, `{{datelong}}`), and every other `{{name}}` left exactly as it is. Used by snippets, where the other names are blanks to type over.
  */
 export function fillDateVariables(s: string, today: string, now: Date = new Date()): string {
-  return s.replace(VAR, (m, name: string, plus?: string) => {
-    if (name === 'date') return plus ? addDays(today, Number(plus)) : today;
+  return s.replace(VAR, (m, name: string, sign?: string, n?: string) => {
+    const day = dayVariable(name, today);
+    if (day !== undefined) return addDays(day, shift(sign, n));
     if (name === 'time') return clock(now);
+    if (name === 'datetime') return `${today} ${clock(now)}`;
     const parts = dateParts(today);
     return Object.hasOwn(parts, name) ? (parts[name] as string) : m;
   });
@@ -355,6 +393,61 @@ export function parseTemplateFile(path: string, text: string): Template | null {
     body,
     source: path,
   };
+}
+
+/**
+ * The text of a template file made from a note: the note's front matter and body as they are, except that `title:` becomes `{{title}}`
+ * (so each new note asks for its own), a `date:` becomes `{{date}}`, and `created:`, `aliases:`, `id:` and `pinned:` are left out, since
+ * they belong to that one note. The template's own settings go in a `tendfile:` block at the top. Nothing else is touched.
+ */
+export function templateFromNote(text: string, opts: { name: string; description?: string; folder: string }): string {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  let fm: string[] = [];
+  let body = lines;
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1);
+    if (end > 0) {
+      fm = lines.slice(1, end);
+      body = lines.slice(end + 1);
+    }
+  }
+  const out: string[] = [];
+  let skipping = false;
+  for (const l of fm) {
+    const key = /^([A-Za-z_][\w-]*)\s*:/.exec(l)?.[1]?.toLowerCase();
+    if (key) skipping = false;
+    else if (skipping && /^\s/.test(l)) continue; // the lines of a list that is being left out
+    if (key === 'title') out.push('title: {{title}}');
+    else if (key === 'date') out.push('date: {{date}}');
+    else if (key && ['created', 'aliases', 'id', 'pinned'].includes(key)) skipping = true;
+    else if (/^(?:tendfile|plainfile)\s*:/i.test(l)) skipping = true;
+    else out.push(l);
+  }
+  if (!out.some((l) => l.startsWith('title:'))) out.unshift('title: {{title}}');
+  const q = (v: string): string => JSON.stringify(v);
+  const head = [
+    'tendfile:',
+    `  name: ${q(opts.name)}`,
+    ...(opts.description ? [`  description: ${q(opts.description)}`] : []),
+    `  folder: ${q(opts.folder || 'inbox')}`,
+    '  filename: "{{title}}"',
+  ];
+  return `---\n${[...head, ...out].join('\n')}\n---\n${body.join('\n')}`;
+}
+
+/** Write a template into `.tendfile/templates/` under a name made from its own, never over another file (` 2`, ` 3` are added). */
+export async function saveTemplateFile(storage: VaultStorage, name: string, text: string): Promise<string> {
+  const base = `${TEMPLATE_DIR}/${slug(name) || 'template'}`;
+  for (let n = 1; n < 1000; n++) {
+    const path = `${base}${n > 1 ? `-${n}` : ''}.md`;
+    try {
+      await storage.create(path, text);
+      return path;
+    } catch (e) {
+      if (!(e instanceof ExistsError)) throw e;
+    }
+  }
+  throw new Error('Could not find a free name for the template.');
 }
 
 /** Built-in templates, with any template files in `.tendfile/templates/` added or replacing a built-in of the same name. */

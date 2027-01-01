@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.154.0] - 2026-12-31
+
+### Added
+- **Save as template…** in a note's More menu makes a template from the note (its fields and text, with the title and date asked for each time). You name it and choose the folder; it never writes over another template, and it shows under New at once.
+- **More template variables:** `{date-1d}`, `{datetime}`, `{weekdayshort}`, `{monthshort}`, `{weekstart}` and `{weekend}` (which take `+Nd` and `-Nd`).
+
+### Fixed
+- A date variable such as `{weekday}` or `{year}` in a template that declared no questions of its own was asked for as if it were one.
+
 ## [2.153.0] - 2026-12-31
 
 ### Added
