@@ -94,7 +94,7 @@ export function html(): string {
             `<li><button class="menu-item" data-tpl="${esc(t.name)}"><b>${esc(t.name)}</b><span>${esc(t.description || (t.source === 'built-in' ? '' : 'Your template'))}</span></button></li>`,
         )
         .join('') +
-      '</ul><p class="muted small" style="margin:10px 0 0">Add your own templates as markdown files in <code>.tendfile/templates/</code>.</p>';
+      '</ul><p class="muted small" style="margin:10px 0 0">Add your own templates as markdown files in <code>.tendfile/templates/</code>, or <button class="link" data-tpl-manage>manage templates</button>.</p>';
   } else if (m.step === 'task') {
     body =
       '<h2>New task</h2><p class="muted small" style="margin:0 0 10px">Made as its own note (filed in <code>tasks/</code>, or the project\'s <code>tasks/</code> folder, as a convenience; what makes it a task is <code>type: task</code>), dated today. It also shows in your Inbox until it is filed in a project. Everything below can also be typed in the task line itself: <code>(A) Call Dana @dana #launch due:friday</code>.</p>' +
