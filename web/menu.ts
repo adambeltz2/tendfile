@@ -9,6 +9,7 @@ import { click as notesClick } from './notes-click';
 import { setStatus as setNoteStatus } from './notes-state';
 import { makeOwn } from './today';
 import * as rename from './rename';
+import * as templateSave from './template-save';
 import { errorMessage, render, state } from './store';
 import { esc, closestEl } from './util';
 
@@ -32,6 +33,7 @@ export type NoteAction =
   | 'history'
   | 'move'
   | 'rename'
+  | 'savetemplate'
   | 'duplicate'
   | 'pin'
   | 'copylink'
@@ -107,6 +109,7 @@ export function itemsFor(path: string, inNote: boolean, line?: number): (Item | 
     { action: 'move', label: 'Move to…' },
     { action: 'rename', label: 'Rename' },
     { action: 'duplicate', label: 'Duplicate' },
+    { action: 'savetemplate', label: 'Save as template…' },
     { action: 'pin', label: isPinned(path) ? 'Unpin' : 'Pin to top' },
     { action: 'copylink', label: 'Copy link' },
     '-',
@@ -209,6 +212,8 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       return move.openMove(path);
     case 'rename':
       return void (await rename.openRename(path));
+    case 'savetemplate':
+      return templateSave.openSaveTemplate(path);
     case 'duplicate': {
       const { storage, index } = state;
       if (!storage || !index) return;

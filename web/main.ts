@@ -12,6 +12,7 @@ import * as taskEditor from './hub';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as folderRename from './folder-rename';
+import * as templateSave from './template-save';
 import * as backup from './backup';
 import * as popout from './popout';
 import * as appBadge from './badge';
@@ -546,6 +547,7 @@ function render(): void {
     move.html() +
     backup.html() +
     folderRename.html() +
+    templateSave.html() +
     menu.html() +
     palette.html();
 
@@ -613,6 +615,7 @@ app.addEventListener('click', (e) => {
     if (await move.click(target)) return;
     if (treePick(e)) return;
     if (await folderRename.click(target)) return;
+    if (templateSave.click(target)) return;
     if (await menu.click(target)) return;
     if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
     if (state.modal && (await newmenu.click(target))) return;
@@ -819,6 +822,9 @@ app.addEventListener('submit', (e) => {
   } else if (form.matches('[data-fr-form]')) {
     e.preventDefault();
     folderRename.submit(form as HTMLFormElement);
+  } else if (form.matches('[data-ts-form]')) {
+    e.preventDefault();
+    templateSave.submit(form as HTMLFormElement);
   } else if (form.matches('[data-tree-new-form]')) {
     e.preventDefault();
     void createTreeFolder();
@@ -840,6 +846,7 @@ app.addEventListener('input', (e) => {
   if (palette.input(e)) return;
   if (move.input(e)) return;
   if (folderRename.input(e)) return;
+  if (templateSave.input(e)) return;
   if (state.modal && newmenu.input(e)) return;
   if (state.screen === 'projects' && projectScreen.input(e)) return;
   if (state.screen === 'people' && screens.people?.input(e)) return;
@@ -980,7 +987,8 @@ window.addEventListener('beforeunload', (e) => {
 document.addEventListener(
   'keydown',
   (e) => {
-    if (palette.keydown(e) || backup.keydown(e) || move.keydown(e) || folderRename.keydown(e) || menu.keydown(e)) e.stopPropagation();
+    if (palette.keydown(e) || backup.keydown(e) || move.keydown(e) || folderRename.keydown(e) || templateSave.keydown(e) || menu.keydown(e))
+      e.stopPropagation();
   },
   true,
 );
