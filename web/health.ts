@@ -1,6 +1,7 @@
 import { applyFieldFix, fieldIssues, type FieldIssue } from '../src/fields';
 import { applyLinkFixes, bestLinkTarget, planLinkFixes, retargetMarkdownLink, retargetWikiLink } from '../src/fixes';
 import { ignoreInHealth } from '../src/health';
+import { brokenFrontmatter, emptyNotes, fixFrontmatterSpaces, mixedLineEndings, oldOpenTasks, planEmbedFixes, sameContent } from '../src/health-more';
 import { inProjectFolderOnly } from '../src/legacy-folders';
 import { tendMany, tendNote } from '../src/tend';
 import { newNoteForLink } from '../src/linknote';
@@ -10,10 +11,10 @@ import { errorMessage, getHealth, rescan, render, state, today, writeFailure, ty
 import * as attachmentsUi from './attachments';
 import { esc } from './util';
 
-type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'gallery' | 'fields' | 'topics' | 'folders';
+type Cat = 'links' | 'dups' | 'orphans' | 'embeds' | 'attachments' | 'gallery' | 'fields' | 'topics' | 'folders' | 'yaml' | 'empty' | 'same' | 'eol' | 'old';
 
 /** `cat` is the check you chose; until you choose one, the first check that has something in it is shown. */
-export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: false };
+export const healthState = { cat: undefined as Cat | undefined, log: undefined as Log | undefined, previewAll: undefined as 'links' | 'embeds' | undefined };
 
 interface Section {
   id: Cat;
@@ -42,6 +43,28 @@ function tidyIssues(): FieldIssue[] {
   return issuesCache.list;
 }
 
+/** The advice-only checks, worked out again only when the notes change and only while this screen is open (they are not on the badge). */
+interface More {
+  yaml: ReturnType<typeof brokenFrontmatter>;
+  empty: string[];
+  same: string[][];
+  eol: string[];
+  old: ReturnType<typeof oldOpenTasks>;
+}
+let moreCache: { version: number; day: string; list: More } | undefined;
+function more(): More {
+  const idx = state.index;
+  const day = today();
+  if (!idx) return { yaml: [], empty: [], same: [], eol: [], old: [] };
+  if (moreCache?.version !== idx.version || moreCache.day !== day)
+    moreCache = {
+      version: idx.version,
+      day,
+      list: { yaml: brokenFrontmatter(idx), empty: emptyNotes(idx), same: sameContent(idx), eol: mixedLineEndings(idx), old: oldOpenTasks(idx, day) },
+    };
+  return moreCache.list;
+}
+
 function sections(): Section[] {
   const r = getHealth(true);
   const idx = state.index;
@@ -49,6 +72,7 @@ function sections(): Section[] {
   const tidy = tidyIssues();
   const th = topicHealth(idx, today());
   const folderOnly = inProjectFolderOnly(idx);
+  const m = more();
   const item = (main: string, sub: string, acts: string): string =>
     `<li class="res"><div class="row"><div style="min-width:0"><div class="rt mono small">${main}</div><div class="sn small">${sub}</div></div><div class="acts">${acts}</div></div></li>`;
 
@@ -185,6 +209,65 @@ function sections(): Section[] {
         .join(''),
     },
     {
+      id: 'yaml',
+      name: 'Unreadable frontmatter',
+      help: 'Notes whose frontmatter cannot be read as YAML, so their fields (type, status, tags, due…) are ignored until it is fixed. A missing space after a colon is fixed in one click; anything else is yours to correct in the note.',
+      count: m.yaml.length,
+      items: m.yaml
+        .map((b) =>
+          item(
+            esc(b.path),
+            esc(b.message),
+            (b.fixLines.length
+              ? `<button class="btn small primary" data-yaml-fix="${esc(b.path)}">Add the missing space${b.fixLines.length > 1 ? 's' : ''}</button>`
+              : '') +
+              openBtn(b.path) +
+              ignoreBtn(b.path),
+          ),
+        )
+        .join(''),
+    },
+    {
+      id: 'empty',
+      name: 'Empty notes',
+      help: 'Notes with nothing in them but a heading, and no link, picture or task: a quick note never written in. Advice only; open one to write in it or delete it.',
+      count: m.empty.length,
+      items: m.empty.map((p) => item(esc(p), 'Nothing in it yet.', openBtn(p) + ignoreBtn(p))).join(''),
+    },
+    {
+      id: 'same',
+      name: 'Same content',
+      help: 'Notes whose whole text is the same as another note’s, such as a copy made by a sync tool. Open them to decide which to keep.',
+      count: m.same.length,
+      items: m.same
+        .map((g) =>
+          item(
+            esc(g.map((p) => p.split('/').pop() ?? p).join(' = ')),
+            esc(g.join(', ')),
+            g.map((p) => openBtn(p, undefined, `Open ${esc(p.split('/').slice(-2).join('/'))}`)).join(''),
+          ),
+        )
+        .join(''),
+    },
+    {
+      id: 'eol',
+      name: 'Mixed line endings',
+      help: 'Notes that use both Windows and Unix line endings, usually after two programs edited them. tendfile keeps whichever ending each line has and never converts a file, so this is only to tell you.',
+      count: m.eol.length,
+      items: m.eol.map((p) => item(esc(p), 'Uses both kinds of line ending.', openBtn(p) + ignoreBtn(p))).join(''),
+    },
+    {
+      id: 'old',
+      name: 'Old open tasks',
+      help: 'Tasks still open that say they were added more than 90 days ago. Finish them, put them off, or let them go; nothing is changed here.',
+      count: m.old.length,
+      items:
+        m.old
+          .slice(0, 60)
+          .map((t) => item(esc(t.title), `${esc(t.path)}:${t.line} · added ${esc(t.created)}, ${t.days} days ago`, openBtn(t.path, t.line)))
+          .join('') + (m.old.length > 60 ? `<li class="muted small">and ${m.old.length - 60} more (Tasks shows them all)</li>` : ''),
+    },
+    {
       id: 'topics',
       name: 'Topics',
       help: 'Tags used in several meetings that no topic collects, and topics with open actions that no meeting has discussed for a month. Advice only: a topic claims a tag in its own tags: line.',
@@ -207,18 +290,19 @@ function sections(): Section[] {
 }
 
 /** The safe fixes (broken links with a close match) in one go: a button, then the exact lines for approval. */
-function fixAllHtml(): string {
+function fixAllHtml(kind: 'links' | 'embeds'): string {
   const r = getHealth(true);
   const idx = state.index;
   if (!r || !idx) return '';
-  const fixes = planLinkFixes(idx, r.unresolved);
+  const fixes = kind === 'links' ? planLinkFixes(idx, r.unresolved) : planEmbedFixes(idx, r.missingEmbeds);
   if (fixes.length < 2) return '';
-  if (!healthState.previewAll) {
-    return `<div class="row-gap" style="margin:0 0 10px"><button class="btn" data-fixall-preview>Fix all ${fixes.length} with a close match…</button></div>`;
+  const what = kind === 'links' ? 'with a close match' : 'pictures that have moved';
+  if (healthState.previewAll !== kind) {
+    return `<div class="row-gap" style="margin:0 0 10px"><button class="btn" data-fixall-preview="${kind}">Fix all ${fixes.length} ${what}…</button></div>`;
   }
   const shown = fixes.slice(0, 40);
   return (
-    `<div class="notice" role="group" aria-label="Fix all links with a close match"><b>${fixes.length} links will change.</b> Only the link address is edited, on exactly these lines. Each write is guarded, and a line that has changed since is skipped.` +
+    `<div class="notice" role="group" aria-label="Fix all ${kind === 'links' ? 'links with a close match' : what}"><b>${fixes.length} ${kind === 'links' ? 'links' : 'pictures'} will change.</b> Only the link address is edited, on exactly these lines. Each write is guarded, and a line that has changed since is skipped.` +
     `<div class="fixall-list">${shown.map((f) => `<div class="small"><span class="mono muted">${esc(f.from)}:${f.line}</span><div class="del"><span class="sg">−</span><span>${esc(f.before)}</span></div><div class="add"><span class="sg">+</span><span>${esc(f.after)}</span></div></div>`).join('')}${fixes.length > shown.length ? `<div class="small muted">and ${fixes.length - shown.length} more</div>` : ''}</div>` +
     `<button class="btn primary small" data-fixall-apply>Apply all ${fixes.length}</button> <button class="btn small" data-fixall-cancel>Cancel</button></div>`
   );
@@ -242,7 +326,9 @@ export function html(): string {
     .join(', ');
   h += `<p class="meta">${total ? `${total} thing${total === 1 ? '' : 's'} worth a look (${esc(breakdown)}). None of them stop anything from working.` : 'All checks are clear.'}</p>`;
   h += `<div class="grp" style="margin-top:0">${esc(cur.name)}</div><p class="muted small" style="margin:0 0 6px">${esc(cur.help)}</p>`;
-  if (cur.id === 'links') h += fixAllHtml();
+  if (cur.id === 'links' || cur.id === 'embeds') h += fixAllHtml(cur.id);
+  if (cur.id === 'yaml' && more().yaml.filter((b) => b.fixLines.length).length > 1)
+    h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-yaml-all>Add the missing spaces in all ${more().yaml.filter((b) => b.fixLines.length).length}</button></div>`;
   if (cur.id === 'fields' && tidyIssues().filter((i) => i.fix).length > 1)
     h += `<div class="row-gap" style="margin:0 0 10px"><button class="btn primary" data-tidy-fixall>Fix all ${tidyIssues().filter((i) => i.fix).length}</button></div>`;
   if (cur.id === 'folders' && cur.count > 1)
@@ -281,7 +367,12 @@ export async function click(target: HTMLElement): Promise<boolean> {
     return true;
   }
   if (target.closest('[data-fixall-preview]') || target.closest('[data-fixall-cancel]')) {
-    healthState.previewAll = !!target.closest('[data-fixall-preview]');
+    healthState.previewAll =
+      target.closest<HTMLElement>('[data-fixall-preview]')?.dataset.fixallPreview === 'embeds'
+        ? 'embeds'
+        : target.closest('[data-fixall-preview]')
+          ? 'links'
+          : undefined;
     render();
     return true;
   }
@@ -289,9 +380,14 @@ export async function click(target: HTMLElement): Promise<boolean> {
     const { storage, index } = state;
     const r = getHealth(true);
     if (!storage || !index || !r) return true;
-    healthState.previewAll = false;
+    const kind = healthState.previewAll;
+    healthState.previewAll = undefined;
     try {
-      const { changes, skipped } = await applyLinkFixes(storage, index, planLinkFixes(index, r.unresolved));
+      const { changes, skipped } = await applyLinkFixes(
+        storage,
+        index,
+        kind === 'embeds' ? planEmbedFixes(index, r.missingEmbeds) : planLinkFixes(index, r.unresolved),
+      );
       const last = changes[changes.length - 1];
       healthState.log = last ?? { message: 'Nothing was changed.' };
       if (skipped) healthState.log = { message: `Fixed ${changes.length}; ${skipped} had changed since and were left alone.` };
@@ -329,6 +425,37 @@ export async function click(target: HTMLElement): Promise<boolean> {
       healthState.log = { message: friendly ?? `Could not save that change. ${errorMessage(e)}` };
     }
     await rescan();
+    render();
+    return true;
+  }
+  const yamlOne = target.closest<HTMLElement>('[data-yaml-fix]')?.dataset.yamlFix;
+  if (yamlOne || target.closest('[data-yaml-all]')) {
+    const { storage, index } = state;
+    if (!storage || !index) return true;
+    const paths = yamlOne
+      ? [yamlOne]
+      : brokenFrontmatter(index)
+          .filter((b) => b.fixLines.length)
+          .map((b) => b.path);
+    let last: Log | undefined;
+    let skipped = 0;
+    for (const p of paths) {
+      try {
+        const done = await fixFrontmatterSpaces(storage, index, p);
+        if (done.written) last = done;
+      } catch (e) {
+        const friendly = writeFailure(e);
+        if (!friendly) {
+          last = { message: `Could not save that change. ${errorMessage(e)}` };
+          break;
+        }
+        skipped++;
+        await rescan();
+      }
+    }
+    healthState.log = skipped
+      ? { message: `Fixed what could be; ${skipped} had changed since and were left alone.` }
+      : (last ?? { message: 'Nothing was changed.' });
     render();
     return true;
   }

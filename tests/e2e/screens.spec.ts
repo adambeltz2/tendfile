@@ -217,7 +217,7 @@ test.describe('vault health', () => {
   });
 
   test('opens on the first check that has something in it, so the number at the top is never an empty list', async ({ page }) => {
-    await openVault(page, { 'lonely one.md': '# Lonely one\n', 'lonely two.md': '# Lonely two\n' });
+    await openVault(page, { 'lonely one.md': '# Lonely one\nwords\n', 'lonely two.md': '# Lonely two\nmore words\n' });
     await nav(page, /^Vault health/).click();
     await expect(page.locator('.meta').first()).toContainText('2 things worth a look (orphan notes: 2)');
     await expect(page.locator('.main .grp')).toHaveText('Orphan notes');
@@ -293,6 +293,7 @@ test.describe('vault health', () => {
     await expect(page.locator('.res')).toHaveCount(1);
     await page.locator('.res', { hasText: 'Deeper Idea' }).getByRole('button', { name: 'Create note' }).click();
     await expect.poll(() => listFiles(page, dir)).toContain('notes/Deeper Idea.md');
+    await page.getByRole('button', { name: /^Broken links/ }).click(); // the two new notes are empty, so the screen has moved on to Empty notes
     await expect(page.locator('.empty')).toContainText('Nothing to fix');
   });
 
