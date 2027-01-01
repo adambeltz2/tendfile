@@ -4,6 +4,7 @@ import type * as ExploreModule from './explore';
 import type * as GuideModule from './guide';
 import type * as HealthModule from './health';
 import type * as PeopleModule from './people';
+import type * as SettingsModule from './settings';
 import type * as TagsModule from './tags';
 import type * as TemplatesModule from './templates';
 import type * as TopicsModule from './topics';
@@ -19,6 +20,7 @@ export const screens: {
   guide?: typeof GuideModule;
   health?: typeof HealthModule;
   people?: typeof PeopleModule;
+  settings?: typeof SettingsModule;
   tags?: typeof TagsModule;
   templates?: typeof TemplatesModule;
   topics?: typeof TopicsModule;
@@ -43,6 +45,9 @@ export async function loadScreen(id: string): Promise<void> {
       break;
     case 'people':
       screens.people ??= await import('./people');
+      break;
+    case 'settings':
+      screens.settings ??= await import('./settings');
       break;
     case 'tags':
       screens.tags ??= await import('./tags');

@@ -97,26 +97,26 @@ export function eventsBetween(
 
 const first = (iso: string): string => `${iso.slice(0, 7)}-01`;
 
-/** Monday of the week a date falls in. */
-export function weekStart(iso: string): string {
+/** The first day of the week a date falls in: Monday, or Sunday when `first` is 0. */
+export function weekStart(iso: string, first: 0 | 1 = 1): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return addDays(iso, -((d.getUTCDay() + 6) % 7));
+  return addDays(iso, -((d.getUTCDay() + 7 - first) % 7));
 }
 
-/** The seven days of the week a date falls in, Monday first. */
-export function weekOf(iso: string): string[] {
-  const s = weekStart(iso);
+/** The seven days of the week a date falls in, starting on Monday (or Sunday when `first` is 0). */
+export function weekOf(iso: string, first: 0 | 1 = 1): string[] {
+  const s = weekStart(iso, first);
   return Array.from({ length: 7 }, (_, i) => addDays(s, i));
 }
 
-/** The weeks that cover a month, Monday first. Always whole weeks, four to six of them. */
-export function monthGrid(anchor: string): string[][] {
-  const start = first(anchor);
+/** The weeks that cover a month. Always whole weeks, four to six of them. */
+export function monthGrid(anchor: string, first: 0 | 1 = 1): string[][] {
+  const start = `${anchor.slice(0, 7)}-01`;
   const d = new Date(`${start}T00:00:00Z`);
   const next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
   const last = addDays(next, -1);
   const weeks: string[][] = [];
-  for (let w = weekStart(start); w <= last; w = addDays(w, 7)) weeks.push(weekOf(w));
+  for (let w = weekStart(start, first); w <= last; w = addDays(w, 7)) weeks.push(weekOf(w, first));
   return weeks;
 }
 

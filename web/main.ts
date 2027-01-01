@@ -12,7 +12,9 @@ import * as taskEditor from './hub';
 import * as newmenu from './newmenu';
 import * as menu from './menu';
 import * as folderRename from './folder-rename';
+import * as firstRun from './first-run';
 import * as templateSave from './template-save';
+import { applyTextWidth } from './text-width';
 import * as backup from './backup';
 import * as popout from './popout';
 import * as appBadge from './badge';
@@ -170,6 +172,7 @@ const NAV_MORE: { id: ScreenId; label: string }[] = [
   { id: 'people', label: 'People' },
   { id: 'tags', label: 'Tags' },
   { id: 'templates', label: 'Templates' },
+  { id: 'settings', label: 'Settings' },
   { id: 'explore', label: 'Explore connections' },
   { id: 'health', label: 'Vault health' },
 ];
@@ -214,6 +217,7 @@ async function go(screen: ScreenId, view?: QuickView): Promise<void> {
   if (screen === 'topics') screens.topics?.openList();
   if (screen === 'tags') screens.tags?.openList();
   if (screen === 'templates') screens.templates?.openList();
+  if (screen === 'settings') screens.settings?.openList();
   state.screen = screen;
   state.modal = undefined;
   if (screen === 'notes') {
@@ -339,7 +343,16 @@ function tabbar(hc: number): string {
     `<button class="tab-b" data-nav="${id}" aria-current="${isCurrent(id)}">${label}${id === 'inbox' && inboxScreen.inboxCount() ? ` <span class="badge" aria-label="${inboxScreen.inboxCount()} to decide about">${inboxScreen.inboxCount()}</span>` : ''}${id === 'tasks' && open ? ` <span class="badge" aria-label="${open} open task${open === 1 ? '' : 's'}">${open}</span>` : ''}</button>`;
   const sheet = moreOpen
     ? '<div class="more-back" data-act="more-close"><div class="more-sheet" role="dialog" aria-label="More">' +
-      ['people:People', 'topics:Topics', 'tags:Tags', 'templates:Templates', 'explore:Explore connections', 'health:Vault health', 'guide:Cheat sheet']
+      [
+        'people:People',
+        'topics:Topics',
+        'tags:Tags',
+        'templates:Templates',
+        'settings:Settings',
+        'explore:Explore connections',
+        'health:Vault health',
+        'guide:Cheat sheet',
+      ]
         .map((x) => {
           const [id, label] = x.split(':') as [ScreenId, string];
           const n = id === 'health' ? hc : id === 'tasks' ? open : 0;
@@ -417,6 +430,7 @@ function shell(): string {
       (s.types.length ? ` (types: ${s.types.map(([t, c]) => `.${esc(t)} ${c}`).join(', ')})` : '') +
       `. There is no limit on how deep notes can be. Only files ending in <code>.md</code> count${s.hidden ? `, and ${s.hidden} item${s.hidden === 1 ? '' : 's'} whose names start with a dot (such as <code>.git</code>) are hidden` : ''}. Try <b>Open folder</b> and pick the folder that directly holds your notes.</div>`;
   }
+  h += firstRun.html();
   const skipped = state.index?.skipped ?? [];
   if (skipped.length && !state.skippedHidden) {
     h +=
@@ -444,6 +458,9 @@ function shell(): string {
       break;
     case 'templates':
       h += screens.templates?.html() ?? '';
+      break;
+    case 'settings':
+      h += screens.settings?.html() ?? '';
       break;
     case 'calendar':
       h += screens.calendar?.html() ?? '';
@@ -621,6 +638,7 @@ app.addEventListener('click', (e) => {
     if (treePick(e)) return;
     if (await folderRename.click(target)) return;
     if (templateSave.click(target)) return;
+    if (await firstRun.click(target)) return;
     if (await menu.click(target)) return;
     if (target.closest('[data-act="next-meeting"]') && notes.notes.path) return nextMeetingUi.openNextMeeting(notes.notes.path);
     if (state.modal && target.closest('[data-tpl-manage]')) return void go('templates'); // the link under the New menu
@@ -785,6 +803,9 @@ app.addEventListener('click', (e) => {
         break;
       case 'templates':
         await screens.templates?.click(target);
+        break;
+      case 'settings':
+        await screens.settings?.click(target);
         break;
       case 'calendar':
         await screens.calendar?.click(target);
@@ -1109,7 +1130,7 @@ notes.notes.makeTask = (line) => {
   if (notes.notes.path) void menu.run('maketask', notes.notes.path, line);
 };
 
-menu.applyTextWidth();
+applyTextWidth();
 
 window.__plainfile = {
   // Opened by name, without a folder id: the browser tests' headless Chromium on CI crashes when an origin-private handle is stored in IndexedDB.

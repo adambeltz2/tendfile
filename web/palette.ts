@@ -37,6 +37,7 @@ const SCREENS: [string, string][] = [
   ['topics', 'Topics'],
   ['tags', 'Tags'],
   ['templates', 'Templates'],
+  ['settings', 'Settings'],
   ['projects', 'Projects'],
   ['notes', 'Notes'],
   ['explore', 'Explore'],

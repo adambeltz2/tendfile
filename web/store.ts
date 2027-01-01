@@ -9,6 +9,7 @@ import { MemoryStorage } from '../src/memory-storage';
 import { listProjects, projectRef, type Project } from '../src/projects';
 import { findProject, parseQuickLine, type QuickLine } from '../src/quickline';
 import type { VaultStorage } from '../src/storage';
+import { DEFAULT_CONFIG, loadConfig, type Config } from '../src/config';
 import { loadTemplates, type Template } from '../src/templates';
 import { linkDrift, syncTaskLinks } from '../src/tasklink';
 import { StaleError, type ChangeResult } from '../src/writeback';
@@ -27,6 +28,7 @@ export type ScreenId =
   | 'topics'
   | 'tags'
   | 'templates'
+  | 'settings'
   | 'projects'
   | 'notes'
   | 'explore'
@@ -88,6 +90,8 @@ export const state = {
   busy: '',
   error: '',
   templates: [] as Template[],
+  /** The folder's settings from `.tendfile/config.md`: the defaults until the file says otherwise. */
+  config: { ...DEFAULT_CONFIG } as Config,
   /** Notes that vanished while an identical file appeared: renamed outside the app. */
   renames: [] as { from: string; to: string }[],
   modal: undefined as Modal | undefined,
@@ -217,6 +221,7 @@ export async function loadVault(opened: VaultStorage, name: string, demo: boolea
       },
     });
     state.templates = await loadTemplates(storage);
+    state.config = (await loadConfig(storage)).config;
     state.storage = storage;
     state.index = index;
     state.name = name;
@@ -347,7 +352,10 @@ export async function rescan(): Promise<boolean> {
   if (r.added.length + r.changed.length + r.removed.length === 0) return false;
   // A checkbox line or task note ticked in another program: bring the other one along.
   logSync(await syncLinks().catch(() => []));
-  if (state.storage) state.templates = await loadTemplates(state.storage);
+  if (state.storage) {
+    state.templates = await loadTemplates(state.storage);
+    state.config = (await loadConfig(state.storage)).config;
+  }
   if (state.selected && !state.index.getTask(state.selected)) {
     state.selected = undefined;
     state.context = undefined;

@@ -2,6 +2,7 @@ import { frontmatterText } from '../src/frontmatter';
 import { duplicateNote } from '../src/move';
 import { copyFormatted, printDocument } from './export';
 import { MOD } from './keys';
+import { setTextWidth, textWidthFull } from './text-width';
 import { loadScreen, screens } from './lazy-screens';
 import * as move from './move';
 import { applyProperty, flush, notes, openNote } from './notes';
@@ -72,21 +73,6 @@ function hasFrontmatter(path: string): boolean {
 interface Item {
   action: NoteAction;
   label: string;
-}
-
-const WIDTH_KEY = 'plainfile:textwidth';
-
-/** Whether text runs the full width of the editor (the default; a reading width, where lines stop at about 100 characters, is the choice). Tables are always full width. */
-export function textWidthFull(): boolean {
-  try {
-    return localStorage.getItem(WIDTH_KEY) !== 'reading';
-  } catch {
-    return true;
-  }
-}
-
-export function applyTextWidth(): void {
-  document.documentElement.toggleAttribute('data-textwide', textWidthFull());
 }
 
 export function itemsFor(path: string, inNote: boolean, line?: number): (Item | '-')[] {
@@ -226,12 +212,7 @@ export async function run(action: NoteAction, path: string, line = menu.open?.li
       return;
     }
     case 'textwidth':
-      try {
-        localStorage.setItem(WIDTH_KEY, textWidthFull() ? 'reading' : 'full');
-      } catch {
-        /* a private window just forgets the choice */
-      }
-      applyTextWidth();
+      setTextWidth(!textWidthFull());
       return render();
     case 'pin':
       applyProperty('pinned', isPinned(path) ? null : 'true');
