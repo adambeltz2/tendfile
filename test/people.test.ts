@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
-import { buildPeople, filterPeople, groupPeople, humanName, mentionLine, personPage, previewTasks, slugName, taskSpellings } from '../src/people';
+import { addPersonAlias, undoPersonAlias } from '../src/people-rename';
+import {
+  aliasSuggestions,
+  buildPeople,
+  filterPeople,
+  groupPeople,
+  humanName,
+  mentionLine,
+  personPage,
+  previewTasks,
+  slugName,
+  taskSpellings,
+} from '../src/people';
 
 const TODAY = '2026-11-21';
 const FILES: Record<string, string> = {
@@ -214,5 +226,56 @@ describe('the People layout: names, groups, filters and card tasks', () => {
     expect((await build()).people.length).toBeGreaterThan(0);
     expect(taskSpellings(await build(), 'dana').sort()).toEqual(['dana', 'dana-o']);
     expect(taskSpellings(await build(), 'adam-beltz')).toEqual(['adam-beltz']);
+  });
+});
+
+describe('aliasSuggestions and addPersonAlias', () => {
+  const files = {
+    'people/ken-moore.md': '---\ntitle: Ken Moore\ntype: person\n---\nBio\n',
+    'people/ada-lee.md': '---\ntitle: Ada Lee\ntype: person\naliases: [al]\n---\n',
+    'people/sam-lee.md': '---\ntitle: Sam Lee\ntype: person\n---\n',
+    'a.md': '- [ ] Call @ken\n- [ ] Ping @lee\n- [ ] Ask @moore\n- [ ] Hi @ada-l and @zed and @al\n',
+  };
+  const build = async () => {
+    const storage = new MemoryStorage({ ...files });
+    const index = new VaultIndex(storage);
+    await index.scan();
+    return { storage, index, p: buildPeople(index, TODAY) };
+  };
+
+  it('suggests the one person note a short name is the first or last word of, and nothing when it could be two', async () => {
+    const { p } = await build();
+    const s = aliasSuggestions(p);
+    expect(s.get('ken')?.into.path).toBe('people/ken-moore.md');
+    expect(s.get('moore')?.into.path).toBe('people/ken-moore.md');
+    expect(s.has('lee')).toBe(false); // Ada Lee and Sam Lee: not guessed at
+    expect(s.has('zed')).toBe(false);
+    expect(s.has('ada-l')).toBe(false); // longer names are not suggested
+    expect(s.has('al')).toBe(false); // already an alias, so already joined
+  });
+
+  it('adds the alias to the person note only, with the one line before and after, and Undo restores every byte', async () => {
+    const { storage, index, p } = await build();
+    const s = aliasSuggestions(p).get('ken')!;
+    const other = await storage.read('a.md');
+    const w = await addPersonAlias(storage, index, s.into.path, s.alias);
+    expect(await storage.read('people/ken-moore.md')).toBe('---\ntitle: Ken Moore\ntype: person\naliases: [ken]\n---\nBio\n');
+    expect(w.result).toMatchObject({ path: 'people/ken-moore.md', written: true, after: 'aliases: [ken]' });
+    expect(await storage.read('a.md')).toBe(other);
+    // The two are one person now.
+    const after = buildPeople(index, TODAY);
+    expect(after.people.some((x) => x.key === 'ken')).toBe(false);
+    expect(after.people.find((x) => x.key === 'ken-moore')!.open).toBe(1);
+    await undoPersonAlias(storage, index, s.into.path, w);
+    expect(await storage.read('people/ken-moore.md')).toBe(files['people/ken-moore.md']);
+  });
+
+  it('does not undo over a note that changed since', async () => {
+    const { storage, index, p } = await build();
+    const s = aliasSuggestions(p).get('ken')!;
+    const w = await addPersonAlias(storage, index, s.into.path, s.alias);
+    await storage.write('people/ken-moore.md', `${w.after}more\n`, (await storage.stat('people/ken-moore.md')).mtime);
+    await expect(undoPersonAlias(storage, index, s.into.path, w)).rejects.toThrow();
+    expect(await storage.read('people/ken-moore.md')).toBe(`${w.after}more\n`);
   });
 });
