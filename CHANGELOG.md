@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.158.3] - 2026-12-31
+
+### Fixed
+- Renaming a project note (in the app, or outside it and fixed from the banner) no longer leaves its tasks and notes behind. They say `project: <the old name>`, which stopped matching. The project now keeps its old name as an `aliases:` value (shown in the rename preview and readout), so everything stays in it and nothing else is edited. `[[old name]]` links keep working too.
+
 ## [2.158.2] - 2026-12-31
 
 ### Changed

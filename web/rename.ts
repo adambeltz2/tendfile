@@ -1,4 +1,5 @@
 import { dirname } from '../src/index';
+import { namesLostInRename } from '../src/projects';
 import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameClash, renameKind, type RenamePlan, type RenameResult } from '../src/rename';
 import { errorMessage, render, state } from './store';
 import { esc } from './util';
@@ -12,6 +13,8 @@ export const rn = {
   alias: true,
   excluded: new Set<string>(),
   result: undefined as RenameResult | undefined,
+  /** The old names a renamed project keeps as aliases, for the readout once it is done. */
+  kept: [] as string[],
   error: '',
 };
 
@@ -24,6 +27,7 @@ export async function openRename(path: string | undefined, mode: 'in' | 'out' = 
   rn.name = name ?? (path ? baseName(path) : '');
   rn.excluded = new Set();
   rn.result = undefined;
+  rn.kept = [];
   rn.error = '';
   state.screen = 'rename';
   state.modal = undefined;
@@ -47,6 +51,19 @@ function diffLines(before: string, after: string): string {
   );
 }
 
+/** The old names a project note keeps as aliases when renamed, so the notes and tasks that say `project: <old name>` stay in it. Empty for any other note. */
+function projectAliases(plan: RenamePlan): string[] {
+  const n = state.index?.notes.get(plan.from);
+  return n ? namesLostInRename(n, plan.to) : [];
+}
+
+const projectAliasHtml = (plan: RenamePlan): string => {
+  const kept = projectAliases(plan);
+  return kept.length
+    ? `<div class="fcard"><span class="mono small">${esc(plan.to)} · frontmatter</span><div class="diff plain-box"><div class="add"><span class="sg">+</span><span>aliases: [${esc(kept.join(', '))}]</span></div></div></div><div class="notice small">This is a project, so it keeps its old name as an alias. The notes and tasks that say <span class="mono">project: ${esc(kept[0] ?? '')}</span> stay in it, and nothing in them is changed.</div>`
+    : '';
+};
+
 /** Whether the rename has links to update. With none, the link step and the alias question are skipped: there is nothing for either to protect. */
 const hasLinks = (plan: RenamePlan): boolean => plan.edits.length > 0;
 
@@ -57,6 +74,7 @@ function planHtml(plan: RenamePlan, boxes: boolean): string {
     let none = '';
     if (plan.nameClash)
       none += `<div class="notice small">Another note already has this name, so updated links include the folder: <span class="mono">${esc(plan.to.replace(/\.md$/i, ''))}</span>.</div>`;
+    none += projectAliasHtml(plan);
     for (const w of plan.warnings) none += `<div class="notice small">${esc(w)}</div>`;
     return none;
   }
@@ -67,8 +85,11 @@ function planHtml(plan: RenamePlan, boxes: boolean): string {
       ? `<div class="fcard"><label class="check"><input type="checkbox" data-include="${esc(e.id)}"${rn.excluded.has(e.id) ? '' : ' checked'}><span style="min-width:0;flex:1">${body}</span></label></div>`
       : `<div class="fcard">${body}</div>`;
   }
-  if (rn.alias && plan.oldName.toLowerCase() !== plan.newName.toLowerCase()) {
+  const proj = projectAliases(plan);
+  if (rn.alias && plan.oldName.toLowerCase() !== plan.newName.toLowerCase() && !proj.length) {
     h += `<div class="fcard"><span class="mono small">${esc(plan.to)} · frontmatter</span><div class="diff plain-box"><div class="add"><span class="sg">+</span><span>aliases: [${esc(plan.oldName)}]</span></div></div></div>`;
+  } else if (proj.length) {
+    h += projectAliasHtml(plan);
   }
   const skipped = plan.edits.length - chosen.length;
   if (skipped && !rn.alias)
@@ -94,6 +115,8 @@ function previewHtml(): string {
     let h = `<div class="notice ok"><b>${moved ? 'Moved' : 'Renamed'} to ${esc(r.to)}</b><br>${r.changes.length ? `${r.changes.length} link${r.changes.length === 1 ? '' : 's'} updated${rn.alias && !moved ? ', old name kept as an alias' : ''}. ` : ''}To undo, ${moved ? 'move' : 'rename'} it back.</div>`;
     h += '<div class="diff"><div class="cap">What changed on disk</div>';
     h += `<div class="del"><span class="sg">−</span><span>${esc(r.from)}</span></div><div class="add"><span class="sg">+</span><span>${esc(r.to)}</span></div>`;
+    if (rn.kept.length)
+      h += `<div class="muted">${esc(r.to)} · frontmatter</div><div class="add"><span class="sg">+</span><span>aliases: [${esc(rn.kept.join(', '))}]</span></div>`;
     for (const c of r.changes) {
       h += `<div class="muted">${esc(c.path)}:${c.line}</div><div class="del"><span class="sg">−</span><span>${esc(c.before)}</span></div><div class="add"><span class="sg">+</span><span>${esc(c.after)}</span></div>`;
     }
@@ -194,6 +217,7 @@ async function go(): Promise<void> {
   try {
     const include = new Set(plan.edits.filter((e) => !rn.excluded.has(e.id)).map((e) => e.id));
     const wasOpen = notes.path === plan.from;
+    rn.kept = projectAliases(plan);
     // With no links to update there is no alias to keep either: the note's file is not touched beyond the rename.
     rn.result = await applyRename(storage, index, plan, { include, keepAlias: rn.alias && hasLinks(plan) });
     openedRenamed(rn.result.from, rn.result.to);
@@ -215,6 +239,7 @@ async function fixOutside(from: string): Promise<void> {
   if (!storage || !index || !pair) return;
   try {
     const plan = planOutsideRename(index, pair.from, pair.to);
+    rn.kept = projectAliases(plan);
     rn.result = await applyOutsideRename(storage, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: rn.alias && hasLinks(plan) });
     openedRenamed(rn.result.from, rn.result.to);
     state.renames = state.renames.filter((r) => r.from !== from);

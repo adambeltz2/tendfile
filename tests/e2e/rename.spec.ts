@@ -57,6 +57,26 @@ test.describe('rename', () => {
     await expect(page.locator('.ed-head .path')).toHaveText('notes/pricing-analysis.md');
   });
 
+  test('renaming a project keeps its old name as an alias, says so first, and its tasks stay in it', async ({ page }) => {
+    const PROJ = '---\ntitle: New Site\ntype: project\nactive: true\n---\nGoal\n';
+    const TASK = '---\ntitle: Call\ntype: task\nstatus: todo\nproject: site\n---\n';
+    const dir = await openVault(page, { 'projects/site/site.md': PROJ, 'projects/site/tasks/call.md': TASK });
+    await nav(page, 'Notes').click();
+    await (await noteItem(page, 'New Site')).first().click();
+    await noteMenu(page, /^Rename/);
+    await page.locator('#rn-name').fill('website');
+    await expect(page.locator('#rn-preview')).toContainText('aliases: [site]');
+    await expect(page.locator('#rn-preview')).toContainText('keeps its old name as an alias');
+    await page.getByRole('button', { name: 'Rename', exact: true }).click();
+    await expect(page.locator('.notice.ok')).toContainText('Renamed to projects/site/website.md');
+    await expect(page.locator('.diff')).toContainText('aliases: [site]');
+    expect(await readFile(page, dir, 'projects/site/website.md')).toBe(PROJ.replace('active: true\n', 'active: true\naliases: [site]\n'));
+    expect(await readFile(page, dir, 'projects/site/tasks/call.md')).toBe(TASK); // not touched
+    await nav(page, 'Projects').click();
+    await page.locator('.pcard .ptitle', { hasText: 'New Site' }).click();
+    await expect(page.locator('.hub-content')).toContainText('Call');
+  });
+
   test('a note nothing links to skips the link step: no link text, no alias question, a plain Rename that writes only the rename', async ({ page }) => {
     const dir = await openVault(page, { ...VAULT, 'loner.md': '---\ntitle: Loner\n---\nNobody links here.\n' });
     await nav(page, 'Notes').click();

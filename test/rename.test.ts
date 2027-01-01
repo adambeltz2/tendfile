@@ -4,6 +4,7 @@ import { MemoryStorage } from '../src/memory-storage';
 import { listVersions, snapshot } from '../src/history';
 import { applyOutsideRename, applyRename, planOutsideRename, planRename, renameClash, renameKind } from '../src/rename';
 import { ConflictError } from '../src/storage';
+import { listProjects, projectContents } from '../src/projects';
 import { StaleError } from '../src/writeback';
 
 async function setup(files: Record<string, string>) {
@@ -196,5 +197,53 @@ describe('renamed outside the app', () => {
     expect(renameKind('a/Plan.md', 'a/plan.md')).toBe('moved');
     expect(renameKind('a/Plan.md', 'a/Plan 2.md')).toBe('renamed');
     expect(renameKind('a/Plan.md', 'b/Plan 2.md')).toBe('renamed');
+  });
+});
+
+describe('renaming a project note', () => {
+  const PROJECT = (name: string) => ({
+    [`projects/site/${name}.md`]: '---\ntitle: New Site\ntype: project\nactive: true\n---\nGoal\n',
+    'projects/site/tasks/call.md': '---\ntitle: Call\ntype: task\nstatus: todo\nproject: site\n---\n',
+    'n.md': 'see [[site]] and [[New Site]]\n',
+  });
+
+  for (const first of ['site', 'index']) {
+    it(`${first}.md: links follow, and the notes and tasks that named the old name stay in the project (the old name becomes an alias)`, async () => {
+      const { store, index } = await setup(PROJECT(first));
+      const plan = planRename(index, `projects/site/${first}.md`, 'website');
+      // Without the alias option, so the project's own old name is still kept.
+      await applyRename(store, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: false });
+      await index.scan();
+      const moved = await store.read('projects/site/website.md');
+      expect(moved).toBe('---\ntitle: New Site\ntype: project\nactive: true\naliases: [site]\n---\nGoal\n');
+      expect(await store.read('projects/site/tasks/call.md')).toBe(PROJECT(first)['projects/site/tasks/call.md']); // not touched
+      const project = listProjects(index)[0]!;
+      expect(project.path).toBe('projects/site/website.md');
+      expect(projectContents(index, project.path).tasks.map((t) => t.path)).toEqual(['projects/site/tasks/call.md']);
+      const n = index.notes.get('n.md')!;
+      expect(index.resolveLink(n, { kind: 'wiki', target: 'site', line: 1 }).path).toBe('projects/site/website.md'); // and the alias resolves a link too
+    });
+  }
+
+  it('a project renamed outside the app gets the same alias, even when the alias option is off; a plain note gets none', async () => {
+    const { store, index } = await setup({ ...PROJECT('site'), 'plain.md': 'x\n' });
+    await store.create('projects/site/website.md', await store.read('projects/site/site.md'));
+    await store.remove('projects/site/site.md', (await store.stat('projects/site/site.md')).mtime);
+    const plan = planOutsideRename(index, 'projects/site/site.md', 'projects/site/website.md');
+    await applyOutsideRename(store, index, plan, { include: new Set(plan.edits.map((e) => e.id)), keepAlias: false });
+    expect(await store.read('projects/site/website.md')).toContain('aliases: [site]');
+    const { store: s2, index: i2 } = await setup({ 'plain.md': 'x\n', 'n.md': 'see [[plain]]\n' });
+    const p2 = planRename(i2, 'plain.md', 'simple');
+    await applyRename(s2, i2, p2, { include: new Set(p2.edits.map((e) => e.id)), keepAlias: false });
+    expect(await s2.read('simple.md')).toBe('x\n');
+  });
+
+  it('a project that is only moved to another folder keeps its file name and gets no alias', async () => {
+    const { store, index } = await setup({ 'projects/site/site.md': '---\ntitle: New Site\ntype: project\n---\n' });
+    await store.create('archive/site.md', await store.read('projects/site/site.md'));
+    await store.remove('projects/site/site.md', (await store.stat('projects/site/site.md')).mtime);
+    const plan = planOutsideRename(index, 'projects/site/site.md', 'archive/site.md');
+    await applyOutsideRename(store, index, plan, { include: new Set(), keepAlias: true });
+    expect(await store.read('archive/site.md')).toBe('---\ntitle: New Site\ntype: project\n---\n');
   });
 });
