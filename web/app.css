@@ -567,7 +567,6 @@ progress:indeterminate { background: repeating-linear-gradient(90deg, var(--fg) 
 }
 
 /* ---------- one-line quick add ---------- */
-.quick .qdest, .hub-quick .qdest { flex: 0 0 auto; width: auto; max-width: 11rem; }
 .qprev { flex-basis: 100%; min-height: 1.3em; }
 .qprev code { font-family: var(--mono); }
 .err-text { font-weight: 700; text-decoration: underline; }

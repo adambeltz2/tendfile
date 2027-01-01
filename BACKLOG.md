@@ -38,7 +38,6 @@ Order is the owner's list order; each is its own pull request. Remove an item wh
 
 **Decisions**
 - Which overlapping screens to cut: Explore graph vs Related, Report vs Export notes, the Tasks quick add, Calendar vs Timeline. Also unsure: Insight, People, Vault health.
-- `index.md` project naming: new projects are now named after their folder (2.158.0). Not built: a one-click rename of an existing `index.md` project note to its folder's name (with link rewriting, as Rename does). `src/projects.ts`, `src/templates.ts`.
 - Desktop: filters panel docked or flyout; simple rows by default; what the Today count means; whether the Recent block on the Notes page goes on phones; whether a checkbox tagged `#followup` should count as a follow-up (it does today).
 - The final order of the header, More menu and phone bar. Settle it, then leave it.
 - Recurring and scheduling choices that are not built: separate start/scheduled dates, task dependencies, time estimates and a day planner (see Tasks below).
@@ -161,3 +160,4 @@ Folders, `status` and `active` can be changed at any time in any editor. The app
 
 
 - `[DEBT]` Heading fold memory (`plainfile.folds`, by note path) is lost when a note is renamed or moved, and is not shared between devices. Affected: `web/notes.ts`.
+- [FEATURE] Put a quick add line into today's journal or a project's note as one checkbox line, if wanted again (the Save it as menu was removed in 2.158.2; the code stays in `src/inline-capture.ts` and `quickAddLine` in `web/store.ts`, with unit tests, but nothing in the UI calls it). Could be a Settings choice or a prefix in the line. Affected: `web/today.ts`, `web/store.ts`.
