@@ -66,6 +66,17 @@ export function projectScope(index: VaultIndex, value: string): ProjectScope {
   };
 }
 
+/**
+ * The folder a note is the front page of, or '' when it is not one: a note called `index` (how projects were first made) or named after its
+ * own folder (`projects/site/site.md`, how they are made now). Both read the same, so a vault can hold both.
+ */
+export function folderNoteDir(path: string): string {
+  const dir = dirname(path);
+  if (!dir) return '';
+  const file = (path.split('/').pop() ?? path).replace(/\.md$/i, '').toLowerCase();
+  return file === 'index' || file === (dir.split('/').pop() ?? '').toLowerCase() ? dir : '';
+}
+
 /** The names a note's `project:` value can use to point at a project: its title, folder and file name. */
 function projectNames(n: Note): Set<string> {
   const dir = dirname(n.path);

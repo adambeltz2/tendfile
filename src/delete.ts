@@ -1,6 +1,7 @@
 import { adoptLegacyDir, appDir, legacyAppDir } from './app-data';
 import type { VaultIndex } from './index';
 import { ConflictError, ExistsError, type VaultStorage } from './storage';
+import { folderNoteDir } from './projects';
 
 /**
  * Deleting a note. By default it is moved to `.tendfile/trash/` with its original path in the
@@ -59,16 +60,12 @@ export function planDelete(index: VaultIndex, path: string, stamp: string): Dele
     .backlinks(path)
     .filter((b) => (seen.has(`${b.from}:${b.line}`) ? false : !!seen.add(`${b.from}:${b.line}`)))
     .map((b) => ({ path: b.from, line: b.line }));
-  const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
   return {
     path,
     title: note.title,
     linkedFrom,
     openTasks: index.tasks().filter((t) => t.path === path && !t.done).length,
-    isProjectIndex:
-      note.name.toLowerCase() === 'index' &&
-      !!dir &&
-      (note.type === 'project' || note.frontmatter.active !== undefined || note.frontmatter.sortOrder !== undefined),
+    isProjectIndex: !!folderNoteDir(path) && (note.type === 'project' || note.frontmatter.active !== undefined || note.frontmatter.sortOrder !== undefined),
     trashPath: `${TRASH_DIR}/${trashName(path, stamp)}`,
     mtime: note.mtime,
   };

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.158.0] - 2026-12-31
+
+### Changed
+- **A new project's note is named after its folder** (`projects/new-vehicle-purchase/new-vehicle-purchase.md`) instead of `index.md`, so projects no longer all share one file name. Projects made with `index.md` keep working unchanged, and both kinds are treated as their folder's own note when moving a project folder, in Delete's project warning and in Vault health.
+
 ## [2.157.0] - 2026-12-31
 
 ### Added

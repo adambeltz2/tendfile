@@ -31,12 +31,12 @@ import {
   type HubTask,
   type QuickView,
 } from '../src/hub';
-import { dirname } from '../src/index';
 import { applyFolderMove, planFolderMove } from '../src/folder-move';
 import { deleteNote, planDelete, restoreNote } from '../src/delete';
 import { PRIORITY_LETTERS, priorityRank } from '../src/priority';
 import {
   ALL_PROJECTS,
+  folderNoteDir,
   listFollowUps,
   listProjects,
   nextActions,
@@ -605,10 +605,9 @@ function statusButton(d: ProjectDashboard): string {
   return d.active ? '<button class="btn" data-hub-close>Close out</button>' : '<button class="btn" data-hub-reopen>Reopen</button>';
 }
 
-/** A project that is a folder with an index.md can move as a folder. Returns that folder, or '' for a single-file project. */
+/** A project that is a folder's own note (`index.md`, or named after the folder) can move as a folder. Returns that folder, or '' for a single-file project. */
 function projectFolder(path: string): string {
-  const n = state.index?.notes.get(path);
-  return n && n.name.toLowerCase() === 'index' ? dirname(n.path) : '';
+  return state.index?.notes.has(path) ? folderNoteDir(path) : '';
 }
 const folderName = (dir: string): string => dir.split('/').pop() ?? dir;
 const archiveDir = (dir: string): string => `archive/${folderName(dir)}`;
@@ -833,7 +832,7 @@ export function html(path: string): string {
   const all = tasksOf(idx, path);
   const covered = projectNotes(idx, path);
   const visible = applyFilters(all, hubState.filters, justDone, today());
-  const dir = !d.note ? '' : d.note.name.toLowerCase() === 'index' ? dirname(d.note.path) : '';
+  const dir = !d.note ? '' : folderNoteDir(d.note.path);
   const next = everything || !d.active ? undefined : nextActions(idx, today()).get(path);
   const name = !d.note ? '' : dir ? (dir.split('/').pop() as string) : d.note.name;
   const openCount = all.filter((t) => t.status !== 'done').length;

@@ -57,14 +57,14 @@ test.describe('unused attachments and the attachments grid', () => {
     await expect(list).not.toContainText('_attachments/used.png');
     await list.locator('li.res', { hasText: 'old.png' }).getByRole('button', { name: 'Set aside' }).click();
     await expect.poll(async () => (await listFiles(page, dir)).includes('_unused/_attachments/old.png')).toBe(true);
-    expect(await listFiles(page, dir)).not.toContain('_attachments/old.png');
+    await expect.poll(() => listFiles(page, dir)).not.toContain('_attachments/old.png'); // the old copy is removed just after the new one appears
     expect(await readBytes(page, dir, '_unused/_attachments/old.png')).toEqual(PNG);
     await expect(page.locator('.diff')).toContainText('_attachments/old.png → _unused/_attachments/old.png');
     await expect(list.locator('li.res')).toHaveCount(1); // only unused.pdf is left in the list
     expect(await readFile(page, dir, 'pics.md')).toBe(NOTE); // no note was touched
     await page.locator('.diff').getByRole('button', { name: 'Undo' }).click();
     await expect.poll(async () => (await listFiles(page, dir)).includes('_attachments/old.png')).toBe(true);
-    expect(await listFiles(page, dir)).not.toContain('_unused/_attachments/old.png');
+    await expect.poll(() => listFiles(page, dir)).not.toContain('_unused/_attachments/old.png'); // the old copy is removed just after the new one appears
     expect(await readBytes(page, dir, '_attachments/old.png')).toEqual(PNG);
   });
 
@@ -84,11 +84,11 @@ test.describe('unused attachments and the attachments grid', () => {
     await page.getByRole('button', { name: /^Unused attachments/ }).click();
     await page.locator('.main li.res', { hasText: 'old.png' }).getByRole('button', { name: 'Trash' }).click();
     await expect.poll(async () => (await listFiles(page, dir)).some((f) => f.startsWith('.tendfile/trash/') && f.includes('old.png'))).toBe(true);
-    expect(await listFiles(page, dir)).not.toContain('_attachments/old.png');
+    await expect.poll(() => listFiles(page, dir)).not.toContain('_attachments/old.png'); // the old copy is removed just after the new one appears
     await page.locator('.diff').getByRole('button', { name: 'Undo' }).click();
     await expect.poll(async () => (await listFiles(page, dir)).includes('_attachments/old.png')).toBe(true);
     expect(await readBytes(page, dir, '_attachments/old.png')).toEqual(PNG);
-    expect((await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/trash/'))).toEqual([]);
+    await expect.poll(async () => (await listFiles(page, dir)).filter((f) => f.startsWith('.tendfile/trash/'))).toEqual([]);
   });
 
   test('the Attachments grid shows every file with its thumbnail and what uses it, filters, and acts on unused ones', async ({ page }) => {

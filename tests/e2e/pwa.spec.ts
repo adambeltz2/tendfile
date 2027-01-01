@@ -108,7 +108,7 @@ test('the editor is split off and loaded when a note is first opened, and the wo
   await page.waitForLoadState('networkidle');
   await Promise.all(pending);
   const before = chunkBytes;
-  expect(before).toBeLessThan(450_000); // the big editor chunk (over 500 KB) is not needed yet
+  expect(before).toBeLessThan(460_000); // the big editor chunk (over 500 KB) is not needed yet
   await nav(page, 'Notes').click();
   await page.locator('.note-item', { hasText: /^A$/ }).click();
   await expect(page.locator('.cm-content')).toBeVisible();

@@ -93,7 +93,7 @@ function overview(): string {
   h +=
     '<div class="row-gap" style="margin:0 0 12px"><button class="btn primary" data-act="proj-new">+ New project</button><button class="btn" data-open-project="*">All tasks</button></div>';
   if (!all.length) {
-    return `${h}<div class="empty">No projects yet. Make one with <b>+ New project</b>. A project is a folder with an <code>index.md</code> (<code>type: project</code>), or any note with <code>active</code> or <code>sortOrder</code> in its frontmatter.</div>`;
+    return `${h}<div class="empty">No projects yet. Make one with <b>+ New project</b>. A project is a folder with a note of the same name, such as <code>site/site.md</code> (<code>type: project</code>; older projects use <code>index.md</code>), or any note with <code>active</code> or <code>sortOrder</code> in its frontmatter.</div>`;
   }
   const toggle = `<div class="row-gap" style="margin:0 0 12px"><button class="btn small" data-port-view="cards" aria-pressed="${projectState.view === 'cards'}">Cards</button><button class="btn small" data-port-view="table" aria-pressed="${projectState.view === 'table'}">Table</button></div>`;
   if (projectState.view === 'table') return `${h}${toggle}${portfolioTable(idx)}`;

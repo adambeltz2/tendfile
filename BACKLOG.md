@@ -31,14 +31,14 @@ Order is the owner's list order; each is its own pull request. Remove an item wh
 - Extract action items from a note; paste a list as tasks; delete a task line from Today, Board or Explore; a note when adding to an archived project; automatic daily or weekly note; bulk move to a project; Board grouped by owner or week; configurable Home cards and Today rails; `.ics` import; rendering italics, quotes, callouts and math in place; insert a template at the cursor; labelled versions and word-level history diff; side-by-side conflict screen; emptying the trash automatically; several vaults; export chosen notes as one document; ranked search, typo tolerance, "Did you mean" and find and replace; undo for every write; quick add to the journal asking the roll-over question.
 - Skipped earlier: the weekly digest, resurfacing old notes, a topic timeline, a Decisions list, keyboard triage of tasks, a duplicate-task finder, the Untended chip in a note's header, and `[[folder/path]]` resolving to a folder's `index.md`.
 - Table totals and filters, remembering folds across a rename, a smart SQL summary, and a cursor marker in snippets.
-- Parked: Mermaid diagrams (bring back only if a real need shows up); the `index.md` project naming (leave it); which overlapping screens to cut (revisit later).
+- Parked: Mermaid diagrams (bring back only if a real need shows up); which overlapping screens to cut (revisit later).
 
 
 ## 1. Waiting on you
 
 **Decisions**
 - Which overlapping screens to cut: Explore graph vs Related, Report vs Export notes, the Tasks quick add, Calendar vs Timeline. Also unsure: Insight, People, Vault health.
-- `index.md` project naming. In another tool every project shows as "index", and `[[index]]` is ambiguous. Options: also read the folder-note convention `projects/site/site.md` and make it the default for new projects with an `aliases: [<title>]`, or leave as is. Existing vaults use `index.md`. `src/projects.ts`, `src/templates.ts`, `src/delete.ts`, `web/hub.ts`, `web/main.ts`, `web/store.ts`, `src/vocabulary.ts`.
+- `index.md` project naming: new projects are now named after their folder (2.158.0). Not built: a one-click rename of an existing `index.md` project note to its folder's name (with link rewriting, as Rename does). `src/projects.ts`, `src/templates.ts`.
 - Desktop: filters panel docked or flyout; simple rows by default; what the Today count means; whether the Recent block on the Notes page goes on phones; whether a checkbox tagged `#followup` should count as a follow-up (it does today).
 - The final order of the header, More menu and phone bar. Settle it, then leave it.
 - Recurring and scheduling choices that are not built: separate start/scheduled dates, task dependencies, time estimates and a day planner (see Tasks below).

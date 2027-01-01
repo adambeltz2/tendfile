@@ -178,11 +178,11 @@ describe('projects', () => {
     expect(slug('  Café & Bar 2026 ')).toBe('café-bar-2026');
   });
 
-  it('a new project is a folder with an index note numbered after the last one', async () => {
+  it('a new project is a folder with a note named after it, numbered after the last one', async () => {
     const { store, index } = await setup({ 'projects/a/index.md': '---\ntype: project\nactive: true\nsortOrder: 4\n---\n' });
     expect(templateExtras(index)).toEqual({ sortOrder: '5' });
     const r = await createFromTemplate(store, index, byName('Project'), { title: 'Kitchen Remodel', goal: 'New cabinets' }, TODAY);
-    expect(r.path).toBe('projects/kitchen-remodel/index.md');
+    expect(r.path).toBe('projects/kitchen-remodel/kitchen-remodel.md');
     expect(r.content).toBe(
       '---\ntitle: Kitchen Remodel\ntype: project\nactive: true\nsortOrder: 5\ncreated: 2026-11-21\ntags: []\n---\n\n## Goal\nNew cabinets\n\n## Milestones\n\n\n## Notes\n- \n\n## Tasks\n<!--\nAdd a task here as a checkbox line, one per line: a dash, a space, [ ], a space, then the text.\nFor example, the line  - [ ] Call the supplier @dana due:friday  makes a task with a person and a date.\nOr use "+ Task" at the top of this project to make a task as its own note.\n-->\n',
     );
@@ -382,7 +382,7 @@ describe('names of people written by templates', () => {
   it('keeps a slash (or any character a file name cannot hold) out of the file name, so the folder will accept it', () => {
     expect(renderTemplate(byName('Meeting'), { title: 'Ken / Adam 1x1', attendees: '', project: '' }, '2026-11-25').path).toBe('meetings/Ken - Adam 1x1.md');
     expect(renderTemplate(byName('Note'), { title: 'A\\B: C?*"<>|' }, '2026-11-25').path).not.toMatch(/[\\:?*"<>|]/);
-    expect(renderTemplate(byName('Project'), { title: 'Ops / Support' }, '2026-11-25').path).toBe('projects/ops-support/index.md');
+    expect(renderTemplate(byName('Project'), { title: 'Ops / Support' }, '2026-11-25').path).toBe('projects/ops-support/ops-support.md');
   });
 });
 

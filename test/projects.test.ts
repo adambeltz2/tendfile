@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { VaultIndex } from '../src/index';
 import { MemoryStorage } from '../src/memory-storage';
 import { parseNote } from '../src/parse';
-import { listFollowUps, listProjects, nextActions, projectContents, projectDashboard, projectHealth } from '../src/projects';
+import { inProjectFolderOnly } from '../src/legacy-folders';
+import { folderNoteDir, listFollowUps, listProjects, nextActions, projectContents, projectDashboard, projectHealth, projectRef } from '../src/projects';
 
 const parse = (text: string, path = 'a.md') => parseNote(path, text, { mtime: 1, size: 0 });
 
@@ -274,5 +275,42 @@ describe('project health: overdue, closed lately, days quiet', () => {
   it('agrees with the open count on the card', async () => {
     const idx = await setup();
     for (const p of listProjects(idx)) expect(projectHealth(idx, '2026-12-31').get(p.path)!.open).toBe(p.openTasks);
+  });
+});
+
+describe('a project whose note is named after its folder', () => {
+  const FILES = {
+    'projects/site/site.md': '---\ntitle: New Site\ntype: project\nactive: true\n---\nGoal\n',
+    'projects/site/kickoff.md': '---\ntitle: Kickoff\ntype: note\n---\nnotes\n',
+    'projects/site/tasks/call.md': '---\ntitle: Call\ntype: task\nstatus: todo\nproject: site\n---\n',
+    'projects/old/index.md': '---\ntitle: Old one\ntype: project\nactive: true\n---\n',
+    'projects/plain.md': '---\ntitle: Plain\n---\n',
+  };
+
+  it('folderNoteDir: a note called index, or named after its folder, in any case; nothing else', () => {
+    expect(folderNoteDir('projects/site/site.md')).toBe('projects/site');
+    expect(folderNoteDir('projects/Site/site.md')).toBe('projects/Site');
+    expect(folderNoteDir('projects/site/index.md')).toBe('projects/site');
+    expect(folderNoteDir('projects/site/kickoff.md')).toBe('');
+    expect(folderNoteDir('site.md')).toBe('');
+    expect(folderNoteDir('projects/site/tasks/site-plan.md')).toBe('');
+  });
+
+  it('is a project like an index.md one: listed, named by its folder in project:, and a task note that names it is in it', async () => {
+    const store = new MemoryStorage(FILES);
+    const index = new VaultIndex(store);
+    await index.scan();
+    const list = listProjects(index);
+    expect(list.map((p) => p.path).sort()).toEqual(['projects/old/index.md', 'projects/site/site.md']);
+    expect(projectRef({ path: 'projects/site/site.md' })).toEqual({ name: 'site', dir: 'projects/site' });
+    expect(projectRef({ path: 'projects/old/index.md' })).toEqual({ name: 'old', dir: 'projects/old' });
+    expect(projectContents(index, 'projects/site/site.md').notes.map((n) => n.path)).toContain('projects/site/tasks/call.md');
+  });
+
+  it('its own note is not offered a `project:` line, and the note that only sits in the folder is', async () => {
+    const store = new MemoryStorage(FILES);
+    const index = new VaultIndex(store);
+    await index.scan();
+    expect(inProjectFolderOnly(index).map((f) => [f.note.path, f.project])).toEqual([['projects/site/kickoff.md', 'site']]);
   });
 });
