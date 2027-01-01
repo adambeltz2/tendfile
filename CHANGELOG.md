@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.155.0] - 2026-12-31
+
+### Added
+- **Templates** screen (⋯ menu, and a link under the New menu): every built-in and file template with its folder, questions and source; New template…, Edit… (the template's markdown with a live check that it still reads as one), Customize… (write a built-in out as a file that replaces it), Delete… (with a second click), and Use. Saves and deletes show the lines that changed and have Undo; a save of something that is not a template, or of a file changed elsewhere, writes nothing. Files in the templates folder that are not templates are listed.
+- A template file can say `hidden: true` (kept out of the New menu, as the built-in project-only templates are).
+
 ## [2.154.0] - 2026-12-31
 
 ### Added

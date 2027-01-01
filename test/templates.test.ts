@@ -15,8 +15,11 @@ import {
   renderTemplate,
   saveTemplateFile,
   slug,
+  STARTER_TEMPLATE,
   templateExtras,
+  templateFiles,
   templateFromNote,
+  templateToFile,
 } from '../src/templates';
 
 const TODAY = '2026-11-21';
@@ -449,5 +452,43 @@ describe('templateFromNote and saveTemplateFile', () => {
     expect([a, b]).toEqual(['.tendfile/templates/client-kickoff.md', '.tendfile/templates/client-kickoff-2.md']);
     expect(await store.read(a)).toBe(text);
     expect((await loadTemplates(store)).filter((x) => x.name === 'Client kickoff')).toHaveLength(2);
+  });
+});
+
+describe('templateToFile and templateFiles', () => {
+  it('every built-in template written out and read back is the same template', () => {
+    for (const t of BUILT_IN) {
+      const back = parseTemplateFile('x.md', templateToFile(t))!;
+      expect(back, t.name).toMatchObject({
+        name: t.name,
+        description: t.description,
+        folder: t.folder,
+        filename: t.filename,
+        prompts: t.prompts,
+        fm: t.fm,
+        body: t.body,
+        reuse: t.reuse === true,
+        ...(t.hidden ? { hidden: true } : {}),
+      });
+    }
+  });
+
+  it('the starter template is a template, with a title to ask for', () => {
+    const t = parseTemplateFile('x.md', STARTER_TEMPLATE)!;
+    expect(t.name).toBe('My template');
+    expect(t.prompts.map((p) => p.id)).toEqual(['title']);
+  });
+
+  it('lists every file in the templates folder and says which are not templates', async () => {
+    const { store } = await setup({
+      '.tendfile/templates/b.md': STARTER_TEMPLATE,
+      '.tendfile/templates/a.md': '---\ntitle: plain\n---\nnot a template\n',
+      '.tendfile/templates/notes.txt': 'ignored',
+    });
+    const list = await templateFiles(store);
+    expect(list.map((f) => [f.path, f.template?.name ?? null])).toEqual([
+      ['.tendfile/templates/a.md', null],
+      ['.tendfile/templates/b.md', 'My template'],
+    ]);
   });
 });

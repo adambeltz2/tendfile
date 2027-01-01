@@ -26,6 +26,7 @@ export type ScreenId =
   | 'people'
   | 'topics'
   | 'tags'
+  | 'templates'
   | 'projects'
   | 'notes'
   | 'explore'

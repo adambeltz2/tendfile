@@ -386,6 +386,7 @@ export function parseTemplateFile(path: string, text: string): Template | null {
     name,
     description: String(settings.description ?? ''),
     reuse: settings.reuse === true,
+    ...(settings.hidden === true ? { hidden: true } : {}),
     folder,
     filename,
     prompts,
@@ -448,6 +449,60 @@ export async function saveTemplateFile(storage: VaultStorage, name: string, text
     }
   }
   throw new Error('Could not find a free name for the template.');
+}
+
+/** A template file's text for a template that is in the app (or one read from a file): every setting written out, the fields and text as they are. */
+export function templateToFile(t: Template): string {
+  const q = (v: string): string => JSON.stringify(v);
+  const head = [
+    'tendfile:',
+    `  name: ${q(t.name)}`,
+    ...(t.description ? [`  description: ${q(t.description)}`] : []),
+    `  folder: ${q(t.folder)}`,
+    `  filename: ${q(t.filename)}`,
+    ...(t.reuse ? ['  reuse: true'] : []),
+    ...(t.hidden ? ['  hidden: true'] : []),
+    ...(t.prompts.length
+      ? [
+          '  prompts:',
+          ...t.prompts.flatMap((p) => [`    - id: ${q(p.id)}`, `      label: ${q(p.label)}`, ...(p.default ? [`      default: ${q(p.default)}`] : [])]),
+        ]
+      : ['  prompts: []']),
+  ];
+  return `---\n${[...head, ...(t.fm ? [t.fm] : [])].join('\n')}\n---\n${t.body}`;
+}
+
+/** What New template starts from: a name, a folder, one question and a body to change. */
+export const STARTER_TEMPLATE = `---
+tendfile:
+  name: "My template"
+  description: "What it is for"
+  folder: "inbox"
+  filename: "{{title}}"
+title: {{title}}
+type: note
+---
+## {{title}}
+
+{{cursor}}
+`;
+
+export interface TemplateFile {
+  path: string;
+  mtime: number;
+  /** Null when the file is not a template (it has no `tendfile:` settings, or they cannot be read). */
+  template: Template | null;
+}
+
+/** Every markdown file in `.tendfile/templates/`, read, including the ones that are not templates, so the manager can say so. */
+export async function templateFiles(storage: VaultStorage): Promise<TemplateFile[]> {
+  await adoptLegacyDir(storage, legacyAppDir('templates'), TEMPLATE_DIR);
+  const out: TemplateFile[] = [];
+  for (const f of await storage.listDir(TEMPLATE_DIR)) {
+    if (!/\.md$/i.test(f.path)) continue;
+    out.push({ path: f.path, mtime: f.mtime, template: parseTemplateFile(f.path, await storage.read(f.path)) });
+  }
+  return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
 /** Built-in templates, with any template files in `.tendfile/templates/` added or replacing a built-in of the same name. */
