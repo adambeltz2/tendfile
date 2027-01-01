@@ -31,6 +31,9 @@ describe('planDelete', () => {
     expect(p.isProjectIndex).toBe(false);
     expect(p.trashPath).toBe(`${TRASH_DIR}/${STAMP}__projects%2Fsite%2Fkickoff.md`);
     expect(planDelete(index, 'projects/site/index.md', STAMP).isProjectIndex).toBe(true);
+    const named = await setup({ 'projects/site/site.md': '---\ntitle: Site\ntype: project\n---\n', 'projects/site/other.md': 'x' });
+    expect(planDelete(named.index, 'projects/site/site.md', STAMP).isProjectIndex).toBe(true); // named after its folder, like index.md
+    expect(planDelete(named.index, 'projects/site/other.md', STAMP).isProjectIndex).toBe(false);
     expect(() => planDelete(index, 'nope.md', STAMP)).toThrow('No such note');
   });
 });

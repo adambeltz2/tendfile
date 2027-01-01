@@ -1,7 +1,7 @@
 import { isUntended } from './note-kind';
 import { dirname, type VaultIndex } from './index';
 import type { Note } from './parse';
-import { listProjects, projectRef } from './projects';
+import { folderNoteDir, listProjects, projectRef } from './projects';
 
 /**
  * Where a folder used to mean something. Older versions read a note's kind from `people/`, `meetings/`, `topics/` and
@@ -88,4 +88,4 @@ export function inProjectFolderOnly(index: VaultIndex): { note: Note; project: s
   return out.sort((a, b) => a.note.path.localeCompare(b.note.path));
 }
 
-const isIndexOf = (n: Note, dir: string): boolean => n.path === `${dir}/index.md` || n.path.toLowerCase() === `${dir.toLowerCase()}/index.md`;
+const isIndexOf = (n: Note, dir: string): boolean => folderNoteDir(n.path).toLowerCase() === dir.toLowerCase();

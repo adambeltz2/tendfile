@@ -83,7 +83,7 @@ test.describe('one-line quick add', () => {
 });
 
 test.describe('new project', () => {
-  test('+ New > Project makes a folder with a numbered index note, and shows in Projects', async ({ page }) => {
+  test('+ New > Project makes a folder with a numbered note named after it, and shows in Projects', async ({ page }) => {
     const dir = await openVault(page, { 'a.md': '# A\n' });
     await page.getByRole('button', { name: '+ New', exact: true }).click();
     // The project-only templates are not offered in the menu.
@@ -95,10 +95,10 @@ test.describe('new project', () => {
       .click();
     await page.locator('#tpl-title').fill('Kitchen Remodel');
     await page.locator('#tpl-goal').fill('New cabinets');
-    await expect(page.locator('#tpl-path')).toHaveText('projects/kitchen-remodel/index.md');
+    await expect(page.locator('#tpl-path')).toHaveText('projects/kitchen-remodel/kitchen-remodel.md');
     await page.getByRole('button', { name: 'Create file' }).click();
     await expect(page.locator('.cm-content')).toBeVisible();
-    expect(await readFile(page, dir, 'projects/kitchen-remodel/index.md')).toBe(
+    expect(await readFile(page, dir, 'projects/kitchen-remodel/kitchen-remodel.md')).toBe(
       `---\ntitle: Kitchen Remodel\ntype: project\nactive: true\nsortOrder: 1\ncreated: ${TODAY()}\ntags: []\n---\n\n## Goal\nNew cabinets\n\n## Milestones\n\n\n## Notes\n- \n\n## Tasks\n<!--\nAdd a task here as a checkbox line, one per line: a dash, a space, [ ], a space, then the text.\nFor example, the line  - [ ] Call the supplier @dana due:friday  makes a task with a person and a date.\nOr use "+ Task" at the top of this project to make a task as its own note.\n-->\n`,
     );
     await nav(page, 'Projects').click();
@@ -969,4 +969,22 @@ test('on a phone the Tasks screen puts the list first: one row of search and Vie
   await page.locator('#hub-detailed').check();
   await expect(plain.locator('.chip.src')).toBeVisible(); // Detailed rows brings the file and dates back
   await expectNoSidewaysScroll(page);
+});
+
+test('a project whose note is named after its folder closes out and moves its folder to the archive like an index.md one', async ({ page }) => {
+  await page.goto('/');
+  const PROJ = '---\ntitle: New Vehicle Purchase\ntype: project\nactive: true\n---\n- [x] Everything done\n';
+  const dir = await openVault(page, {
+    'projects/new-vehicle-purchase/new-vehicle-purchase.md': PROJ,
+    'projects/new-vehicle-purchase/notes/quote.md': '---\ntitle: Quote\ntype: note\nproject: new-vehicle-purchase\n---\nprice\n',
+  });
+  await nav(page, 'Projects').click();
+  await page.locator('.pcard .pbtn', { hasText: 'New Vehicle Purchase' }).click();
+  await page.getByRole('button', { name: 'Close out', exact: true }).first().click();
+  await expect(page.getByLabel(/Also move the project folder/)).toBeChecked();
+  await page.getByRole('button', { name: 'Close out', exact: true }).last().click();
+  await expect.poll(() => readFileOrEmpty(page, dir, 'archive/new-vehicle-purchase/new-vehicle-purchase.md')).toContain('active: false');
+  await expect
+    .poll(async () => (await listFiles(page, dir)).sort())
+    .toEqual(['archive/new-vehicle-purchase/new-vehicle-purchase.md', 'archive/new-vehicle-purchase/notes/quote.md']);
 });

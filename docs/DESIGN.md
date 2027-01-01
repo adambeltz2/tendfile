@@ -38,7 +38,7 @@ These places used to give a folder meaning. Each now reads metadata only. Do not
 | `tasks/` | a note with `status:` is a task file | `status:` and `type: task` | `src/parse.ts`, `src/fields.ts` |
 | `inbox/` | the note is waiting in the Inbox | untended: no `type:` | `src/home.ts`, `src/inbox.ts` |
 | `projects/` | an open task there stays out of the Inbox | `project:` | `src/home.ts` |
-| a folder with `index.md` | every note inside belongs to that project | `project:` on each note | `src/projects.ts` |
+| a folder with `index.md` or a note named after the folder | every note inside belongs to that project | `project:` on each note | `src/projects.ts` |
 | same folder | counts as "related" in Explore | links, tags, people, `project:` | `src/related.ts` |
 
 The old folder names survive in one file, `src/legacy-folders.ts`, and only to *suggest*

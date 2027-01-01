@@ -78,9 +78,9 @@ export const BUILT_IN: Template[] = [
   },
   {
     name: 'Project',
-    description: 'A project folder with an index note. Tasks and notes can then be filed into it.',
+    description: 'A project folder with a note of the same name. Tasks and notes can then be filed into it.',
     folder: 'projects/{{title|slug}}',
-    filename: 'index',
+    filename: '{{title|slug}}',
     prompts: [
       { id: 'title', label: 'Project name', default: '' },
       { id: 'goal', label: 'Goal (optional)', default: '' },
