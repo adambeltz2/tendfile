@@ -130,6 +130,34 @@ export function buildPeople(index: VaultIndex, today: string): PeopleIndex {
   return { people, tasks, mentions, resolve };
 }
 
+export interface AliasSuggestion {
+  /** The person without a profile, whose name is a short form of a person with one. */
+  key: string;
+  /** The spelling to add as an alias: the short name as it is written in notes. */
+  alias: string;
+  /** The person note it would be added to. */
+  into: Note;
+}
+
+/**
+ * People with no person note whose name is one word that is also the first or the last word of exactly one person who has one:
+ * `@ken` and a note called Ken Moore. They are listed apart now, and one alias on that note (`aliases: [ken]`) joins them. Two
+ * people who could both be meant (two Kens) are not guessed at, and nothing is suggested for a longer name.
+ */
+export function aliasSuggestions(p: PeopleIndex): Map<string, AliasSuggestion> {
+  const out = new Map<string, AliasSuggestion>();
+  const withNote = p.people.filter((x) => x.note);
+  for (const x of p.people) {
+    if (x.note || x.key.length < 2 || x.key.includes('-')) continue;
+    const hits = withNote.filter((y) => {
+      const words = y.key.split('-');
+      return words.length > 1 && (words[0] === x.key || words[words.length - 1] === x.key);
+    });
+    if (hits.length === 1) out.set(x.key, { key: x.key, alias: x.key, into: hits[0]!.note! });
+  }
+  return out;
+}
+
 export interface PersonPage {
   person: Person;
   open: HubTask[];

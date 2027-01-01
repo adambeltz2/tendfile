@@ -1451,3 +1451,4 @@ html[data-kbbar] body { padding-bottom: 56px; }
 .att-ext { font-weight: 700; color: var(--mute); }
 .att-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .att .acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.ppl-same { padding: 4px 8px 6px; }

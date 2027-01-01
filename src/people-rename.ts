@@ -1,9 +1,9 @@
 import { applyBulk, type FileEdit } from './bulk';
-import { titleFrontmatter } from './frontmatter';
+import { addFrontmatterListItem, titleFrontmatter } from './frontmatter';
 import type { VaultIndex } from './index';
 import type { PeopleIndex } from './people';
 import { applyRename, planRename, type RenamePlan, type RenameResult } from './rename';
-import type { VaultStorage } from './storage';
+import { ConflictError, type VaultStorage } from './storage';
 import type { ChangeResult } from './writeback';
 
 /**
@@ -11,6 +11,36 @@ import type { ChangeResult } from './writeback';
  * `attendees:`, `owner:`, `assignee:`) fields of notes, plus an optional person note. So a rename rewrites each of
  * those spellings, and renames the person note (with the links to it) when there is one. Writes nothing until applied.
  */
+export interface AliasWrite {
+  result: ChangeResult;
+  /** The note's text before and after, so the change can be taken back. */
+  before: string;
+  after: string;
+}
+
+/**
+ * Add one alias to a person note's `aliases:` (made if it has none), so a short name in other notes means this person. Only that line
+ * changes; the write is guarded by the note's modified time.
+ */
+export async function addPersonAlias(storage: VaultStorage, index: VaultIndex, path: string, alias: string): Promise<AliasWrite> {
+  const stat = await storage.stat(path);
+  const before = await storage.read(path);
+  const after = addFrontmatterListItem(before, 'aliases', alias);
+  if (after !== before) await index.refreshFile(path, { text: after, entry: await storage.write(path, after, stat.mtime) });
+  const a = before.split('\n');
+  const b = after.split('\n');
+  let s = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  return { result: { path, line: s + 1, before: a[s] ?? '', after: b[s] ?? '', written: after !== before }, before, after };
+}
+
+/** Take the alias back out by restoring the text from before, if the note is still exactly as it was left. */
+export async function undoPersonAlias(storage: VaultStorage, index: VaultIndex, path: string, w: AliasWrite): Promise<void> {
+  const stat = await storage.stat(path);
+  if ((await storage.read(path)) !== w.after) throw new ConflictError(path);
+  await index.refreshFile(path, { text: w.before, entry: await storage.write(path, w.before, stat.mtime) });
+}
+
 const FM_KEYS = new Set(['people', 'attendees', 'owner', 'assignee']);
 const MENTION = /(^|[\s(])@([\p{L}\p{N}_][\p{L}\p{N}_-]*)/gu;
 const FENCE = /^\s*(```|~~~)/;

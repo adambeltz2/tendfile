@@ -1,6 +1,7 @@
 import { fmtDate, localDateOf } from '../src/dates';
 import type { HubTask } from '../src/hub';
 import {
+  aliasSuggestions,
   buildPeople,
   filterPeople,
   groupPeople,
@@ -13,7 +14,15 @@ import {
   type PeopleIndex,
   type Person,
 } from '../src/people';
-import { applyPersonRename, planPersonRename, undoPersonRename, type PersonRenamePlan } from '../src/people-rename';
+import {
+  addPersonAlias,
+  applyPersonRename,
+  planPersonRename,
+  undoPersonAlias,
+  undoPersonRename,
+  type AliasWrite,
+  type PersonRenamePlan,
+} from '../src/people-rename';
 import { openTemplate } from './newmenu';
 import { errorMessage, rescan, render, state, today, writeFailure } from './store';
 import { openedRenamed } from './opened';
@@ -34,6 +43,8 @@ export const peopleState = {
   desc: true,
   /** The Rename person panel: the name typed, what it would change, and whether it is writing. */
   rename: undefined as undefined | { name: string; keepAlias: boolean; plan?: PersonRenamePlan; busy: boolean; error: string },
+  /** The last alias added from a suggestion, with what it changed, so it can be taken back. */
+  aliased: undefined as undefined | { alias: string; title: string; write: AliasWrite; undone?: boolean },
   /** The last rename, so its text changes can be undone. */
   last: undefined as undefined | { plan: PersonRenamePlan; text: string },
   /** The note this person's page was opened from (the card on an @name, or the people in Properties), so there is a way back. */
@@ -157,6 +168,36 @@ const initials = (name: string): string =>
     .map((w) => w.charAt(0).toUpperCase())
     .join('') || '?';
 
+/** The "Same as …" suggestions, worked out once for each version of the people. */
+const suggested = new WeakMap<PeopleIndex, ReturnType<typeof aliasSuggestions>>();
+function sameAs(p: PeopleIndex, key: string): { alias: string; title: string } | undefined {
+  let m = suggested.get(p);
+  if (!m) suggested.set(p, (m = aliasSuggestions(p)));
+  const s = m.get(key);
+  return s ? { alias: s.alias, title: s.into.title } : undefined;
+}
+
+/** The line under a person with no profile whose name is a short form of someone who has one. */
+function sameAsHtml(p: PeopleIndex, key: string): string {
+  const s = sameAs(p, key);
+  return s
+    ? `<div class="ppl-same small muted">Same as <b>${esc(s.title)}</b>? <button class="btn small" data-person-alias="${esc(key)}" title="Adds ${esc(s.alias)} to the aliases: of ${esc(s.title)}'s note, so ${esc(s.alias)} means them. Nothing else changes.">Add the alias ${esc(s.alias)}</button></div>`
+    : '';
+}
+
+/** What adding an alias changed, with Undo. */
+function aliasedHtml(): string {
+  const a = peopleState.aliased;
+  if (!a) return '';
+  const w = a.write.result;
+  return (
+    `<div class="diff" role="status"><div class="cap">What changed on disk</div><div class="muted">${esc(w.path)}:${w.line}</div>` +
+    `<div class="del"><span class="sg">−</span><span>${esc(w.before)}</span></div><div class="add"><span class="sg">+</span><span>${esc(w.after)}</span></div>` +
+    (a.undone ? '<span class="muted small">Undone.</span>' : `<button class="btn small" data-person-alias-undo>Undo</button>`) +
+    '</div>'
+  );
+}
+
 function card(p: PeopleIndex, x: Person): string {
   const { tasks, more } = previewTasks(p, x.key, today(), 2);
   const quiet = quietDays(x, today());
@@ -175,7 +216,7 @@ function card(p: PeopleIndex, x: Person): string {
       ? `<span class="ppl-tasks">${tasks.map((t) => `<span class="ppl-task"><span class="ppl-tt">${esc(t.item.title)}</span><span class="ppl-due${t.due && t.due < today() && t.status !== 'waiting' ? ' late' : ''}">${esc(dueLabel(t))}</span></span>`).join('')}${more ? `<span class="ppl-more">+${more} more open</span>` : ''}</span>`
       : '<span class="ppl-none">Nothing open</span>') +
     `<span class="ppl-seen">${quiet === undefined ? 'Not in a note yet' : `Last in a note ${esc(ago(x.lastSeen))}`}</span>` +
-    '</button></li>'
+    `</button>${sameAsHtml(p, x.key)}</li>`
   );
 }
 
@@ -241,6 +282,7 @@ function listScreen(p: PeopleIndex): string {
     `<button class="chip ex${peopleState.filter === f ? ' on' : ''}" data-people-filter="${f}" aria-pressed="${peopleState.filter === f}">${label} ${count(f)}</button>`;
   return (
     `<h2 class="title">People</h2><p class="meta">${plural(p.people.length, 'person', 'people')} in your notes, from <code>@mentions</code> and <code>people:</code> fields</p>` +
+    aliasedHtml() +
     (p.people.length
       ? youStrip(p) +
         `<div class="ppl-bar"><input id="people-find" class="inp" type="search" autocomplete="off" placeholder="Find a person" aria-label="Find a person" value="${esc(peopleState.find)}">` +
@@ -306,6 +348,8 @@ function page(p: PeopleIndex, key: string): string {
     `<div class="ed-head"><div style="min-width:0"><h2 class="title">${esc(person.name)}</h2><div class="meta">${person.note ? esc(String(person.note.frontmatter.company ?? '')) || 'Person note' : 'No person note yet'}${pg.quietDays !== undefined ? ` · last in a note ${pg.quietDays === 0 ? 'today' : `${pg.quietDays} day${pg.quietDays === 1 ? '' : 's'} ago`}` : ''}${pg.quietDays !== undefined && pg.quietDays >= 21 ? ' · <b>worth a follow-up</b>' : ''}</div></div>` +
     `<div class="ed-actions">${person.note ? `<button class="btn" data-open="${esc(person.note.path)}">Open note</button>` : `<button class="btn primary" data-people-make="${esc(person.key)}">Make a person note</button>`}<button class="btn" data-people-rename>Rename person</button><button class="btn" data-people-me="${me() === person.key ? '' : esc(person.key)}" aria-pressed="${me() === person.key}">${me() === person.key ? 'Not me' : 'This is me'}</button><button class="btn" data-search-q="@${esc(person.key)}">Search @${esc(person.key)}</button></div></div>` +
     renamePanel(person.name) +
+    (person.note ? '' : sameAsHtml(p, person.key)) +
+    aliasedHtml() +
     (peopleState.last
       ? `<div class="notice ok small" role="status">${esc(peopleState.last.text)} <button class="btn small" data-people-rename-undo>Undo the note changes</button></div>`
       : '') +
@@ -430,6 +474,38 @@ async function undoRename(): Promise<void> {
   render();
 }
 
+async function addAlias(key: string): Promise<void> {
+  const { storage, index } = state;
+  const p = built();
+  const s = p ? aliasSuggestions(p).get(key) : undefined;
+  if (!storage || !index || !s) return;
+  try {
+    const write = await addPersonAlias(storage, index, s.into.path, s.alias);
+    peopleState.aliased = { alias: s.alias, title: s.into.title, write };
+  } catch (e) {
+    const friendly = writeFailure(e);
+    if (friendly) await rescan();
+    state.log = { message: friendly ?? `Could not add the alias. ${errorMessage(e)}`, title: 'Not saved' };
+  }
+  await rescan();
+  render();
+}
+
+async function removeAlias(): Promise<void> {
+  const { storage, index } = state;
+  const a = peopleState.aliased;
+  if (!storage || !index || !a || a.undone) return;
+  try {
+    await undoPersonAlias(storage, index, a.write.result.path, a.write);
+    a.undone = true;
+  } catch (e) {
+    const friendly = writeFailure(e);
+    state.log = { message: friendly ?? `Could not undo it. ${errorMessage(e)}`, title: 'Not saved' };
+  }
+  await rescan();
+  render();
+}
+
 export async function click(target: HTMLElement): Promise<boolean> {
   if (target.closest('[data-people-rename]')) {
     peopleState.last = undefined;
@@ -490,6 +566,15 @@ export async function click(target: HTMLElement): Promise<boolean> {
       names = [];
     }
     openTasks('all', undefined, names);
+    return true;
+  }
+  const aliasKey = target.closest<HTMLElement>('[data-person-alias]')?.dataset.personAlias;
+  if (aliasKey !== undefined) {
+    await addAlias(aliasKey);
+    return true;
+  }
+  if (target.closest('[data-person-alias-undo]')) {
+    await removeAlias();
     return true;
   }
   const person = target.closest<HTMLElement>('[data-person]')?.dataset.person;

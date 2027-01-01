@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.153.0] - 2026-12-31
+
+### Added
+- **Same person, two names.** A person with no profile whose name is the first or last word of exactly one person note (`@ken` and Ken Moore) shows "Same as Ken Moore? Add the alias ken" on their card and page. One click adds the alias to that note's `aliases:` (one line, shown before and after, with Undo) and the two become one person. Ambiguous short names are not suggested.
+
 ## [2.152.0] - 2026-12-31
 
 ### Added
