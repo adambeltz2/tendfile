@@ -2,6 +2,7 @@ import { addFrontmatterListItem } from './frontmatter';
 import { moveHistory } from './history';
 import { dirname, type VaultIndex } from './index';
 import type { LinkRef, Note } from './parse';
+import { namesLostInRename } from './projects';
 import type { VaultStorage } from './storage';
 import { StaleError, type ChangeResult } from './writeback';
 
@@ -193,6 +194,9 @@ export async function applyRename(storage: VaultStorage, index: VaultIndex, plan
   }
   let content = lines.join('\n');
   if (opts.keepAlias) content = addFrontmatterListItem(content, 'aliases', plan.oldName);
+  // A project keeps answering to its old name, whatever the option says, so the notes and tasks that name it stay in it.
+  const fromNote = index.notes.get(plan.from);
+  if (fromNote) for (const lost of namesLostInRename(fromNote, plan.to)) content = addFrontmatterListItem(content, 'aliases', lost);
 
   await storage.create(plan.to, content);
   changes.push(
@@ -244,10 +248,12 @@ export async function applyOutsideRename(storage: VaultStorage, index: VaultInde
     plan.edits.filter((e) => opts.include.has(e.id)),
   );
   // A note that only changed folder keeps its name, so there is no old name to keep as an alias, and the file is not touched.
-  if (opts.keepAlias && renameKind(plan.from, plan.to) === 'renamed') {
+  if (renameKind(plan.from, plan.to) === 'renamed') {
     const stat = await storage.stat(plan.to);
     const text = await storage.read(plan.to);
-    const next = addFrontmatterListItem(text, 'aliases', plan.oldName);
+    let next = opts.keepAlias ? addFrontmatterListItem(text, 'aliases', plan.oldName) : text;
+    const fromNote = index.notes.get(plan.from);
+    if (fromNote) for (const lost of namesLostInRename(fromNote, plan.to)) next = addFrontmatterListItem(next, 'aliases', lost);
     if (next !== text) await storage.write(plan.to, next, stat.mtime);
   }
   // The saved versions were kept under the old path; carry them to the new one, as every move and rename made in the app does.

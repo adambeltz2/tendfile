@@ -77,10 +77,26 @@ export function folderNoteDir(path: string): string {
   return file === 'index' || file === (dir.split('/').pop() ?? '').toLowerCase() ? dir : '';
 }
 
-/** The names a note's `project:` value can use to point at a project: its title, folder and file name. */
+/** The names a note's `project:` value can use to point at a project: its title, folder (for an `index` note), file name and aliases. */
 function projectNames(n: Note): Set<string> {
   const dir = dirname(n.path);
-  return new Set([n.title, n.name, n.name.toLowerCase() === 'index' && dir ? (dir.split('/').pop() as string) : ''].map(slug).filter(Boolean));
+  return new Set([n.title, n.name, n.name.toLowerCase() === 'index' && dir ? (dir.split('/').pop() as string) : '', ...n.aliases].map(slug).filter(Boolean));
+}
+
+/**
+ * The names that stop pointing at a project note when it is renamed to `newPath`: what its file name (or its folder, for an `index` note) used to
+ * be, if nothing else still answers to it. Renaming writes these as `aliases`, so the notes that say `project: <old name>` stay in the project.
+ */
+export function namesLostInRename(n: Note, newPath: string): string[] {
+  if (!isProject(n)) return [];
+  const newName = (newPath.split('/').pop() ?? newPath).replace(/\.md$/i, '');
+  const newDir = dirname(newPath);
+  const still = new Set(
+    [n.title, newName, newName.toLowerCase() === 'index' && newDir ? (newDir.split('/').pop() as string) : '', ...n.aliases].map(slug).filter(Boolean),
+  );
+  const old = projectNames(n);
+  const candidates = [n.name.toLowerCase() === 'index' ? (dirname(n.path).split('/').pop() ?? '') : n.name];
+  return candidates.filter((c) => c && slug(c) !== 'index' && old.has(slug(c)) && !still.has(slug(c)));
 }
 
 /** The projects a note names in its `project:` value, as slugs. A parsed note never changes (an edit makes a new one), so this is worked out once per note. */
