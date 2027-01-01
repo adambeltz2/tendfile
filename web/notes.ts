@@ -760,8 +760,18 @@ function refreshList(): void {
   if (el) el.innerHTML = listHtml();
 }
 
+/** The title box above the note shows the title the text says now (the `title:` line, or the first heading), unless it is being typed in. */
+function syncTitleBox(): void {
+  const box = document.getElementById('note-title') as HTMLInputElement | null;
+  const h = notes.handle;
+  if (!box || !h || !notes.path || document.activeElement === box) return;
+  const title = parseNote(notes.path, h.getText(), { mtime: 0, size: 0 }).title;
+  if (box.value !== title) box.value = title;
+}
+
 export function refreshSide(): void {
   refreshBanner(); // the title may have changed
+  syncTitleBox();
   const el = document.getElementById('note-side');
   if (el) el.innerHTML = sideHtml();
   const stats = document.getElementById('note-stats');

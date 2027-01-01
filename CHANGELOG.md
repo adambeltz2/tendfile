@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.158.1] - 2026-12-31
+
+### Fixed
+- The title above a note now follows the `title:` line when you edit it in the note's properties. It used to keep showing the old title until the note was opened again, so the header and the `title:` line could disagree.
+
 ## [2.158.0] - 2026-12-31
 
 ### Changed
