@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.158.2] - 2026-12-31
+
+### Changed
+- The quick add row no longer has a **Save it as** menu. It is the line box and **Add**, so there is more room to type, especially on a phone. Every quick add makes a task note, as it did by default. The choice to add one checkbox line to today's journal or a project's note is gone from the screen (the lines already written are unaffected).
+
 ## [2.158.1] - 2026-12-31
 
 ### Fixed

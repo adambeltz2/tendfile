@@ -892,7 +892,6 @@ app.addEventListener('input', (e) => {
 });
 
 app.addEventListener('change', (e) => {
-  if ((e.target as HTMLElement).id === 'quick-dest' && todayScreen.change(e)) return; // the add row is on Home, Inbox, Tasks and every project
   if (state.screen === 'projects' && projectScreen.change(e)) return;
   if ((state.screen === 'today' || state.screen === 'projects') && todayScreen.change(e)) return;
   if (state.screen === 'inbox' && inboxScreen.change(e)) return;
