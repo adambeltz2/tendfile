@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.156.0] - 2026-12-31
+
+### Added
+- **Vault health** has five more checks: **Unreadable frontmatter** (with a one-click fix for a missing space after a colon, one note or all), **Empty notes**, **Same content**, **Mixed line endings** and **Old open tasks** (added over 90 days ago). They are worked out only while the screen is open and are not in the badge count.
+- **Missing images** has **Fix all … pictures that have moved**: every line is shown first, each write is guarded, and a line that changed since is skipped.
+
 ## [2.155.0] - 2026-12-31
 
 ### Added
