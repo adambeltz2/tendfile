@@ -26,6 +26,14 @@ The browser tests include an accessibility scan (axe) of every main screen in li
 
 CI runs the format check, type check, unit tests and browser tests on every push. A red run is fixed before merging.
 
+### How much to run yourself
+
+CI is the gate: it runs the whole browser suite (about 800 tests, split across two machines) on every push, and a red run is fixed before merging. So before pushing, run what is quick and leave the full browser run to CI:
+
+- Always: `npm run format`, `npm run check` (format check, type check and unit tests) and `npm run build`.
+- The browser specs for what you changed: `npm run e2e:quick` (the specs changed since `main`), or one file, for example `npx playwright test --trace off tests/e2e/rename.spec.ts`.
+- The whole browser suite (`npm run test:e2e`, about five minutes) when the change reaches into something shared, where a miss would show up in screens you did not touch: the store (`web/store.ts`), a storage adapter, the design tokens or other CSS used everywhere, the header or navigation, or the index and parsing in `src/`. A red CI run costs a full round trip, so it is worth the wait there.
+
 ## Branches, pull requests and releases
 
 Work on a branch and open a pull request; CI runs the format check, type check, unit tests and browser tests on it. Merging to `main` deploys the site and, if the version in `package.json` is new, publishes a GitHub release with that version's section of `CHANGELOG.md`. So every change that should ship bumps the version and adds a changelog entry.
