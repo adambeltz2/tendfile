@@ -29,7 +29,8 @@ import { linkTargets, suggestionsFor, type LinkTarget } from '../src/vocabulary'
 import { ConflictError } from '../src/storage';
 import { groupNotes, NOTE_SORTS, type NoteSort } from '../src/notelist';
 import { openedAgo } from '../src/recent-opened';
-import { canStep, noteOpened, openedNotes } from './opened';
+import { canStep, noteOpened, openedNotes, openedRenamed } from './opened';
+import { nameFollowsTitle, renameToMatchTitle } from '../src/task-rename';
 import { readingStats } from '../src/render';
 import { MOD } from './keys';
 import { isMeetingNote, meetingChain } from '../src/meetings';
@@ -146,6 +147,8 @@ export async function around<T>(write: () => Promise<T>): Promise<T> {
 /** Save any pending edit now. Call before leaving the note or the screen. */
 export async function flush(): Promise<void> {
   window.clearTimeout(notes.timer);
+  // A save already under way finishes first: save() does nothing while one is running, and the caller is about to write to this file.
+  for (let i = 0; notes.saving && i < 150; i++) await new Promise((r) => window.setTimeout(r, 20));
   if (isDirty() && !notes.conflict) await save();
 }
 
@@ -735,6 +738,21 @@ function bannerHtml(): string {
     const m = notes.missingLink;
     return `<div class="notice">There is no note called “${esc(m.title)}” yet. <button class="btn primary" data-act="link-create">Create ${esc(m.path)}</button> <button class="btn" data-act="link-cancel">Cancel</button></div>`;
   }
+  if (notes.renamedNotice && notes.renamedNotice.to === notes.path) {
+    const r = notes.renamedNotice;
+    if (r.error) return `<div class="notice err" role="status">The title was saved, but the file could not be renamed to match. ${esc(r.error)}</div>`;
+    return (
+      `<div class="notice ok" role="status"><b>The file is now ${esc(r.to)}</b>, to match the title.${r.changes.length ? ` ${r.changes.length} link${r.changes.length === 1 ? '' : 's'} updated.` : ''}` +
+      `<div class="diff"><div class="cap">What changed on disk</div><div class="del"><span class="sg">−</span><span>${esc(r.from)}</span></div><div class="add"><span class="sg">+</span><span>${esc(r.to)}</span></div>` +
+      r.changes
+        .map(
+          (c) =>
+            `<div class="muted">${esc(c.path)}:${c.line}</div><div class="del"><span class="sg">−</span><span>${esc(c.before)}</span></div><div class="add"><span class="sg">+</span><span>${esc(c.after)}</span></div>`,
+        )
+        .join('') +
+      '</div></div>'
+    );
+  }
   if (notes.confirmDelete && notes.path) return deleteConfirmHtml();
   if (notes.missing) return '<div class="notice err">This file was deleted or moved outside the app. Your edits here are not saved.</div>';
   if (notes.conflict) {
@@ -901,8 +919,38 @@ function commitTitle(el: HTMLInputElement): void {
     el.value = old;
     return;
   }
+  const path = notes.path;
+  const follows = !!path && isTaskNoteFile(path) && nameFollowsTitle(path, old);
   h.applyText(titleFrontmatter(h.getText(), next));
   refreshSide();
+  if (path && follows) void renameFileToTitle(path, next);
+}
+
+/** A note that is a task of its own (`type: task` with a status), as opposed to a note with checkboxes in it. */
+function isTaskNoteFile(path: string): boolean {
+  return !!state.index && state.index.tasks().some((t) => t.kind === 'file' && t.path === path);
+}
+
+/** A task note named after its title follows a new title: save the title, rename the file, rewrite the links to it, and reopen the note under its new name. */
+async function renameFileToTitle(path: string, title: string): Promise<void> {
+  const { storage, index } = state;
+  if (!storage || !index) return;
+  try {
+    await flush();
+    const r = await renameToMatchTitle(storage, index, path, title);
+    if (!r) return;
+    openedRenamed(r.from, r.to);
+    notes.handle?.destroy();
+    notes.handle = undefined;
+    notes.path = undefined;
+    await openNote(r.to);
+    notes.renamedNotice = { from: r.from, to: r.to, changes: r.changes.map((c) => ({ path: c.path, line: c.line, before: c.before, after: c.after })) };
+    refreshBanner();
+  } catch (e) {
+    await index.scan().catch(() => undefined);
+    notes.renamedNotice = { from: path, to: path, changes: [], error: errorMessage(e) };
+    refreshBanner();
+  }
 }
 
 export function titleKey(e: KeyboardEvent): boolean {

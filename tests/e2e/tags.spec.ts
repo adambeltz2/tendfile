@@ -141,12 +141,12 @@ test.describe('Tags under a tag', () => {
     expect(await readFile(page, dir, 'a.md')).toBe(NESTED['a.md']); // the preview writes nothing
     await page.getByRole('button', { name: 'Change 2 notes' }).click();
     await expect.poll(() => readFile(page, dir, 'a.md')).toBe('---\ntitle: A\ntags: [job, job/q1]\n---\nSee #job/q1/plan and #job.\n');
-    expect(await readFile(page, dir, 'b.md')).toBe('Plain #job/q2 note\n');
+    await expect.poll(() => readFile(page, dir, 'b.md')).toBe('Plain #job/q2 note\n'); // the notes are written one after another
     expect(await readFile(page, dir, 'c.md')).toBe(NESTED['c.md']);
     await expect(page.locator('.tag-done')).toContainText('and the tags under it to #job');
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect.poll(() => readFile(page, dir, 'a.md')).toBe(NESTED['a.md']);
-    expect(await readFile(page, dir, 'b.md')).toBe(NESTED['b.md']);
+    await expect.poll(() => readFile(page, dir, 'b.md')).toBe(NESTED['b.md']);
   });
 
   test('unticking the option renames only the tag itself', async ({ page }) => {
