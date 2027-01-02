@@ -4,6 +4,7 @@ import type { TaskItem } from '../src/index';
 import { daysSince, reschedule, setPriority, waitOn } from '../src/home';
 import { setTaskStatus, setTaskTitle } from '../src/writeback';
 import { makeTaskNote, taskOrigin } from '../src/tasklink';
+import { retitleTaskNote } from '../src/task-rename';
 import { describeRecurrence, parseRepeatField, type Recurrence } from '../src/recur';
 import { errorMessage, loadContext, planQuickLine, quickAddLine, render, rescan, state, today, writeFailure } from './store';
 import { around, openNote } from './notes';
@@ -96,14 +97,31 @@ export async function submitRename(): Promise<void> {
   const id = state.selected;
   const box = document.getElementById('rename-text') as HTMLInputElement | null;
   if (!storage || !index || !id || !box) return;
+  let next = id;
   try {
-    state.log = await around(() => setTaskTitle(storage, index, id, box.value));
+    if (index.getTask(id)?.kind === 'file') {
+      // A task note named after its title is renamed with it, and the line that links to it follows.
+      const r = await around(() => retitleTaskNote(storage, index, id, box.value));
+      next = r.taskId;
+      state.selected = next;
+      state.log = {
+        ...r.change,
+        more: [
+          ...(r.renamed ? [{ path: 'File name', line: 0, before: r.renamed.from, after: r.renamed.to }] : []),
+          ...(r.renamed?.changes ?? []).map((c) => ({ path: c.path, line: c.line, before: c.before, after: c.after })),
+        ],
+        also: undefined,
+      };
+      if (r.renameError) state.log = { message: `The title was saved, but the file could not be renamed to match. ${r.renameError}`, title: 'Partly saved' };
+    } else {
+      state.log = await around(() => setTaskTitle(storage, index, id, box.value));
+    }
   } catch (e) {
     const friendly = writeFailure(e);
     if (friendly) await rescan();
     state.log = { message: friendly ?? errorMessage(e) };
   }
-  await loadContext(id).catch(() => undefined);
+  await loadContext(next).catch(() => undefined);
   render();
 }
 

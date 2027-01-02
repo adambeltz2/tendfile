@@ -66,6 +66,9 @@ export const notes = {
   onBlur: undefined as undefined | (() => void),
   /** Make the checkbox line at this line number its own task note (set by the app, which can save the note and write the new one). */
   makeTask: undefined as undefined | ((line: number) => void),
+  /** A task note whose file was renamed to match a new title, for the readout above it. */
+  renamedNotice: undefined as
+    undefined | { from: string; to: string; changes: { path: string; line: number; before: string; after: string }[]; error?: string },
   lastDeleted: undefined as undefined | { title: string; path: string; trashPath?: string },
   trash: [] as TrashItem[],
   trashOpen: false,

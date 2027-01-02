@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Versions follow
 `MAJOR.MINOR.PATCH`. The version in `package.json` is bumped on every
 deploy-intended change, together with an entry here.
 
+## [2.159.0] - 2026-12-31
+
+### Added
+- **A task note follows its title.** Retitling a task note, in the task's Rename box or in the title above the note, now renames its file to match and rewrites the checkbox line (and any other link) that points at it, so the title, the file name and the link text keep saying the same thing. The readout shows the file name and each link line before and after. A note whose file was named on purpose keeps its name, and a name already taken gets the next free number.
+
+### Fixed
+- Anything that writes to the open note (renaming it, ticking a task in it, and so on) now waits for a save that is already under way before it starts. Before, it could carry on while the editor's save was still being written, and the write that followed was refused as "changed on disk since it was read".
+
 ## [2.158.3] - 2026-12-31
 
 ### Fixed
